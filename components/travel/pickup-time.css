@@ -66,7 +66,7 @@
 .pickup-picture .pickup-climb { height: 80%; margin-bottom: calc(var(--ground) * 6rem); fill: none; stroke: var(--color-laque); stroke-width: 1.5px; }
 
 .pickup-chart ol > li { display: grid; grid-template-columns: 6.25rem 1fr; align-items: baseline; padding-block: 0.75rem; }
-.pickup-chart ol > li + li { border-top: 1px solid rgb(16 20 22 / 0.15); }
+.pickup-chart ol > li + li { border-top: 1px solid rgb(15 15 15 / 0.15); }
 .pickup-time { font-stretch: 120%; font-weight: 380; font-size: 1.375rem; letter-spacing: -0.012em; white-space: nowrap; }
 
 .pickup-end { display: grid; gap: 1.5rem; margin-top: 1.25rem; }

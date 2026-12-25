@@ -4,7 +4,7 @@
   position: absolute;
   inset: auto 0 -1px;
   height: 70%;
-  background: linear-gradient(to top, var(--color-laque) 3%, rgb(11 13 15 / 0.76) 38%, transparent);
+  background: linear-gradient(to top, var(--color-laque) 3%, rgb(10 10 10 / 0.76) 38%, transparent);
 }
 /* Le titre mord sur le bas de la photo. */
 .board-title { margin-top: -4.75rem; }
@@ -18,9 +18,9 @@
   align-items: baseline;
   gap: 0.625rem 0.75rem;
   padding-block: 0.875rem 1rem;
-  border-top: 1px solid rgb(243 245 245 / 0.16);
+  border-top: 1px solid rgb(255 255 255 / 0.16);
 }
-.board-table tbody { border-bottom: 1px solid rgb(243 245 245 / 0.16); }
+.board-table tbody { border-bottom: 1px solid rgb(255 255 255 / 0.16); }
 .board-name, .board-time {
   font-stretch: 125%;
   font-weight: 340;

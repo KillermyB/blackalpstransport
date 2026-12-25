@@ -39,7 +39,7 @@ export function Stations() {
                   </svg>
                   <span
                     aria-hidden
-                    className="absolute left-full size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-lueur-fonce"
+                    className="absolute left-full size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-neige ring-2 ring-laque"
                     style={{ bottom: `${((end - LOW) / (HIGH - LOW)) * 100}%` }}
                   />
                 </div>

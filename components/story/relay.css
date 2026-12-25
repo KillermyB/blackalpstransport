@@ -11,7 +11,8 @@
 
 .relay-crest { margin-top: calc(17cqw + 2.5rem); height: calc(150 * var(--u)); }
 .relay-crest > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.relay-lit, .relay-whole { fill: none; stroke: var(--color-lueur); stroke-width: 4; stroke-linejoin: round; }
+/* Le trait blanc court dans la montagne, juste sous la crête. */
+.relay-lit, .relay-whole { translate: 0 0.875rem; fill: none; stroke: var(--color-neige); stroke-width: 4; stroke-linejoin: round; }
 .relay-lit { clip-path: inset(-2rem calc(100% - var(--x) * var(--u)) -2rem calc(155.9 * var(--u))); }
 /* À l'arrivée, la lumière gagne toute la crête. */
 .relay-whole { clip-path: inset(-2rem calc(162.6 * var(--u)) -2rem calc(155.9 * var(--u))); opacity: 0; }
@@ -50,12 +51,12 @@
   height: 1.75rem;
   border: 0.4375rem solid var(--color-laque);
   border-radius: 50%;
-  background: var(--color-lueur);
+  background: var(--color-neige);
   box-shadow: 0 0 0 2px var(--color-neige);
   transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u)));
   pointer-events: none;
 }
-.relay-range:focus-visible + .relay-light { outline: 3px solid var(--color-lueur-fonce); outline-offset: 4px; }
+.relay-range:focus-visible + .relay-light { outline: 3px solid var(--color-encre); outline-offset: 4px; }
 .relay-year {
   position: absolute;
   bottom: calc(100% + 0.75rem);
@@ -72,11 +73,11 @@
 /* Le nom : son contour attend, la lumière le remplit. */
 .relay-name { color: var(--color-neige); }
 .relay-name svg { display: block; width: 100%; height: auto; overflow: visible; }
-.relay-name-wait { fill: none; stroke: rgb(243 245 245 / 0.42); clip-path: inset(-2px -2px -2px calc(var(--p) * 100%)); }
+.relay-name-wait { fill: none; stroke: rgb(255 255 255 / 0.42); clip-path: inset(-2px -2px -2px calc(var(--p) * 100%)); }
 .relay-name-wait path { vector-effect: non-scaling-stroke; }
 .relay-name-in { position: absolute; inset: 0; fill: currentColor; clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0); }
 
-.relay-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; padding-block: 2rem 1rem; color: rgb(243 245 245 / 0.85); }
+.relay-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; padding-block: 2rem 1rem; color: rgb(255 255 255 / 0.85); }
 .relay-dates > li > p { max-width: 30ch; }
 /* Chaque année est debout sur son sommet ; la seconde, plus large, prend sa couleur à l'arrivée. */
 .relay-figure {
@@ -92,7 +93,7 @@
   color: var(--color-encre);
 }
 .relay-2014 { font-stretch: 80%; margin-bottom: calc(-47.4 * var(--u)); }
-.relay-2026 { left: calc(500.8 * var(--u)); font-stretch: 125%; color: color-mix(in srgb, var(--color-encre) calc(var(--p) * 100%), #7c878d); }
+.relay-2026 { left: calc(500.8 * var(--u)); font-stretch: 125%; color: color-mix(in srgb, var(--color-encre) calc(var(--p) * 100%), #858585); }
 
 @media (min-width: 48rem) {
   .relay-crest { margin-top: calc(11cqw + 2rem); }

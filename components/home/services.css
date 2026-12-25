@@ -86,7 +86,7 @@
   .svc-trace {
     display: block;
     height: 2px;
-    background: var(--color-lueur-fonce);
+    background: var(--color-encre);
     transform: scaleX(0);
     transition: transform 700ms var(--ease-route);
   }

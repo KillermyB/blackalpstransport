@@ -34,7 +34,7 @@ export function CopyButton({ value, label, done, compact, className = "" }: { va
         title={compact ? label : undefined}
         className={`inline-flex min-h-11 min-w-11 items-center gap-2 rounded-control transition-colors duration-200 active:scale-[0.98] ${compact ? "justify-center text-brume hover:text-neige" : "px-2 font-medium text-neige/80 hover:text-neige"}`}
       >
-        <Icon aria-hidden size={18} strokeWidth={1.5} className={copied ? "text-lueur" : ""} />
+        <Icon aria-hidden size={18} strokeWidth={1.5} />
         {/* Les textes partagent la même case : rien ne bouge quand l'un remplace l'autre. */}
         {!compact && (
           <span className="grid text-left">

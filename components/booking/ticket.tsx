@@ -66,7 +66,7 @@ export function Ticket({ draft, month }: { draft: Draft; month: number }) {
         <Photo key={view} name={view} alt="" sizes="(max-width: 1023px) 92vw, 420px" className="ticket-photo ticket-frame aspect-[4/3]" />
         <svg key={line} viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true" fill="none" className="ticket-photo absolute inset-x-0 -bottom-px h-[38%] w-full">
           <path d={`${line} L1200,224 L0,224 Z`} fill="var(--color-laque)" />
-          <path d={line} stroke={shownRoute ? "var(--color-lueur)" : "var(--color-neige)"} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <path d={line} stroke="var(--color-neige)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         </svg>
       </div>
       <div className="px-6 pb-7 pt-3 sm:px-7">

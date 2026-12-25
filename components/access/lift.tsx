@@ -47,10 +47,10 @@ export function Lift({ step }: { step: 0 | 1 | 2 }) {
 
 /** `y` : le dessous de la plateforme */
 const Platform = ({ y }: { y: number }) => (
-  <path d={`M170,${y - 3.5} H322`} stroke="var(--color-lueur)" strokeWidth="7" />
+  <path d={`M170,${y - 3.5} H322`} stroke="currentColor" strokeWidth="7" />
 );
 const Ghost = ({ y }: { y: number }) => (
-  <path d={`M170,${y - 3.5} H322`} stroke="var(--color-lueur)" strokeDasharray="6 7" />
+  <path d={`M170,${y - 3.5} H322`} stroke="currentColor" strokeDasharray="6 7" />
 );
 
 /** Tournée vers le véhicule. `x` : l'axe de la grande roue, `y` : le sol sous les roues. */

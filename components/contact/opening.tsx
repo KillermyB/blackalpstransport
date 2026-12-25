@@ -31,7 +31,7 @@ export function ContactOpening() {
         <div className="@container mt-7 sm:mt-10 lg:mt-12">
           <a
             href={telHref}
-            className="nums -ml-[0.035em] block w-fit font-[340] leading-[0.94] tracking-[-0.045em] [font-stretch:125%] text-[24cqw] sm:whitespace-nowrap sm:text-[13.5cqw] sm:leading-none underline decoration-transparent decoration-[0.02em] underline-offset-[0.12em] transition-colors duration-200 hover:decoration-lueur"
+            className="nums -ml-[0.035em] block w-fit font-[340] leading-[0.94] tracking-[-0.045em] [font-stretch:125%] text-[24cqw] sm:whitespace-nowrap sm:text-[13.5cqw] sm:leading-none underline decoration-transparent decoration-[0.02em] underline-offset-[0.12em] transition-colors duration-200 hover:decoration-neige"
           >
             <span className="sr-only">Appeler le </span>
             <span className="whitespace-nowrap">{area} {first}</span>{" "}

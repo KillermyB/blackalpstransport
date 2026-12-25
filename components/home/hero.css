@@ -28,8 +28,8 @@
   );
   --left: calc((100cqw - var(--h) * var(--ratio)) * 0.8);
   --feux: block;
-  --lampe: #eceff0;
-  --verre: #7d8488;
+  --lampe: #efefef;
+  --verre: #848484;
   --car: polygon(26% 32%, 40% 30%, 55% 33%, 80% 47%, 81% 58%, 60% 67%, 44% 66%, 17% 54%, 18% 40%);
 }
 /* Phares de s-lac, l'avant de la voiture vers la droite : le plus proche, puis le plus loin. */
@@ -47,9 +47,9 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(rgb(11 13 15 / 0.42), rgb(11 13 15 / 0.3) 36%, transparent 50%),
-    radial-gradient(48cqw 74cqh at 0 100%, rgb(11 13 15 / 0.88), rgb(11 13 15 / 0.62) 50%, transparent),
-    radial-gradient(34cqw 86cqh at 100% 100%, rgb(11 13 15 / 0.9), rgb(11 13 15 / 0.68) 55%, transparent);
+    linear-gradient(rgb(10 10 10 / 0.42), rgb(10 10 10 / 0.3) 36%, transparent 50%),
+    radial-gradient(48cqw 74cqh at 0 100%, rgb(10 10 10 / 0.88), rgb(10 10 10 / 0.62) 50%, transparent),
+    radial-gradient(34cqw 86cqh at 100% 100%, rgb(10 10 10 / 0.9), rgb(10 10 10 / 0.68) 55%, transparent);
 }
 
 /* Nuit à Granges : la même photo, comme au cinéma quand on tourne la nuit en plein jour. */
@@ -142,7 +142,7 @@
 .une-line { display: block; padding-block: 0.75rem; }
 .une-line-title {
   display: block;
-  text-decoration: underline 1px rgb(243 245 245 / 0.4);
+  text-decoration: underline 1px rgb(255 255 255 / 0.4);
   text-underline-offset: 0.3em;
   transition: text-decoration-color 200ms;
   font-size: clamp(1.25rem, 1.35cqw, 1.625rem);
@@ -156,7 +156,7 @@
   font-size: clamp(0.9375rem, 0.95cqw, 1.125rem);
   line-height: 1.35;
   text-wrap: balance;
-  color: rgb(243 245 245 / 0.9);
+  color: rgb(255 255 255 / 0.9);
 }
 
 /* Tablette ou téléphone couché : la marge ne garde que les titres. */
@@ -227,8 +227,8 @@
   .une-line-title { font-size: 1.125rem; }
   .une-shade {
     background:
-      linear-gradient(rgb(11 13 15 / 0.52), rgb(11 13 15 / 0.5) 23%, rgb(11 13 15 / 0.32) 38%, transparent 52%),
-      linear-gradient(to top, rgb(11 13 15 / 0.8), rgb(11 13 15 / 0.6) 24%, transparent 42%);
+      linear-gradient(rgb(10 10 10 / 0.52), rgb(10 10 10 / 0.5) 23%, rgb(10 10 10 / 0.32) 38%, transparent 52%),
+      linear-gradient(to top, rgb(10 10 10 / 0.8), rgb(10 10 10 / 0.6) 24%, transparent 42%);
   }
 }
 @media (max-aspect-ratio: 1/1) and (min-width: 40rem) {

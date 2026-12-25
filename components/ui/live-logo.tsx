@@ -11,7 +11,7 @@ const RAISE = { k: 170, c: 17 };
 
 /**
  * Le logo qui mène à l'accueil. Au survol, un point parcourt la crête jusqu'au curseur, comme
- * la voiture sur le profil des trajets : la route faite s'éclaire et le sommet voisin se lève.
+ * la voiture sur le profil des trajets : la route faite s'épaissit et le sommet voisin se lève.
  * Au clavier et au doigt, le point fait le tour complet. Sans mouvement : la crête s'éclaire.
  *
  * `progress` : la crête s'éclaire aussi au fil de la page, en CSS seul (.logo-route dans globals.css).
@@ -139,8 +139,8 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
       <svg ref={svg} viewBox={viewBox} className={className} fill="currentColor" overflow="visible" aria-hidden="true">
         <path ref={ridge} d={p.ridge} fill="none" stroke="currentColor" strokeWidth={p.stroke} strokeMiterlimit={8} />
         <g ref={light} className="live-logo-light">
-          <path ref={lit} d="" fill="none" stroke="var(--color-lueur)" strokeWidth={p.stroke} strokeMiterlimit={8} />
-          <circle ref={dot} r={p.stroke * 1.7} fill="var(--color-lueur)" />
+          <path ref={lit} d="" fill="none" stroke="currentColor" strokeWidth={p.stroke * 2} strokeMiterlimit={8} />
+          <circle ref={dot} r={p.stroke * 2.1} />
         </g>
         <path d={p.name} />
         {!wordmark && <path d={p.transport} />}
@@ -148,7 +148,7 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
       {progress && (
         <span aria-hidden="true" className="logo-route">
           <svg viewBox={p.viewBox} className={className}>
-            <path d={p.ridge} fill="none" stroke="var(--color-lueur)" strokeWidth={p.stroke} strokeMiterlimit={8} />
+            <path d={p.ridge} fill="none" stroke="currentColor" strokeWidth={p.stroke * 2} strokeMiterlimit={8} />
           </svg>
         </span>
       )}

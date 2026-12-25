@@ -7,7 +7,7 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-card);
-  box-shadow: inset 0 0 0 3px var(--color-lueur), inset 0 0 0 6px var(--color-laque);
+  box-shadow: inset 0 0 0 3px var(--color-neige), inset 0 0 0 6px var(--color-laque);
 }
 .zoom-mark {
   position: absolute;
@@ -18,7 +18,7 @@
   width: 2.25rem;
   height: 2.25rem;
   border-radius: var(--radius-control);
-  background: rgb(11 13 15 / 0.72);
+  background: rgb(10 10 10 / 0.72);
   color: var(--color-neige);
   transition: background-color 200ms var(--ease-route), color 200ms var(--ease-route);
 }
@@ -97,13 +97,13 @@
   place-items: center;
   width: 3rem;
   height: 3rem;
-  border: 1px solid rgb(243 245 245 / 0.3);
+  border: 1px solid rgb(255 255 255 / 0.3);
   border-radius: var(--radius-control);
   background: var(--color-laque);
   transition: background-color 200ms var(--ease-route), border-color 200ms var(--ease-route), color 200ms var(--ease-route), transform 150ms var(--ease-route);
 }
 .viewer-button:active { transform: scale(0.96); }
-.viewer-button[aria-disabled="true"] { color: rgb(243 245 245 / 0.35); border-color: rgb(243 245 245 / 0.14); cursor: default; transform: none; }
+.viewer-button[aria-disabled="true"] { color: rgb(255 255 255 / 0.35); border-color: rgb(255 255 255 / 0.14); cursor: default; transform: none; }
 @media (hover: hover) { .viewer-button:not([aria-disabled="true"]):hover { border-color: var(--color-neige); background: var(--color-ardoise); } }
 
 /* Écran très étroit ou page agrandie : la légende prend toute la largeur, les flèches montent. */

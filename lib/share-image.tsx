@@ -57,17 +57,17 @@ export async function shareImage({ title, photo: name, x = 0.5, y = 0.55 }: { ti
   const [, , lw, lh] = logo.viewBox.split(" ").map(Number);
   const image = new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#0b0d0f", color: "#f3f5f5", fontFamily: "Archivo" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#0a0a0a", color: "#ffffff", fontFamily: "Archivo" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {picture && <img src={picture} alt="" width={PHOTO} height={H} style={{ position: "absolute", right: 0, top: 0 }} />}
         <svg width={W} height={190} viewBox="0 0 1200 190" fill="none" style={{ position: "absolute", left: 0, bottom: 0 }}>
-          <path d={`${RIDGE_LINE} L1200,320 L0,320 Z`} transform="translate(0 8) scale(1 0.72)" fill="#0b0d0f" />
-          <path d={RIDGE_LINE} transform="translate(0 8) scale(1 0.72)" stroke="#f3f5f5" strokeWidth="3" strokeLinejoin="round" />
+          <path d={`${RIDGE_LINE} L1200,320 L0,320 Z`} transform="translate(0 8) scale(1 0.72)" fill="#0a0a0a" />
+          <path d={RIDGE_LINE} transform="translate(0 8) scale(1 0.72)" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
         </svg>
         <svg width={250} height={(250 * lh) / lw} viewBox={logo.viewBox} fill="none" style={{ position: "absolute", left: 53, top: 44 }}>
-          <path d={logo.ridge} stroke="#f3f5f5" strokeWidth={logo.stroke} strokeMiterlimit={8} />
-          <path d={logo.name} fill="#f3f5f5" />
-          <path d={logo.transport} fill="#f3f5f5" />
+          <path d={logo.ridge} stroke="#ffffff" strokeWidth={logo.stroke} strokeMiterlimit={8} />
+          <path d={logo.name} fill="#ffffff" />
+          <path d={logo.transport} fill="#ffffff" />
         </svg>
         <div style={{ position: "absolute", left: 52, bottom: title.length > 2 ? 146 : 176, display: "flex", flexDirection: "column", fontSize: TITLE, lineHeight: 1.02, letterSpacing: "-0.035em" }}>
           {title.map((line) => <div key={line}>{line}</div>)}

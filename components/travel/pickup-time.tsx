@@ -126,7 +126,7 @@ export function PickupTime() {
 
         <p role="status" className="pickup-answer">
           <span className="pickup-line nums">Partez à <span>{plan ? formatTime(plan.departure.time) : "–\u00A0h\u00A0–"}</span></span>{" "}
-          <span className={`display-md block ${plan?.departure.eve ? "text-lueur-fonce" : ""}`}>{when}</span>
+          <span className={`display-md block ${plan?.departure.eve ? "font-medium" : ""}`}>{when}</span>
         </p>
 
         <div className="pickup-chart" style={{ "--road": `${airport.minutes}fr`, "--wait": `${plan?.wait ?? margin}fr` } as CSSProperties}>
