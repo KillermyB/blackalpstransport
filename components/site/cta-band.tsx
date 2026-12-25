@@ -12,16 +12,16 @@ export function CtaBand({
   return (
     <section className="bg-laque text-neige">
       <div className="wrap section-y">
-        <div data-reveal className="grid items-end gap-8 lg:grid-cols-[1fr_auto]">
-          <div>
-            <h2 className="display-lg max-w-[20ch]">{title}</h2>
-            <p className="lead mt-5 max-w-[48ch] text-neige/80">{text}</p>
-          </div>
-          <div className="flex flex-wrap gap-3 max-sm:[&>*]:grow">
-            <ButtonLink href={href} variant="snow">{action}</ButtonLink>
-            <ButtonLink href={telHref} variant="ghost" className="nums">
-              <Phone aria-hidden size={18} strokeWidth={1.5} /> {site.phone}
-            </ButtonLink>
+        <div data-reveal className="grid gap-x-12 gap-y-6 lg:grid-cols-12 lg:items-end">
+          <h2 className="display-xl max-w-[16ch] lg:col-span-7">{title}</h2>
+          <div className="lg:col-span-5 xl:col-start-8">
+            <p className="lead max-w-[44ch] text-neige/80">{text}</p>
+            <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow">
+              <ButtonLink href={href} variant="snow">{action}</ButtonLink>
+              <ButtonLink href={telHref} variant="ghost" className="nums">
+                <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">Appeler le </span>{site.phone}
+              </ButtonLink>
+            </div>
           </div>
         </div>
       </div>

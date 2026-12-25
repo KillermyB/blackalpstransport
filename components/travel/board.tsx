@@ -2,16 +2,8 @@ import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { formatDuration } from "@/components/routes/geometry";
 import { Photo } from "@/components/ui/photo";
-import { destinations } from "@/lib/routes";
+import { airports } from "./airports";
 import "./board.css";
-
-/** Aéroports de lib/routes.ts, du plus proche au plus lointain, avec leur nom court. */
-const airports = [
-  { id: "sion-aeroport", short: "Sion" },
-  { id: "geneve-aeroport", short: "Genève" },
-  { id: "milan-malpensa", short: "Milan Malpensa" },
-  { id: "zurich-aeroport", short: "Zurich" },
-].map(({ id, short }) => ({ ...destinations.find((d) => d.id === id)!, short }));
 
 const action =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-control px-4 font-medium whitespace-nowrap transition-colors duration-200 ease-route";

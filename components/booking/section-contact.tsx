@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import type { Contact, Draft, Errors } from "./draft";
 import { describedBy, FieldError, fieldId, inputClass, Label, TextField } from "./fields";
 
@@ -16,6 +17,7 @@ type Props = {
 };
 
 export function SectionContact({ draft: d, contact: c, errors, linked, onDraft, onChange }: Props) {
+  const [more, setMore] = useState(!!d.bagages);
   return (
     <div>
       <h2 className="display-md mb-4">{linked ? "Où vous répondre\u00A0?" : "À quel nom\u00A0?"}</h2>
@@ -37,8 +39,8 @@ export function SectionContact({ draft: d, contact: c, errors, linked, onDraft, 
           </div>
         )}
 
-        <details className="group border-y border-encre/15" open={d.bagages || errors.message || errors.bagages ? true : undefined}>
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+        <details className="group border-y border-encre/15" open={more || !!errors.message || !!errors.bagages} onToggle={(e) => setMore(e.currentTarget.open)}>
+          <summary className="flex min-h-14 cursor-pointer py-2 leading-snug list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
             <span>Bagages, siège enfant, message <span className="text-granit">(facultatif)</span></span>
             <ChevronDown aria-hidden size={20} strokeWidth={1.5} className="shrink-0 transition-transform duration-200 group-open:rotate-180" />
           </summary>

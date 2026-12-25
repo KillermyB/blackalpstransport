@@ -4,6 +4,7 @@ import { Hero } from "@/components/home/hero";
 import { Partners } from "@/components/home/partners";
 import { Services } from "@/components/home/services";
 import { Story } from "@/components/home/story";
+import { LastMinuteTeaser } from "@/components/last-minute/teaser";
 import { ProfileExplorer } from "@/components/routes/profile-explorer";
 import { CtaBand } from "@/components/site/cta-band";
 
@@ -22,6 +23,7 @@ export default function HomePage() {
       <Fleet />
       <ProfileExplorer />
       <Story />
+      <LastMinuteTeaser />
       <Partners />
       <CtaBand />
     </>

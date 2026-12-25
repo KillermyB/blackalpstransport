@@ -31,7 +31,8 @@ export function DayPicker({ name, title, label, rules, today, value, onValue, cu
   let first = rules.first;
   for (let i = 0; i < 3 && dayStatus(first, rules) === "soon"; i++) first = addDays(first, 1);
   const tiles = Array.from({ length: TILES }, (_, i) => addDays(first, i));
-  const beyond = !!value && !tiles.includes(value);
+  // Un jour choisi puis dépassé (retour avant l'aller) laisse les deux semaines affichées.
+  const beyond = value >= rules.first && !tiles.includes(value);
   const [wide, setWide] = useState(false);
   const calendar = wide || beyond;
   const from = formatMonth(monthOf(tiles[0]));
@@ -44,7 +45,7 @@ export function DayPicker({ name, title, label, rules, today, value, onValue, cu
       <div className="mb-4 flex items-end justify-between gap-x-4 sm:items-center">
         <h2 className="display-md">{title} {!calendar && <span className="text-granit max-sm:mt-0.5 max-sm:block max-sm:text-[1.0625rem] max-sm:font-normal max-sm:tracking-normal max-sm:[font-stretch:100%]">{span}</span>}</h2>
         {!beyond && (
-          <button type="button" onClick={() => setWide(!wide)} className="-mr-2 inline-flex min-h-12 shrink-0 max-sm:-mb-2 items-center gap-2 rounded-control px-2 underline decoration-encre/30 underline-offset-4 transition-colors duration-150 hover:decoration-encre">
+          <button type="button" onClick={() => setWide(!wide)} className="-mr-2 inline-flex min-h-12 shrink-0 max-sm:-mb-2 items-center gap-2 rounded-control px-2 underline decoration-encre/30 underline-offset-4 transition-colors duration-150 hover:decoration-encre active:bg-encre/6">
             {calendar ? <List aria-hidden size={18} strokeWidth={1.5} /> : <CalendarDays aria-hidden size={18} strokeWidth={1.5} />}
             {calendar ? "Deux semaines" : "Calendrier"}
           </button>
@@ -53,7 +54,8 @@ export function DayPicker({ name, title, label, rules, today, value, onValue, cu
       {calendar ? (
         <Calendar
           id={fieldId(name)} label={label} rules={rules} today={today} value={value}
-          onValue={onValue} cursor={minDate(rules.last, maxDate(rules.first, cursor))} onCursor={onCursor}
+          // Le calendrier reste ouvert après un choix, sinon le clavier perdrait sa place.
+          onValue={(d) => { setWide(true); onValue(d); }} cursor={minDate(rules.last, maxDate(rules.first, cursor))} onCursor={onCursor}
           invalid={!!error} describedBy={describedBy(name, error)}
         />
       ) : (

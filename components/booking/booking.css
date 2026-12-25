@@ -1,3 +1,16 @@
 /* La photo du trajet change avec le véhicule et la saison : un simple fondu. */
 .ticket-photo { animation: ticket-in 450ms var(--ease-route) both; }
 @keyframes ticket-in { from { opacity: 0; } }
+
+/* Au clavier, le champ qui reçoit le focus ne passe pas sous la barre d'envoi. */
+html:has(.booking-bar) { scroll-padding-bottom: 7.5rem; }
+
+/* Clavier ouvert ou téléphone couché : la barre rend la place aux champs et attend en bas du formulaire. */
+@media (max-height: 26rem) {
+  .booking-bar { position: static; }
+  html:has(.booking-bar) { scroll-padding-bottom: 1rem; }
+}
+
+/* Écran d'ordinateur peu haut : la photo se tasse pour que le récapitulatif tienne au-dessus de la barre. */
+@media (min-width: 64rem) and (max-height: 57rem) { .ticket-frame { aspect-ratio: 16 / 10; } }
+@media (min-width: 64rem) and (max-height: 49rem) { .ticket-frame { aspect-ratio: 21 / 9; } }

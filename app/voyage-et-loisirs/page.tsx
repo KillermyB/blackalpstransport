@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CtaBand } from "@/components/site/cta-band";
 import { Board } from "@/components/travel/board";
 import { Outings } from "@/components/travel/outings";
+import { PickupTime } from "@/components/travel/pickup-time";
 import { Prepare } from "@/components/travel/prepare";
 import { Stations } from "@/components/travel/stations";
 
@@ -16,6 +17,7 @@ export default function VoyagePage() {
   return (
     <>
       <Board />
+      <PickupTime />
       <Stations />
       <Outings />
       <Prepare />

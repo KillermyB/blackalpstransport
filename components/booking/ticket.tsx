@@ -25,7 +25,7 @@ export function Rows({ rows, className = "" }: { rows: Row[]; className?: string
       {rows.map((r) => (
         <div key={r.label}>
           <dt className="small text-brume">{r.label}</dt>
-          <dd className="nums font-medium leading-snug [overflow-wrap:anywhere] first-letter:uppercase">{r.value.replace("Mercedes ", "")}</dd>
+          <dd className="nums font-medium leading-snug [overflow-wrap:anywhere] first-letter:uppercase">{r.label === "Véhicule" ? r.value.replace("Mercedes ", "") : r.value}</dd>
         </div>
       ))}
     </dl>
@@ -41,8 +41,9 @@ function profilePath(route: Destination, reversed: boolean) {
   return `M${alts.map((a, i) => `${((i / (alts.length - 1)) * 1200).toFixed(0)},${(196 - ((a - low) / span) * 186).toFixed(0)}`).join(" L")}`;
 }
 
-/** Trajet et passagers, puis départ et arrivée côte à côte. */
-const rank = (r: Row) => (r.label === "Trajet" ? 0 : r.label === "Passagers" ? 1 : 2);
+/** Par paires : trajet et passagers, départ et arrivée, aller et retour. */
+const order = ["Trajet", "Passagers", "Départ", "Arrivée", "Programme", "Date", "Aller", "Retour", "Véhicule"];
+const rank = (r: Row) => (order.includes(r.label) ? order.indexOf(r.label) : order.length);
 
 /**
  * La course en une image : la photo du véhicule est coupée par la crête du
@@ -57,10 +58,12 @@ export function Ticket({ draft, month }: { draft: Draft; month: number }) {
   const line = shownRoute ? profilePath(shownRoute, reversed) : RIDGE_LINE;
   const view = views[draft.vehicule ?? "classe-v"][seasons[month - 1]];
   const { trip, schedule } = tripRows(draft);
+  // Zermatt : la voiture s'arrête à Täsch, d'où que l'on vienne.
+  const last = [draft.arrivee, draft.depart].filter((p) => p.trim()).map((p) => knownRoute("", p)).find((r) => r?.onward);
   return (
     <div className="overflow-hidden rounded-card bg-laque text-neige">
       <div className="relative">
-        <Photo key={view} name={view} alt="" sizes="(max-width: 1023px) 92vw, 420px" className="ticket-photo aspect-[4/3]" />
+        <Photo key={view} name={view} alt="" sizes="(max-width: 1023px) 92vw, 420px" className="ticket-photo ticket-frame aspect-[4/3]" />
         <svg key={line} viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true" fill="none" className="ticket-photo absolute inset-x-0 -bottom-px h-[38%] w-full">
           <path d={`${line} L1200,224 L0,224 Z`} fill="var(--color-laque)" />
           <path d={line} stroke={shownRoute ? "var(--color-lueur)" : "var(--color-neige)"} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
@@ -74,7 +77,8 @@ export function Ticket({ draft, month }: { draft: Draft; month: number }) {
             {shownRoute.km}&nbsp;km, environ {formatDuration(shownRoute.minutes)} sans trafic
           </p>
         )}
-        <Rows rows={[...trip.sort((a, b) => rank(a) - rank(b)), ...schedule]} className="mt-5 grid-cols-2" />
+        {last && <p className="small mt-1.5 max-w-[44ch] text-brume">{last.note}</p>}
+        <Rows rows={[...trip, ...schedule].sort((a, b) => rank(a) - rank(b))} className="mt-5 grid-cols-2" />
       </div>
     </div>
   );

@@ -42,12 +42,10 @@ export function Stations() {
                 </div>
                 <div className="station-text">
                   <h3 className="display-md whitespace-nowrap">{s.name}</h3>
-                  <p className="nums mt-1">
-                    {formatDuration(s.minutes)}, {s.km}&nbsp;km
-                    <span className="block text-granit">Arrivée à {formatAlt(end)}{s.onward ? `, à ${arrival}` : ""}</span>
-                  </p>
-                  <p className="mt-3 text-granit">{s.note}</p>
-                  <TextLink href={`/reservation?arrivee=${encodeURIComponent(s.name)}`} className="mt-1">
+                  <p className="nums station-figures">{formatDuration(s.minutes)}, {s.km}&nbsp;km</p>
+                  <p className="nums station-more text-granit">Arrivée à {formatAlt(end)}{s.onward ? `, à ${arrival}` : ""}</p>
+                  <p className="station-more mt-1 text-granit sm:mt-3">{s.note}</p>
+                  <TextLink href={`/reservation?arrivee=${encodeURIComponent(s.name)}`} className="sm:mt-1">
                     Réserver<span className="sr-only"> un trajet vers {s.name}</span>
                   </TextLink>
                 </div>

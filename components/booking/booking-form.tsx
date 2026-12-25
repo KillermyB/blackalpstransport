@@ -5,17 +5,17 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import type { BookingResponse } from "@/lib/booking/types";
-import { whatsappHref } from "@/lib/site";
+import { site, telHref, whatsappHref } from "@/lib/site";
 import { addDays, addMonths, formatDateShort, formatTime, fromZurich, maxDate, monthOf, monthWeeks, toZurich, type LocalDate } from "./dates";
 import { DayPicker } from "./day-picker";
 import {
-  draftStorage, emptyContact, emptyDraft, firstError, patchDraft, readDraft, schemaErrors, toInput, whatsappMessage,
+  draftStorage, emptyContact, emptyDraft, firstError, groupErrors, mergeDraft, patchDraft, readDraft, schemaErrors, sentStorage, toInput, whatsappMessage,
   type Contact, type Draft, type Errors, type FieldName,
 } from "./draft";
 import { fieldId, PhoneLink, Stepper } from "./fields";
 import { HourPicker } from "./hour-picker";
-import { Confirmation, Fallback, Handoff } from "./outcome";
-import { dayStatus, outboundRules, returnRules, scheduleErrors, slotStatus, type Rules } from "./schedule";
+import { Confirmation, Fallback, Handoff, Refused } from "./outcome";
+import { dayStatus, outboundRules, returnRules, scheduleErrors, slotStatus, snapTime, type Rules } from "./schedule";
 import { SectionContact } from "./section-contact";
 import { SectionGroup } from "./section-group";
 import { SectionTrip } from "./section-trip";
@@ -26,7 +26,8 @@ import "./booking.css";
 type Submission =
   | { state: "idle" }
   | { state: "sending" }
-  | { state: "done"; reference: string; email: string }
+  /** Le trajet tel qu'il est parti ; l'adresse manque si la page a été rechargée depuis */
+  | { state: "done"; reference: string; draft: Draft; email?: string }
   /** Message ouvert dans WhatsApp */
   | { state: "handoff" }
   | { state: "failed" }
@@ -39,6 +40,7 @@ const nextLabels: Partial<Record<FieldName, string>> = {
   nom: "Indiquer votre nom", telephone: "Indiquer le téléphone", email: "Indiquer l’e-mail",
 };
 const SENT = "envoyee";
+const TITLE_ID = "b-titre";
 
 const noSubscription = () => () => {};
 type Props = { initial: Partial<Draft>; /** L'agenda Google est relié */ linked: boolean; /** Heure du serveur, pour que son rendu et celui du navigateur concordent */ serverNow: number };
@@ -49,14 +51,25 @@ export function BookingForm(props: Props) {
   return <Flow key={active ? "actif" : "serveur"} {...props} active={active} />;
 }
 
-function startingDraft(initial: Partial<Draft>, active: boolean): Draft {
-  if (!active) return patchDraft(emptyDraft, initial);
-  const stored = readDraft(draftStorage.load(), toZurich(Date.now()).date);
-  // Une nouvelle date dans l'adresse rend caduques les heures du brouillon.
-  if (initial.date) for (const k of ["heure", "retourDate", "retourHeure"] as const) delete stored[k];
-  // Un nouveau groupe rend caduc le véhicule du brouillon, pas celui du lien.
-  if (initial.passagers && !initial.vehicule) for (const k of ["vehicule", "choisi", "fauteuils"] as const) delete stored[k];
-  return patchDraft(emptyDraft, { ...stored, ...initial });
+function startingDraft(link: Partial<Draft>, active: boolean, now: number): Draft {
+  const d = mergeDraft(active ? readDraft(draftStorage.load(), toZurich(now).date) : {}, link);
+  return link.heure && d.date ? { ...d, heure: snapTime(d.date, link.heure, outboundRules(d, now, [])) } : d;
+}
+
+const typedFields = ["depart", "arrivee", "nom", "telephone", "email"] as const;
+
+/** Ce qui a été saisi pendant que la page se chargeait encore, relu avant que le formulaire actif prenne la place. */
+function typedEarly() {
+  const values: Partial<Draft & Contact> = {};
+  for (const name of typedFields) {
+    const el = document.getElementById(fieldId(name));
+    if (el instanceof HTMLInputElement && el.value && el.value !== el.defaultValue) values[name] = el.value;
+  }
+  const type = document.querySelector<HTMLInputElement>("form input[name='type']:checked");
+  if (type && !type.defaultChecked) values.type = type.value as Draft["type"];
+  const { depart, arrivee, type: kind, ...contact } = values;
+  const trip = Object.fromEntries(Object.entries({ depart, arrivee, type: kind }).filter(([, v]) => v)) as Partial<Draft>;
+  return { trip, contact, focus: typedFields.find((name) => document.activeElement?.id === fieldId(name)) };
 }
 
 /** Garde l'heure choisie si elle est encore libre le nouveau jour. */
@@ -66,17 +79,28 @@ const keepTime = (date: LocalDate, time: string, rules: Rules) => {
 };
 
 function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { active: boolean }) {
-  const [draft, setDraft] = useState(() => startingDraft(initial, active));
-  const [contact, setContact] = useState<Contact>(emptyContact);
-  const [errors, setErrors] = useState<Errors>({});
-  const [submission, setSubmission] = useState<Submission>({ state: "idle" });
-  const [linked, setLinked] = useState(linkedAtStart);
+  const params = useSearchParams();
+  const sent = params.get(SENT);
   const [now, setNow] = useState(() => (active ? Date.now() : serverNow));
+  const [early] = useState(() => (active ? typedEarly() : null));
+  const [draft, setDraft] = useState(() => {
+    // Au retour en arrière, Next rend les valeurs du lien d'origine alors que l'adresse ne les porte plus : le brouillon, plus récent, l'emporte.
+    const d = startingDraft(!active || params.toString() ? initial : {}, active, now);
+    return early ? patchDraft(d, early.trip) : d;
+  });
+  const [contact, setContact] = useState<Contact>({ ...emptyContact, ...early?.contact });
+  const [errors, setErrors] = useState<Errors>({});
+  const [submission, setSubmission] = useState<Submission>(() => {
+    const kept = active && sent ? sentStorage.load() : null;
+    return kept ? { state: "done", ...kept } : { state: "idle" };
+  });
+  const [linked, setLinked] = useState(linkedAtStart);
   const today = toZurich(now).date;
   const [cursor, setCursor] = useState<LocalDate>(() => draft.date || addDays(today, 1));
   const [returnCursor, setReturnCursor] = useState<LocalDate | "">(draft.retourDate);
 
-  const focusNext = useRef<FieldName | null>(null);
+  const wasSent = useRef(submission.state === "done");
+  const focusNext = useRef<FieldName | "titre" | null>(early?.focus ?? null);
   const [focusRound, setFocusRound] = useState(0);
   /** Champ vide déjà montré une fois : au second appui, l'erreur s'affiche. */
   const nudged = useRef<FieldName | null>(null);
@@ -89,15 +113,15 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
 
   const outbound = outboundRules(draft, now, busy);
   const back = roundTrip ? returnRules(draft, now, busy) : null;
-  const live = scheduleErrors(draft, now, busy);
+  const live = { ...scheduleErrors(draft, now, busy), ...groupErrors(draft) };
   const shown: Errors = { ...errors, ...live };
 
   const missing = (): Errors => {
     const found: Errors = { ...schemaErrors(draft, contact), ...live };
-    if (roundTrip && (!draft.retourDate || !draft.retourHeure)) {
+    if (roundTrip && !live.retourDate) {
       delete found.retourDate;
       if (!draft.retourDate) found.retourDate = "Choisissez le jour du retour.";
-      else found.retourHeure = "Choisissez l’heure du retour.";
+      else if (!draft.retourHeure) found.retourHeure = "Choisissez l’heure du retour.";
     }
     // Par WhatsApp, le numéro du visiteur suffit pour lui répondre.
     if (!linked) { delete found.telephone; delete found.email; }
@@ -106,7 +130,7 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
   const todo = missing();
   const next = firstError(todo);
 
-  const requestFocus = (target: FieldName) => {
+  const requestFocus = (target: FieldName | "titre") => {
     focusNext.current = target;
     setFocusRound((n) => n + 1);
   };
@@ -114,7 +138,7 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
   useEffect(() => {
     if (!active) return;
     // Une seule fois : les valeurs de l'adresse sont déjà lues, et le brouillon les garde.
-    window.history.replaceState(null, "", window.location.pathname);
+    if (!wasSent.current) window.history.replaceState(null, "", window.location.pathname);
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, [active]);
@@ -127,6 +151,11 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
     const target = focusNext.current;
     focusNext.current = null;
     if (!target) return;
+    if (target === "titre") {
+      document.getElementById(TITLE_ID)?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
     const el = document.getElementById(fieldId(target)) ?? document.getElementById(fieldId("retourDate"));
     const focusable = "[aria-pressed='true']:not(:disabled), input:checked, button:not(:disabled), input:not(:disabled), [tabindex='0']";
     const goal = el?.matches("input, textarea, button") ? el : el?.querySelector<HTMLElement>(focusable);
@@ -151,6 +180,7 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
   const changeContact = (patch: Partial<Contact>) => {
     setContact((prev) => ({ ...prev, ...patch }));
     clear(Object.keys(patch));
+    if (submission.state === "refused") setSubmission({ state: "idle" });
   };
 
   const fail = (found: Errors) => {
@@ -180,8 +210,9 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
     }
     if (reply.ok) {
       draftStorage.clear();
+      sentStorage.save({ reference: reply.reference, draft });
       window.history.replaceState(null, "", `${window.location.pathname}?${SENT}=1`);
-      setSubmission({ state: "done", reference: reply.reference, email: contact.email.trim() });
+      setSubmission({ state: "done", reference: reply.reference, draft, email: contact.email.trim() });
       return;
     }
     setSubmission({ state: "idle" });
@@ -241,13 +272,12 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
     setSubmission({ state: "idle" });
     setCursor(addDays(toZurich(Date.now()).date, 1));
     setReturnCursor("");
+    sentStorage.clear();
     window.history.replaceState(null, "", window.location.pathname);
-    window.scrollTo({ top: 0, behavior: "instant" });
+    requestFocus("titre");
   };
 
   // Le lien « Réserver » de l'en-tête, suivi après un envoi, ouvre une nouvelle demande.
-  const sent = useSearchParams().get(SENT);
-  const wasSent = useRef(false);
   const followUrl = useEffectEvent(() => {
     if (wasSent.current && !sent && submission.state === "done") restart();
     wasSent.current = !!sent;
@@ -261,9 +291,9 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
         <section aria-label="Votre demande" className="bg-neige text-encre">
           <div className="wrap pb-20 pt-10 lg:pb-28 lg:pt-16">
             {submission.state === "done" ? (
-              <Confirmation draft={draft} email={submission.email} reference={submission.reference} onRestart={restart} />
+              <Confirmation draft={submission.draft} email={submission.email} reference={submission.reference} onRestart={restart} />
             ) : (
-              <Handoff draft={draft} contact={contact} onEdit={() => setSubmission({ state: "idle" })} />
+              <Handoff draft={draft} contact={contact} onEdit={() => { setSubmission({ state: "idle" }); requestFocus("titre"); }} />
             )}
           </div>
         </section>
@@ -279,14 +309,21 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
     : agenda === "live" && calendarHasFull ? "Les jours barrés sont complets pour ce véhicule." : undefined;
 
   const places = [draft.depart.trim(), draft.arrivee.trim()].filter(Boolean).join(" → ");
-  const when = [draft.date && formatDateShort(draft.date), draft.heure && formatTime(draft.heure)].filter(Boolean).join(" à ");
+  const [weekday, ...day] = draft.date ? formatDateShort(draft.date).split(" ") : [];
+  const when = [day.join(" "), draft.heure && formatTime(draft.heure)].filter(Boolean).join(" à ");
 
   return (
     <form noValidate onSubmit={onSubmit} aria-label="Demande de réservation">
       <section className="bg-laque text-neige">
         <div className="wrap pb-6 pt-26 lg:pb-8 lg:pt-34">
-          <h1 className="display-lg">Réserver un trajet</h1>
+          <h1 id={TITLE_ID} tabIndex={-1} className="display-lg outline-none">Réserver un trajet</h1>
           <p className="mt-3 text-neige/80">Un lieu, un jour, une heure. Nous vous répondons avec le prix et la confirmation.</p>
+          <noscript>
+            <p className="mt-4 max-w-[60ch] rounded-control border border-neige/30 p-4">
+              Ce formulaire a besoin de JavaScript. Sans lui, réservez au{" "}
+              <a href={telHref} className="nums underline underline-offset-4">{site.phone}</a> ou <a href={whatsappHref()} className="underline underline-offset-4">sur WhatsApp</a>.
+            </p>
+          </noscript>
           <div className="mt-5 lg:mt-7"><SectionTrip draft={draft} errors={shown} onChange={change} /></div>
         </div>
       </section>
@@ -302,7 +339,7 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
             />
             <div>
               <HourPicker
-                name="heure" title={"À quelle heure\u00A0?"} date={draft.date} value={draft.heure}
+                name="heure" title={draft.type === "mise-a-disposition" ? "À quelle heure commencer\u00A0?" : "À quelle heure partir\u00A0?"} date={draft.date} value={draft.heure}
                 onValue={(heure) => change({ heure })} rules={outbound} error={shown.heure}
               />
               {draft.type === "mise-a-disposition" && (
@@ -314,7 +351,11 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
                 </div>
               )}
             </div>
-            {roundTrip && (back ? (
+            {roundTrip && (back && back.first > back.last ? (
+              <p id={fieldId("retourDate")} className="border-y border-encre/15 py-5">
+                Le retour tombe au-delà des dates ouvertes en ligne. Appelez-nous au <PhoneLink />.
+              </p>
+            ) : back ? (
               <>
                 <DayPicker
                   name="retourDate" title={"Le retour, quel jour\u00A0?"} label="Jour du retour"
@@ -334,11 +375,7 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
             <SectionGroup draft={draft} errors={shown} onChange={change} />
             <SectionContact draft={draft} contact={contact} errors={shown} linked={linked} onDraft={change} onChange={changeContact} />
             {submission.state === "failed" && <Fallback draft={draft} contact={contact} onRetry={() => void send()} />}
-            {submission.state === "refused" && (
-              <p role="alert" className="rounded-control border border-erreur bg-white p-4 font-medium text-erreur">
-                {submission.message} <PhoneLink />
-              </p>
-            )}
+            {submission.state === "refused" && <Refused message={submission.message} />}
           </div>
           <aside aria-label="Récapitulatif du trajet">
             <div className="lg:sticky lg:top-26"><Ticket draft={draft} month={month} /></div>
@@ -346,15 +383,16 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-30 border-t border-neige/15 bg-laque text-neige">
+      <div className="booking-bar sticky bottom-0 z-30 border-t border-neige/15 bg-laque text-neige">
         <div className="wrap flex items-center justify-between gap-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
           <p className="min-w-0 leading-snug max-sm:text-[0.9375rem]">
             <span className="block truncate font-medium">{places || "Votre trajet"}</span>
-            <span className="nums block truncate text-brume">{when || `${draft.passagers} passager${draft.passagers > 1 ? "s" : ""}`}</span>
+            <span className="nums block truncate text-brume">{weekday && <span className="max-[23rem]:hidden">{weekday} </span>}{when || `${draft.passagers} passager${draft.passagers > 1 ? "s" : ""}`}</span>
           </p>
-          <Button type="submit" variant={next ? "ghost" : "snow"} aria-disabled={sending} className="min-h-14 shrink-0 sm:min-w-64 max-sm:px-5">
+          {/* Avant que la page soit active, un envoi mettrait les coordonnées dans l'adresse. */}
+          <Button type={active ? "submit" : "button"} variant={next ? "ghost" : "snow"} aria-disabled={sending} className="min-h-14 shrink-0 sm:min-w-64 max-sm:px-5 max-[23rem]:px-4">
             {sending ? (
-              <><Loader2 aria-hidden size={18} strokeWidth={1.5} className="animate-spin" /> Envoi en cours</>
+              <><Loader2 aria-hidden size={18} strokeWidth={1.5} className="animate-spin motion-reduce:animate-none" /> Envoi en cours</>
             ) : next ? (
               <>{nextLabels[next] ?? "Continuer"} <ArrowRight aria-hidden size={18} strokeWidth={1.5} className="max-xs:hidden" /></>
             ) : linked ? (

@@ -3,10 +3,10 @@ import { TextLink } from "@/components/service/text-link";
 import { Photo } from "@/components/ui/photo";
 
 const details: { term: string; text: string }[] = [
-  { term: "Le numéro de vol", text: "Il nous indique votre provenance et l’heure d’arrivée prévue." },
-  { term: "Les bagages", text: "Le nombre de valises et les objets encombrants\u00A0: skis, poussette, vélo, instrument." },
-  { term: "Les enfants", text: "Leur âge et leur taille, pour convenir avec vous des sièges à prévoir." },
-  { term: "L’adresse", text: "Le nom de l’hôtel ou du chalet, et l’accès s’il est difficile à trouver ou enneigé." },
+  { term: "Le numéro de vol", text: "Il dit votre provenance et l’heure d’arrivée prévue." },
+  { term: "Les bagages", text: "Les valises, puis les skis, la poussette, le vélo ou l’instrument." },
+  { term: "Les enfants", text: "Leur âge et leur taille, pour prévoir les sièges avec vous." },
+  { term: "L’adresse", text: "Le nom de l’hôtel ou du chalet, et l’accès s’il est difficile ou enneigé." },
 ];
 
 const Key = ({ children }: { children: ReactNode }) => <strong className="font-[inherit] text-encre">{children}</strong>;
@@ -31,13 +31,13 @@ export function Prepare() {
           </div>
           <Photo
             name="v-aeroport-sion"
-            focus="50% 50%"
+            focus="50% 28%"
             quality={82}
             sizes="(max-width: 1023px) 100vw, 30vw"
-            className="aspect-[4/5] rounded-card sm:aspect-[4/3] lg:col-span-4 lg:aspect-[3/4]"
+            className="max-sm:-mx-5 aspect-square sm:aspect-[4/3] sm:rounded-card lg:col-span-4 lg:aspect-[2/3]"
           />
         </div>
-        <dl className="mt-12 grid gap-x-8 border-t border-encre/15 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4">
+        <dl className="mt-10 grid gap-x-8 border-t border-encre/15 xs:grid-cols-2 lg:mt-16 lg:grid-cols-4">
           {details.map((d) => (
             <div key={d.term} className="border-b border-encre/15 py-5 lg:border-b-0">
               <dt className="font-medium">{d.term}</dt>

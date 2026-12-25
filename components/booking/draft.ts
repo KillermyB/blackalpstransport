@@ -1,7 +1,7 @@
 import { bookingConfig, bookingSchema, tripTypes, type BookingInput, type TripType } from "@/lib/booking/types";
 import { fleet, vehicleById, type Vehicle, type VehicleId } from "@/lib/fleet";
 import { addDays, formatDate, formatTime, isRealDate, type LocalDate } from "./dates";
-import { isTransportHub } from "./places";
+import { isTransportHub, normalize } from "./places";
 
 export type Draft = {
   type: TripType;
@@ -80,9 +80,13 @@ export function readDraft(raw: Raw, today: LocalDate): Partial<Draft> {
     const s = str(v, 10);
     return s && isRealDate(s) && s >= today && s < addDays(today, bookingConfig.maxDaysAhead) ? s : undefined;
   };
+  // Une heure quelconque est ramenée au quart d'heure le plus proche, sans changer de jour.
   const hour = (v: unknown) => {
-    const s = str(v, 5);
-    return s && /^([01]\d|2[0-3]):(00|15|30|45)$/.test(s) ? s : undefined;
+    const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(str(v, 5) ?? "");
+    if (!m) return undefined;
+    const step = bookingConfig.stepMinutes;
+    const min = Math.min(1440 - step, Math.round((Number(m[1]) * 60 + Number(m[2])) / step) * step);
+    return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
   };
   const date = day(raw.date);
   const retourDate = day(raw.retourDate);
@@ -99,14 +103,34 @@ export function readDraft(raw: Raw, today: LocalDate): Partial<Draft> {
     // Un brouillon garde un véhicule seulement proposé ; un lien le choisit.
     choisi: raw.choisi === false ? false : undefined,
     date,
-    heure: date && hour(raw.heure),
+    // L'heure peut être choisie avant le jour.
+    heure: hour(raw.heure),
     retourDate,
     retourHeure: retourDate && hour(raw.retourHeure),
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && v !== "")) as Partial<Draft>;
 }
 
+/** Brouillon du navigateur, puis valeurs du lien suivi : le lien l'emporte. */
+export function mergeDraft(stored: Partial<Draft>, link: Partial<Draft>): Draft {
+  const kept = { ...stored };
+  const forget = (...keys: (keyof Draft)[]) => keys.forEach((k) => delete kept[k]);
+  const same = (a = "", b = "") => normalize(a) === normalize(b);
+  // Une autre date rend caduques les heures du brouillon.
+  if (link.date && link.date !== stored.date) forget("heure", "retourDate", "retourHeure");
+  // Un autre groupe rend caduc le véhicule du brouillon, pas celui du lien.
+  if (link.passagers && link.passagers !== stored.passagers && !link.vehicule) forget("vehicule", "choisi", "fauteuils");
+  if (link.vehicule) forget("choisi");
+  // Un lien vers le véhicule adapté compte un fauteuil ; le brouillon peut en compter plus.
+  if (link.vehicule === "pmr" && (stored.fauteuils ?? 0) > 1) link = { ...link, fauteuils: stored.fauteuils };
+  // « Réserver vers Zermatt » alors que le brouillon part de Zermatt.
+  if (link.arrivee && !link.depart && same(link.arrivee, stored.depart)) forget("depart");
+  if (link.depart && !link.arrivee && same(link.depart, stored.arrivee)) forget("arrivee");
+  return patchDraft(emptyDraft, { ...kept, ...link });
+}
+
 const KEY = "black-alps-reservation";
+const SENT_KEY = "black-alps-envoi";
 
 /** Brouillon gardé le temps de l'onglet, sans les coordonnées. */
 export const draftStorage = {
@@ -130,8 +154,38 @@ export const draftStorage = {
   },
 };
 
+export type Sent = { reference: string; draft: Draft };
+
+/** Demande envoyée, gardée pour le retour sur l'onglet : un téléphone recharge volontiers la page entre-temps. */
+export const sentStorage = {
+  load(): Sent | null {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(SENT_KEY) ?? "null") as { reference?: unknown; draft?: Raw } | null;
+      const day = str(v?.draft?.date, 10);
+      const reference = str(v?.reference, 40);
+      if (!v?.draft || !reference || !day || !isRealDate(day)) return null;
+      return { reference, draft: patchDraft(emptyDraft, readDraft(v.draft, day)) };
+    } catch {
+      return null;
+    }
+  },
+  save(sent: Sent) {
+    try {
+      sessionStorage.setItem(SENT_KEY, JSON.stringify(sent));
+    } catch {}
+  },
+  clear() {
+    try {
+      sessionStorage.removeItem(SENT_KEY);
+    } catch {}
+  },
+};
+
 export const showsTransportNumber = (d: Pick<Draft, "depart" | "arrivee">) =>
   isTransportHub(d.depart) || isTransportHub(d.arrivee);
+
+/** Un numéro copié depuis les contacts arrive parfois entouré de caractères invisibles. */
+const visible = (s: string) => s.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "").trim();
 
 /** Corps envoyé au serveur ; les champs sans objet pour ce type de trajet sont omis. */
 export function toInput(d: Draft, c: Contact): BookingInput {
@@ -152,6 +206,8 @@ export function toInput(d: Draft, c: Contact): BookingInput {
     bagages: d.bagages,
     vol: showsTransportNumber(d) ? d.vol : "",
     ...c,
+    telephone: visible(c.telephone),
+    email: visible(c.email),
   };
 }
 
@@ -188,17 +244,20 @@ export function schemaErrors(d: Draft, c: Contact): Errors {
     input = { ...input, ...wrong };
   }
   if (errors.vehicule) errors.vehicule = "Choisissez un véhicule.";
-  const { fauteuils, passagers } = d;
-  if (fauteuils > 0 && passagers > adaptedVehicle.maxPassengers)
-    errors.passagers = `Le Sprinter adapté accueille jusqu’à ${adaptedVehicle.maxPassengers} passagers. Pour un groupe plus grand, appelez-nous.`;
-  return errors;
+  return { ...errors, ...groupErrors(d) };
 }
+
+/** Aucun véhicule ne convient : le groupe dépasse le Sprinter adapté. */
+export const groupErrors = (d: Pick<Draft, "passagers" | "fauteuils">): Errors =>
+  d.fauteuils > 0 && d.passagers > adaptedVehicle.maxPassengers
+    ? { passagers: `Avec un fauteuil roulant, le Sprinter adapté accueille jusqu’à ${adaptedVehicle.maxPassengers} passagers.` }
+    : {};
 
 export type Row = { label: string; value: string };
 
 /** Le trajet en clair : récapitulatif, confirmation et message WhatsApp. */
 export function tripRows(d: Draft): { trip: Row[]; schedule: Row[] } {
-  const at = (date: string, time: string) => (date ? formatDate(date) + (time ? ` à ${formatTime(time)}` : "") : "");
+  const at = (date: string, time: string) => (date ? formatDate(date) + (time ? ` à\u00A0${formatTime(time)}` : "") : "");
   const people =
     `${d.passagers}${d.fauteuils ? `, dont ${d.fauteuils} en fauteuil roulant` : ""}`;
   const chartered = d.type === "mise-a-disposition";
@@ -227,8 +286,8 @@ export function whatsappMessage(d: Draft, c: Contact): string {
   const contact = lines(
     [
       { label: "Nom", value: c.nom.trim() },
-      { label: "Téléphone", value: c.telephone.trim() },
-      { label: "E-mail", value: c.email.trim() },
+      { label: "Téléphone", value: visible(c.telephone) },
+      { label: "E-mail", value: visible(c.email) },
       { label: "Message", value: c.message.trim() },
     ].filter((r) => r.value),
   );

@@ -1,0 +1,73 @@
+/* La photo garde sa largeur entière et son bord haut : les points tombent toujours juste. */
+/* Plafond et interrupteur tiennent ensemble dans l'écran, sous l'en-tête. */
+.sky { scroll-margin-top: 5rem; }
+.sky-frame { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1; max-height: max(20rem, 100svh - 10rem); }
+.sky-photo { position: absolute; inset: 0 0 auto; aspect-ratio: 1086 / 1448; isolation: isolate; }
+
+/* Plafond éteint : les points clairs de la photo sont ramenés au noir du tissu, le reste ne bouge pas. */
+.sky-off, .sky-dusk { position: absolute; inset: 0; pointer-events: none; }
+.sky-off {
+  display: none;
+  background: rgb(15 14 15);
+  mix-blend-mode: darken;
+  clip-path: polygon(0 0, 100% 0, 100% 24%, 95% 26.5%, 92.8% 31%, 92.4% 34.4%, 79% 35.6%, 74% 37%, 69% 35.4%, 57% 35.8%, 55% 34%, 39% 33%, 27% 33.4%, 11.5% 32.6%, 11.5% 29%, 0 28%);
+}
+/* L'habitacle passe du jour au soir quand le plafond s'allume. */
+.sky-dusk {
+  background: rgb(104 95 94);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 500ms var(--ease-route), background-color 500ms var(--ease-route);
+}
+.sky[data-tint="bleu"] .sky-dusk { background: rgb(84 88 116); }
+.sky[data-on] .sky-dusk { opacity: 1; transition-duration: 1200ms; }
+.sky-stars { position: absolute; inset: 0 0 auto; width: 100%; height: 40%; pointer-events: none; }
+
+.sky-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; visibility: hidden; }
+/* Sans JavaScript, la photo reste telle quelle, plafond allumé, et l'interrupteur n'apparaît pas. */
+.js .sky-off { display: block; }
+.js .sky-bar { visibility: visible; }
+
+.sky-switch { display: flex; min-height: 3.5rem; align-items: center; gap: 0.875rem; text-align: left; font-weight: 500; line-height: 1.25; }
+.sky-track {
+  flex: none;
+  width: 3.25rem;
+  height: 1.875rem;
+  padding: 0.1875rem;
+  border: 1px solid rgb(243 245 245 / 0.5);
+  border-radius: 999px;
+  transition: background-color 200ms var(--ease-route), border-color 200ms var(--ease-route);
+}
+.sky-thumb {
+  display: block;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  background: var(--color-neige);
+  transition: transform 200ms var(--ease-route), background-color 200ms var(--ease-route);
+}
+.sky-switch[aria-pressed="true"] .sky-track { background: var(--color-neige); border-color: var(--color-neige); }
+.sky-switch[aria-pressed="true"] .sky-thumb { transform: translateX(1.375rem); background: var(--color-laque); }
+.sky-switch:active .sky-track { border-color: var(--color-neige); }
+@media (hover: hover) { .sky-switch:hover .sky-track { border-color: var(--color-neige); } }
+
+.sky-tints { display: flex; flex: none; }
+.sky-tint {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  cursor: pointer;
+  color: var(--color-brume);
+  transition: color 200ms var(--ease-route);
+}
+.sky-dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; outline: 1px solid transparent; outline-offset: 4px; transition: outline-color 200ms var(--ease-route); }
+.sky-tint:has(:checked) { color: var(--color-neige); }
+.sky-tint:has(:checked) .sky-dot { outline-color: var(--color-neige); }
+.sky-tint:has(:focus-visible) { outline: 2px solid var(--color-lueur); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) { .sky-tint:hover { color: var(--color-neige); } }
+@media (min-width: 640px) { .sky-tints { gap: 1rem; margin-right: -0.5rem; } .sky-tint { padding-inline: 0.5rem; } }
+@media (min-width: 640px) and (max-width: 1023px) { .sky-frame { aspect-ratio: 4 / 3; } }
+@media (min-width: 1024px) { .sky-frame { aspect-ratio: 1.12; } }

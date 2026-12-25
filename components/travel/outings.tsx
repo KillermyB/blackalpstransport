@@ -6,9 +6,9 @@ import { Photo } from "@/components/ui/photo";
 import "./outings.css";
 
 const groups = [
-  { size: "1 à 3", vehicle: "Classe S", id: "classe-s" },
-  { size: "4 à 7", vehicle: "Classe V", id: "classe-v" },
-  { size: "8 à 16", vehicle: "Sprinter", id: "sprinter" },
+  { size: "1 à 3", vehicle: "Classe S", query: "vehicule=classe-s" },
+  { size: "4 à 7", vehicle: "Classe V", query: "vehicule=classe-v&passagers=4" },
+  { size: "8 à 16", vehicle: "Sprinter", query: "vehicule=sprinter&passagers=8" },
 ];
 
 /** Excursions et groupes : trois sorties, trois saisons, un seul chauffeur pour la journée. */
@@ -25,7 +25,7 @@ export function Outings() {
         <Photo name="sprinter-foret" quality={82} focus="50% 80%" sizes="(max-width: 1023px) 100vw, 56vw" className="outings-main" />
         <Photo name="v-printemps" quality={82} sizes="(max-width: 1023px) 60vw, 30vw" className="outings-side rounded-card" />
         <div data-reveal className="outings-text">
-          <h3 className="display-md max-w-[26ch]">Plusieurs étapes&nbsp;?<br />Le chauffeur reste avec vous</h3>
+          <h3 className="display-md max-w-[26ch]">Plusieurs étapes&nbsp;?<br />Le chauffeur reste avec&nbsp;vous</h3>
           <p className="mt-4 max-w-[46ch] text-neige/80">
             Avec une mise à disposition, le véhicule et le chauffeur sont à vous pendant la durée choisie.
           </p>
@@ -37,8 +37,8 @@ export function Outings() {
       <div className="wrap pb-[clamp(4.5rem,9vw,8.5rem)]">
         <ul className="outings-sizes nums">
           {groups.map((g) => (
-            <li key={g.id}>
-              <Link href={`/reservation?type=mise-a-disposition&vehicule=${g.id}`} className="outings-size">
+            <li key={g.size}>
+              <Link href={`/reservation?type=mise-a-disposition&${g.query}`} className="outings-size">
                 <span className="outings-number">{g.size}</span>
                 <span className="flex items-center justify-between gap-3">
                   <span>personnes en {g.vehicle}</span>

@@ -38,6 +38,19 @@ export function dayStatus(date: LocalDate, r: Rules): DayStatus {
   return slots.some((s) => s.status === "busy") ? "full" : "soon";
 }
 
+const NEAR = 60 * 60_000;
+
+/** Heure venue d'un lien : l'heure libre la plus proche ce jour-là, à une heure près ; sinon rien. */
+export function snapTime(date: LocalDate, time: string, r: Rules): string {
+  if (date < r.first || date > r.last) return "";
+  const [h, m] = time.split(":").map(Number);
+  // Une heure sautée au passage à l'heure d'été est comptée depuis minuit, comme si elle existait.
+  const goal = fromZurich(date, time) ?? fromZurich(date, "00:00")! + (h * 60 + m) * 60_000;
+  const gap = (s: Slot) => Math.abs(s.ms - goal);
+  const near = slotsOf(date, r).filter((s) => s.status === "free" && gap(s) <= NEAR).sort((a, b) => gap(a) - gap(b));
+  return near[0]?.time ?? "";
+}
+
 export function outboundRules(d: Draft, now: number, busy: readonly Range[]): Rules {
   const today = toZurich(now).date;
   const empty = d.type === "mise-a-disposition" ? { before: 0, after: 0 } : emptyRun(d.depart, d.arrivee);
@@ -51,7 +64,10 @@ export function returnRules(d: Draft, now: number, busy: readonly Range[]): Rule
   const travel = matchDestination(d.depart, d.arrivee)?.minutes ?? bookingConfig.stepMinutes;
   const notBefore = start + travel * 60_000;
   const base = outboundRules(d, now, busy);
-  return { ...base, ...emptyRun(d.arrivee, d.depart), notBefore, first: maxDate(base.first, toZurich(notBefore).date) };
+  // Premier jour où il reste un départ possible : une arrivée à 23 h 50 mène au lendemain.
+  const step = bookingConfig.stepMinutes * 60_000;
+  const first = toZurich(Math.ceil(notBefore / step) * step).date;
+  return { ...base, ...emptyRun(d.arrivee, d.depart), notBefore, first: maxDate(base.first, first) };
 }
 
 function problem(date: string, time: string, rules: Rules): string | undefined {
@@ -69,9 +85,14 @@ function problem(date: string, time: string, rules: Rules): string | undefined {
 /** Conflits d'horaire, recalculés à chaque changement (véhicule, date, agenda). */
 export function scheduleErrors(d: Draft, now: number, busy: readonly Range[]): Errors {
   const errors: Errors = {};
-  const out = problem(d.date, d.heure, outboundRules(d, now, busy));
+  const outbound = outboundRules(d, now, busy);
+  // La page est restée ouverte après minuit.
+  if (d.date && d.date < outbound.first) return { date: "Ce jour est passé. Choisissez-en un autre." };
+  const out = problem(d.date, d.heure, outbound);
   if (out) errors.heure = out;
   const rules = d.type === "aller-retour" ? returnRules(d, now, busy) : null;
+  if (rules && d.retourDate && d.retourDate < rules.first)
+    return { ...errors, retourDate: "Ce jour est avant la fin de l’aller. Choisissez un autre jour." };
   const back = rules && problem(d.retourDate, d.retourHeure, rules);
   if (back) errors.retourHeure = back;
   return errors;

@@ -63,6 +63,7 @@ export function PlaceCombobox({ id, name, label, value, onValue, other, placehol
           aria-autocomplete="list"
           aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
           aria-invalid={invalid || undefined}
+          aria-required={optional ? undefined : true}
           aria-describedby={describedBy}
           autoComplete="off"
           autoCorrect="off"

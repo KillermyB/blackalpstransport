@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { fromZurich, toZurich, type Range } from "@/components/booking/dates";
 import { emptyDraft, patchDraft, readDraft, type Draft } from "@/components/booking/draft";
-import { returnRules, outboundRules, scheduleErrors, slotStatus } from "@/components/booking/schedule";
+import { returnRules, outboundRules, scheduleErrors, slotStatus, snapTime } from "@/components/booking/schedule";
 import { planTrip } from "@/lib/booking/time";
 
 const now = Date.parse("2027-01-10T08:00:00Z");
@@ -56,5 +56,43 @@ describe("le formulaire et le serveur bloquent les mêmes heures", () => {
     assert.equal(rules.first, toZurich(now).date);
     assert.equal(planTrip({ ...d, date: rules.last, heure: "23:45" }, new Date(now)).ok, true);
     assert.equal(fromZurich("2027-03-28", "02:30"), null, "heure sautée, jamais proposée");
+  });
+});
+
+describe("heure transmise par un lien", () => {
+  const rules = (busy: Range[] = [], at = now) => outboundRules(trip({}), at, busy);
+  it("garde une heure libre, sinon prend la plus proche à une heure près", () => {
+    assert.equal(snapTime("2027-01-20", "08:00", rules()), "08:00");
+    // 9 h suisses le 10 : premier départ possible à 21 h.
+    assert.equal(snapTime("2027-01-10", "20:30", rules()), "21:00");
+    assert.equal(snapTime("2027-01-10", "19:45", rules()), "");
+  });
+  it("heure sautée au printemps, jour hors de la période", () => {
+    assert.equal(snapTime("2027-03-28", "02:30", rules()), "03:30");
+    assert.equal(snapTime("2027-01-09", "08:00", rules()), "");
+    assert.equal(snapTime("2028-01-10", "08:00", rules()), "");
+  });
+});
+
+describe("jours autour de minuit", () => {
+  it("à 23 h 30, le délai de 12 heures mène au lendemain fin de matinée", () => {
+    const late = outboundRules(trip({}), Date.parse("2027-01-10T22:30:00Z"), []);
+    assert.equal(late.first, "2027-01-10");
+    assert.equal(slotStatus(fromZurich("2027-01-11", "11:15")!, late), "soon");
+    assert.equal(slotStatus(fromZurich("2027-01-11", "11:30")!, late), "free");
+  });
+  it("un jour devenu passé pendant que la page est ouverte est signalé sur le jour", () => {
+    assert.deepEqual(Object.keys(scheduleErrors(trip({ date: "2027-01-09", heure: "08:00" }), now, [])), ["date"]);
+  });
+  it("retour : jour avant l’aller, puis heure avant l’arrivée", () => {
+    const d = trip({ type: "aller-retour", date: "2027-01-20", heure: "08:00", retourDate: "2027-01-19", retourHeure: "18:00" });
+    assert.deepEqual(Object.keys(scheduleErrors(d, now, [])), ["retourDate"]);
+    assert.deepEqual(Object.keys(scheduleErrors({ ...d, retourDate: "2027-01-20", retourHeure: "09:00" }, now, [])), ["retourHeure"]);
+    assert.deepEqual(scheduleErrors({ ...d, retourDate: "2027-01-20" }, now, []), {});
+  });
+  it("une arrivée à 23 h 50 fait commencer les retours le lendemain", () => {
+    const d = trip({ date: "2027-01-20", heure: "22:00" });
+    assert.equal(returnRules(d, now, [])!.first, "2027-01-21");
+    assert.equal(returnRules({ ...d, heure: "21:45" }, now, [])!.first, "2027-01-20");
   });
 });

@@ -30,9 +30,13 @@ const ranges = fleet
   .filter((v) => v.id !== "pmr")
   .map((v, i, all) => ({ id: v.id, from: i ? all[i - 1].maxPassengers + 1 : 1, to: v.maxPassengers }));
 
+/** Quatre passagers au départ : c'est la photo de ce véhicule qui se charge en premier. */
+const START = 4;
+const first = vehicleFor(START, false);
+
 /** Ouverture de la page Flotte : on dit combien on est, le véhicule qui convient entre en scène. */
 export function Stage() {
-  const [count, setCount] = useState(4);
+  const [count, setCount] = useState(START);
   const [wheelchair, setWheelchair] = useState(false);
   // Les trois autres photos attendent que la première soit affichée.
   const [warm, setWarm] = useState(false);
@@ -46,7 +50,7 @@ export function Stage() {
   const range = wheelchair ? { from: 1, to: adaptedMax } : ranges.find((r) => r.id === id)!;
   const query = new URLSearchParams({ passagers: String(count), vehicule: id, ...(wheelchair ? { fauteuils: "1" } : {}) });
   const capacity = wheelchair
-    ? `Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à bord`
+    ? `Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à\u00A0bord`
     : typo(vehicle.capacity);
 
   const toggle = () => {
@@ -61,14 +65,14 @@ export function Stage() {
       <div className="stage-photos relative flex-1">
         {fleet.map((v) => {
           const on = v.id === id;
-          if (!on && !warm && v.id !== "classe-s") return null;
+          if (!on && !warm && v.id !== first) return null;
           return (
             <div key={v.id} aria-hidden={!on} className="stage-photo" data-vehicle={v.id} data-on={on || undefined}>
               <Photo
                 name={photos[v.id]}
                 sizes="100vw"
                 quality={82}
-                priority={v.id === "classe-s"}
+                priority={v.id === first}
                 focus="var(--focus)"
                 className="h-full w-full"
               />
@@ -91,7 +95,7 @@ export function Stage() {
             {fleet.map((v) => (
               <p key={v.id} data-on={v.id === id || undefined}>
                 <span className="block max-lg:hidden">{typo(v.tagline)}</span>
-                <span className="block text-brume">{v.id === "pmr" ? `Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à bord` : typo(v.capacity)}</span>
+                <span className="block text-brume">{v.id === "pmr" ? `Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à\u00A0bord` : typo(v.capacity)}</span>
               </p>
             ))}
           </div>
@@ -112,6 +116,7 @@ export function Stage() {
                   <input
                     type="radio"
                     name="passagers"
+                    autoComplete="off"
                     value={n}
                     checked={n === count}
                     disabled={off}
@@ -143,7 +148,7 @@ export function Stage() {
         <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-3 sm:mt-5 sm:justify-between">
           <div className="flex flex-wrap items-center gap-x-6">
             <label className="stage-check">
-              <input type="checkbox" checked={wheelchair} onChange={toggle} className="sr-only" />
+              <input type="checkbox" autoComplete="off" checked={wheelchair} onChange={toggle} className="sr-only" />
               <span aria-hidden className="stage-box"><Check size={16} strokeWidth={2.25} /></span>
               Avec un fauteuil roulant à bord
             </label>

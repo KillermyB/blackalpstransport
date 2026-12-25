@@ -45,6 +45,7 @@ export const services = [
 
 export const mainNav = [
   { href: "/flotte", label: "Flotte" },
+  { href: "/last-minute", label: "Last minute" },
   { href: "/notre-histoire", label: "Notre histoire" },
   { href: "/contact", label: "Contact" },
 ] as const;

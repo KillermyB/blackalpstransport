@@ -1,0 +1,153 @@
+/* Téléphone et tablette : photo en haut, puis le titre, les quatre noms et la réservation. */
+.h5 { container-type: inline-size; overflow: clip; }
+.h5-in {
+  --side: clamp(1.25rem, 4cqw, 4rem);
+  --size: min(11.3cqw, 5.75rem);
+  --row: max(2.75rem, calc(var(--size) * 1.12));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: 0 var(--side) 1.5rem;
+}
+.h5-title {
+  order: 1;
+  margin-top: 1.125rem;
+  font-stretch: 116%;
+  font-weight: 400;
+  font-size: clamp(1rem, 5.1cqw, 1.75rem);
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+}
+.h5-title > span { display: block; color: var(--color-brume); }
+
+.h5-frame {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 11rem;
+  margin-inline: calc(var(--side) * -1);
+  overflow: hidden;
+  container-type: size;
+  background: var(--color-ardoise);
+  animation: h5-open 900ms var(--ease-route) both;
+}
+.h5-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  clip-path: inset(100% 0 0 0);
+  transition: clip-path 750ms var(--ease-route);
+}
+.h5-photo img {
+  object-fit: cover;
+  object-position: var(--focus);
+  transform: scale(calc(var(--zoom, 1) * 1.08));
+  transform-origin: var(--focus);
+  transition: transform 1000ms var(--ease-route);
+}
+.h5-photo[data-open] { clip-path: inset(0); }
+.h5-photo[data-open] img { transform: scale(var(--zoom, 1)); }
+.h5-photo[data-vehicle="classe-s"] { --focus: 50% 12%; }
+.h5-photo[data-vehicle="classe-v"] { --focus: 50% 74%; }
+.h5-photo[data-vehicle="sprinter"] { --focus: 36% 72%; --zoom: 1.25; }
+.h5-photo[data-vehicle="pmr"] { --focus: 64% 56%; --zoom: 1.2; }
+/* Cadre plus large que haut : la calandre de la Classe S reste entière. */
+@container (min-aspect-ratio: 5 / 4) { .h5-photo[data-vehicle="classe-s"] { --focus: 50% 36%; } }
+@container (min-aspect-ratio: 3 / 2) { .h5-photo[data-vehicle="classe-s"] { --focus: 50% 46%; } }
+@container (min-aspect-ratio: 9 / 5) { .h5-photo[data-vehicle="classe-s"] { --focus: 50% 56%; } }
+/* Les photos cachées ne se chargent qu'au repos, ou dès qu'on s'intéresse aux noms. */
+.js .h5:not([data-warm]) .h5-photo:not(:first-child) { display: none; }
+
+.h5-names { order: 2; min-width: 0; margin-top: 0.625rem; }
+.h5-name {
+  position: relative;
+  display: block;
+  height: var(--row);
+  margin-left: -0.05em;
+  color: color-mix(in srgb, var(--color-brume) 58%, var(--color-laque));
+  font-stretch: 125%;
+  font-weight: 320;
+  font-size: var(--size);
+  line-height: var(--row);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+.h5-radio { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+/* Le blanc balaie le nom de gauche à droite, en même temps que la photo s'ouvre. */
+.h5-lit {
+  position: absolute;
+  inset: 0 auto 0 0;
+  padding-right: 0.08em;
+  color: var(--color-neige);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 260ms var(--ease-route);
+}
+.h5-name:has(:checked) .h5-lit { clip-path: inset(0); transition-duration: 650ms; }
+.h5-name:has(:focus-visible) { outline: 2px solid var(--color-lueur); outline-offset: 1px; border-radius: 4px; }
+
+.h5-details { order: 3; display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 0.875rem; }
+.h5-detail {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  line-height: 1.4;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-route);
+}
+.h5-detail p { text-wrap: balance; }
+.h5-more { display: none; }
+@media (min-width: 640px) and (max-width: 1023px), (min-width: 1360px) and (min-height: 860px) { .h5-more { display: block; } }
+.h5:has(#h5-classe-s:checked) .h5-detail[data-vehicle="classe-s"],
+.h5:has(#h5-classe-v:checked) .h5-detail[data-vehicle="classe-v"],
+.h5:has(#h5-sprinter:checked) .h5-detail[data-vehicle="sprinter"],
+.h5:has(#h5-pmr:checked) .h5-detail[data-vehicle="pmr"] { visibility: visible; opacity: 1; }
+
+/* Sans JavaScript, les boutons radio suffisent à changer la photo. */
+html:not(.js) .h5:has(#h5-classe-v:checked) .h5-photo:nth-child(-n + 2),
+html:not(.js) .h5:has(#h5-sprinter:checked) .h5-photo:nth-child(-n + 3),
+html:not(.js) .h5:has(#h5-pmr:checked) .h5-photo { clip-path: inset(0); }
+
+/* Ordinateur : la photo occupe l'angle droit jusqu'au troisième nom, le quatrième passe dessous. */
+@media (min-width: 1024px) {
+  .h5-in {
+    --side: calc(max(0px, 50cqw - 44rem) + clamp(1.25rem, 4cqw, 4rem));
+    --size: min(8.1cqw, 13.4svh, 7.25rem);
+    --row: calc(var(--size) * 1.1);
+    --bottom: clamp(2rem, 8svh, 7rem);
+    display: block;
+    height: 100svh;
+    min-height: 34rem;
+    max-height: 72rem;
+    padding: 0;
+  }
+  .h5-title {
+    position: absolute;
+    left: var(--side);
+    bottom: calc(var(--bottom) + var(--row) * 4 + clamp(1.25rem, 6svh, 4.5rem));
+    margin: 0;
+    font-size: clamp(1.375rem, 1.95cqw, 1.75rem);
+  }
+  .h5-frame {
+    position: absolute;
+    inset: 0 0 calc(var(--bottom) + var(--row) + 0.75rem) calc(var(--side) + var(--size) * 5.2);
+    margin: 0;
+  }
+  .h5-names { position: absolute; left: var(--side); bottom: var(--bottom); margin: 0; }
+  .h5-name { width: max-content; padding-right: 0.06em; }
+  .h5-details { position: absolute; right: var(--side); bottom: var(--bottom); width: min(20cqw, 18rem); margin: 0; }
+  .h5-detail { flex-direction: column; align-items: flex-start; justify-content: flex-end; }
+}
+
+/* Après l'ouverture du site : la photo se découvre quand le rideau se lève. */
+.intro .h5-frame { animation-delay: 950ms; }
+@keyframes h5-open { from { clip-path: inset(38% 0 0 0); } to { clip-path: inset(0); } }
+
+/* Le temps de la comparaison : le bouton passe au-dessus de la barre des variantes. */
+@media (max-width: 1023px) {
+  main:has(.variant-switcher) .h5-in { padding-bottom: 5.75rem; }
+}

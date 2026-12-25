@@ -16,7 +16,7 @@ export function MobileBar() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  if (pathname.startsWith("/reservation")) return null;
+  if (pathname.startsWith("/reservation") || pathname.startsWith("/variantes")) return null;
   const item = "flex h-12 items-center justify-center gap-2 rounded-control text-[0.9688rem] font-medium active:scale-[0.98] transition-transform duration-150";
   return (
     <nav

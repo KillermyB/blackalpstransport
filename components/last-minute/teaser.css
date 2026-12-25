@@ -1,0 +1,32 @@
+.lmt { position: relative; isolation: isolate; display: block; overflow: hidden; outline-offset: -6px; }
+.lmt-sky { position: absolute; inset: 0 -20vw 0 auto; z-index: -1; width: 150vw; }
+.lmt-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, var(--color-laque) 12%, rgb(11 13 15 / 0.3) 55%, rgb(11 13 15 / 0.3));
+}
+.lmt-body { display: block; padding-block: 2.25rem 2rem; }
+.lmt-name {
+  display: block;
+  margin-left: -0.09em;
+  font-size: clamp(2.75rem, 14.4vw, 6rem);
+  font-stretch: 125%;
+  font-weight: 340;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.lmt-text { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; max-width: 30ch; }
+.lmt-go { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 500; text-decoration: underline; text-decoration-color: rgb(243 245 245 / 0.4); text-underline-offset: 6px; transition: text-decoration-color 200ms var(--ease-route); }
+.lmt-go svg { transition: transform 200ms var(--ease-route); }
+@media (hover: hover) {
+  .lmt:hover .lmt-go { text-decoration-color: currentColor; }
+  .lmt:hover .lmt-go svg { transform: translateX(4px); }
+}
+@media (min-width: 768px) {
+  .lmt-sky { right: -10vw; width: 80vw; }
+  .lmt-body { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 2rem; padding-block: clamp(3rem, 5vw, 4.5rem); }
+  .lmt-name { font-size: clamp(4.5rem, 10vw, 9rem); }
+  .lmt-text { margin: 0; max-width: 27ch; }
+}

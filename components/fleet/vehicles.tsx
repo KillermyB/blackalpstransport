@@ -4,7 +4,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
 import { vehicleById, type VehicleId } from "@/lib/fleet";
 import { photo, type PhotoName } from "@/lib/media";
-import { bookingHref, details, typo, withArticle } from "./details";
+import { bookingHref, details, newClasseS, typo, withArticle } from "./details";
+import { StarryCeiling } from "./starry-ceiling";
 import "./vehicles.css";
 
 const Title = ({ id, className = "" }: { id: VehicleId; className?: string }) => (
@@ -32,7 +33,7 @@ const Book = ({ id, dark = false }: { id: VehicleId; dark?: boolean }) => (
 /** Bande de photos à la même hauteur, sans recadrage ; elle se fait glisser sur téléphone. */
 function Strip({ photos, label, className = "" }: { photos: PhotoName[]; label: string; className?: string }) {
   return (
-    <div tabIndex={0} role="group" aria-label={`Photos\u00A0: ${label}`} className={`strip ${className}`}>
+    <div role="group" aria-label={`Photos\u00A0: ${label}`} className={`strip ${className}`}>
       {photos.map((name) => {
         const { width, height } = photo(name);
         return (
@@ -56,7 +57,10 @@ export function ClasseS() {
             <Title id="classe-s" />
             <p className="lead mt-4 max-w-[34ch] text-granit">{typo(v.tagline)}</p>
           </div>
-          <p className="max-w-[50ch] lg:col-span-5">{typo(v.description)}</p>
+          <div className="lg:col-span-5">
+            <p className="display-md">{newClasseS.model}</p>
+            <p className="mt-2 max-w-[50ch]">{newClasseS.claim} {typo(v.description)}</p>
+          </div>
         </div>
         <Strip photos={["s-face", "s-interieur-arriere", "s-volant", "s-route"]} label={v.name} className="mt-9 lg:mt-14" />
         <div className="wrap mt-8 flex flex-col items-start gap-7 lg:mt-10 lg:flex-row lg:items-center lg:justify-between">
@@ -68,12 +72,12 @@ export function ClasseS() {
   );
 }
 
-/** Classe V : de nuit, l'habitacle ouvert et son plafond étoilé. */
+/** Classe V : l'habitacle et son plafond étoilé, que le visiteur allume lui-même. */
 export function ClasseV() {
   const v = vehicleById("classe-v");
   return (
     <section id="classe-v" aria-labelledby="classe-v-titre" className="van scroll-mt-20 bg-laque text-neige">
-      <Photo name="v-ciel-bleu" quality={82} focus="50% 40%" sizes="(max-width: 1023px) 100vw, 62vw" className="van-open" />
+      <StarryCeiling className="van-open" />
       <div className="van-text">
         <Title id="classe-v" />
         <p className="lead mt-4 max-w-[30ch] text-neige/80">{typo(v.tagline)}</p>
@@ -83,7 +87,7 @@ export function ClasseV() {
       </div>
       <Photo name="v-hiver" quality={82} focus="42% 62%" sizes="(max-width: 1023px) 92vw, 55vw" className="van-snow rounded-card" />
       <div className="van-pair">
-        <Photo name="v-ciel-etoile" quality={82} sizes="(max-width: 1023px) 46vw, 26vw" className="aspect-[3/4] rounded-card" />
+        <Photo name="v-ciel-bleu" quality={82} focus="58% 50%" sizes="(max-width: 1023px) 62vw, 35vw" className="aspect-[3/4] rounded-card" />
         <Photo name="v-interieur-clair" quality={82} sizes="(max-width: 1023px) 46vw, 26vw" className="aspect-[3/4] rounded-card" />
       </div>
       <Photo name="v-automne-face" quality={82} focus="50% 78%" sizes="(max-width: 1023px) 92vw, 54vw" className="van-face rounded-card" />

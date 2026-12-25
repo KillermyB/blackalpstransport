@@ -84,14 +84,16 @@ type StepperProps = {
   unit?: string;
   hint?: ReactNode;
   error?: string;
+  /** Le message est affiché ailleurs, sur toute la largeur */
+  errorBelow?: boolean;
 };
 
-export function Stepper({ name, label, value, min, max, onValue, less, more, unit, hint, error }: StepperProps) {
+export function Stepper({ name, label, value, min, max, onValue, less, more, unit, hint, error, errorBelow }: StepperProps) {
   const button =
     "inline-flex size-13 shrink-0 items-center justify-center text-encre transition-colors duration-150 hover:bg-encre/6 focus-visible:-outline-offset-2 aria-disabled:cursor-default aria-disabled:text-granit/45 aria-disabled:hover:bg-transparent";
   return (
     <div role="group" aria-labelledby={`${fieldId(name)}-label`} aria-describedby={describedBy(name, error, hint)}>
-      <p id={`${fieldId(name)}-label`} className="mb-2 text-[1.0625rem] font-medium leading-snug">{label}</p>
+      <p id={`${fieldId(name)}-label`} className="mb-2 whitespace-nowrap text-[1.0625rem] font-medium leading-snug max-[23rem]:text-[1rem] max-[23rem]:tracking-tight">{label}</p>
       <div className={`flex items-center justify-between rounded-control border bg-white ${error ? "border-erreur" : "border-granit/70"}`}>
         <button type="button" aria-label={less} aria-disabled={value <= min} onClick={() => value > min && onValue(value - 1)} className={`${button} rounded-l-[7px]`}>
           <Minus aria-hidden size={20} strokeWidth={1.5} />
@@ -104,7 +106,7 @@ export function Stepper({ name, label, value, min, max, onValue, less, more, uni
         </button>
       </div>
       <Hint name={name}>{hint}</Hint>
-      <FieldError name={name}>{error}</FieldError>
+      {!errorBelow && <FieldError name={name}>{error}</FieldError>}
     </div>
   );
 }

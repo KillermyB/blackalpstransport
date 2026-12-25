@@ -1,0 +1,137 @@
+.lm-open { position: relative; isolation: isolate; overflow: hidden; }
+
+/* Photo : la porte coulisse une fois, de gauche à droite. */
+.lm-door {
+  --focus: 42% 30%;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: clamp(17rem, 52svh, 30rem);
+  animation: lm-door 1100ms 150ms cubic-bezier(0.6, 0, 0.15, 1) both;
+}
+.intro .lm-door { animation-delay: 1000ms; }
+@keyframes lm-door { from { clip-path: inset(0 0 -2px 46%); } to { clip-path: inset(0 0 -2px -2px); } }
+.lm-door > div, .lm-leaving > div { background: var(--color-laque); }
+.lm-door-scrim { position: absolute; inset: 0 0 -2px -2px; background: linear-gradient(to top, var(--color-laque) 4%, rgb(11 13 15 / 0.55) 30%, transparent 62%); }
+
+.lm-open-body { padding-block: clamp(9.5rem, 33svh, 19rem) 2.5rem; }
+.lm-heading { display: flex; flex-direction: column; container-type: inline-size; }
+.lm-name {
+  margin-left: -0.09em;
+  font-size: min(25.5vw, 17svh);
+  font-stretch: 125%;
+  font-weight: 340;
+  line-height: 0.88;
+  letter-spacing: -0.05em;
+}
+.lm-name-end { display: block; }
+.lm-sub { margin-top: 1.25rem; max-width: 20ch; }
+.lm-foot { margin-top: 0.75rem; }
+.lm-lead { max-width: 40ch; color: rgb(243 245 245 / 0.8); font-size: 1.0625rem; }
+.lm-actions { display: grid; gap: 0.625rem; margin-top: 1.5rem; }
+
+@media (min-width: 768px) {
+  .lm-door { --focus: 50% 30%; left: auto; width: 64vw; height: min(84svh, 60vw); }
+  .lm-door-scrim {
+    background:
+      linear-gradient(to right, var(--color-laque) 4%, rgb(11 13 15 / 0.75) 14%, transparent 38%),
+      linear-gradient(to top, var(--color-laque) 4%, rgb(11 13 15 / 0.45) 34%, transparent 60%);
+  }
+  .lm-open-body { display: flex; flex-direction: column; justify-content: flex-end; min-height: min(100svh, 68vw); padding-block: 8rem 3.5rem; }
+  .lm-heading { flex: 1; flex-direction: column-reverse; justify-content: space-between; gap: 2rem; }
+  .lm-sub { margin-top: 0; }
+  .lm-name { font-size: 17cqw; line-height: 0.9; white-space: nowrap; }
+  .lm-name-end { display: inline; }
+  .lm-foot { display: flex; align-items: center; justify-content: space-between; gap: 2.5rem; margin-top: clamp(1.5rem, 3.4svh, 2.5rem); }
+  .lm-lead { font-size: 1.125rem; }
+  .lm-actions { grid-auto-flow: column; flex-shrink: 0; margin-top: 0; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lm-actions { grid-auto-flow: row; }
+}
+
+/* Vingt-quatre heures : la même heure, deux jours de suite. */
+.lm-day { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
+.lm-day-row { border-top: 1px solid rgb(16 20 22 / 0.2); padding-block: 0.875rem 1.25rem; }
+.lm-day-row:last-child { border-bottom: 1px solid rgb(16 20 22 / 0.2); }
+.lm-day-note { font-size: 0.9375rem; line-height: 1.5; color: var(--color-granit); }
+.lm-day-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-left: -0.04em;
+  font-size: min(10vw, 9.1rem);
+  font-stretch: 125%;
+  font-weight: 340;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+@media (max-width: 639px) {
+  .lm-day-line { flex-direction: column; font-size: 1.75rem; letter-spacing: -0.02em; }
+  .lm-day-line .nums { font-size: 26vw; line-height: 0.95; letter-spacing: -0.05em; }
+}
+
+/* Ce que l'offre indique : le flanc noir de la voiture se prolonge dans la page. */
+.lm-offer { position: relative; isolation: isolate; overflow: hidden; }
+.lm-leaving { --focus: 100% 60%; position: relative; height: 92vw; }
+.lm-leaving-scrim { position: absolute; inset: 0 0 -2px -2px; background: linear-gradient(to top, var(--color-laque) 4%, transparent 40%); }
+.lm-offer-body { padding-block: 0 4.5rem; margin-top: -3.5rem; position: relative; }
+.lm-parts { margin-top: 2rem; }
+.lm-part { border-top: 1px solid rgb(243 245 245 / 0.22); padding-block: 1rem 1.25rem; }
+.lm-part-term { font-size: clamp(2rem, 10vw, 3rem); font-stretch: 125%; font-weight: 340; line-height: 1.1; letter-spacing: -0.035em; }
+.lm-part-text { margin-top: 0.375rem; max-width: 38ch; color: rgb(243 245 245 / 0.8); }
+
+@media (min-width: 640px) {
+  .lm-leaving { height: 60vw; --focus: 100% 62%; }
+  .lm-part { display: grid; grid-template-columns: 15rem 1fr; align-items: baseline; gap: 2rem; }
+}
+@media (min-width: 1024px) {
+  .lm-leaving { position: absolute; inset: 0 0 0 auto; z-index: -1; width: 50vw; height: auto; --focus: 100% 50%; }
+  .lm-leaving-scrim { background: linear-gradient(to right, var(--color-laque) 4%, rgb(11 13 15 / 0.86) 16%, rgb(11 13 15 / 0.5) 36%, transparent 64%); }
+  .lm-offer-body { margin-top: 0; padding-block: clamp(6rem, 9vw, 8.5rem); }
+  .lm-parts { width: 62%; margin-top: clamp(3rem, 5vw, 5rem); }
+  .lm-part { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); padding-block: 1.25rem 1.5rem; }
+  .lm-part-term { font-size: clamp(3rem, 5.4vw, 5.25rem); line-height: 1; }
+}
+
+/* La phrase à trous. */
+.lm-letter { margin-top: clamp(2.5rem, 4.5vw, 4rem); font-size: clamp(1.5rem, 1rem + 2.1vw, 3rem); font-stretch: 125%; font-weight: 340; letter-spacing: -0.02em; line-height: 1.2; }
+.lm-letter-line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem clamp(0.75rem, 1.6vw, 1.5rem); }
+.lm-letter-line + .lm-letter-line { margin-top: clamp(1rem, 2vw, 1.75rem); }
+.lm-blank { display: flex; align-items: flex-start; gap: 0.35em; min-width: 0; flex: 1 1 100%; }
+.lm-blank-word { padding-top: 0.2em; }
+.lm-blank-after { margin-left: -0.3em; }
+.lm-blank-field { display: block; flex: 1; min-width: 0; }
+.lm-blank-field input, .lm-blank-field select {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  height: 1.55em;
+  border-bottom: 1px solid rgb(16 20 22 / 0.55);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  outline: none;
+  transition: border-color 200ms var(--ease-route), box-shadow 200ms var(--ease-route);
+}
+.lm-blank-field select { appearance: none; border-radius: 0; cursor: pointer; }
+.lm-blank-field select option { font-size: 1.0625rem; }
+.lm-blank-people .lm-blank-field { position: relative; min-width: 5.5rem; }
+.lm-blank-field svg { position: absolute; right: 0; top: 0.775em; translate: 0 -50%; pointer-events: none; }
+.lm-blank-field :is(input, select):hover { border-color: var(--color-encre); }
+.lm-blank-field :is(input, select):focus-visible { border-color: var(--color-lueur-fonce); box-shadow: 0 1px 0 var(--color-lueur-fonce); border-radius: 0; }
+.lm-blank-field label { display: block; margin-top: 0.375rem; font-size: 0.9375rem; font-stretch: 100%; font-weight: 400; letter-spacing: 0; line-height: 1.5; color: var(--color-granit); }
+@media (min-width: 640px) {
+  .lm-letter-end { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .lm-blank-day { grid-column: 1 / -1; }
+  .lm-blank-people .lm-blank-field { flex: none; width: max(5.5rem, 2.7em); }
+}
+@media (min-width: 1024px) {
+  .lm-letter-end { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) auto; }
+  .lm-blank-day { grid-column: auto; }
+}
+
+.lm-share { display: none; }
+.js .lm-share { display: block; }

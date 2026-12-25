@@ -5,7 +5,7 @@ import { Photo } from "@/components/ui/photo";
 import { vehicleById, type VehicleId } from "@/lib/fleet";
 import "./fleet.css";
 
-function Actions({ id, dark = false, className = "" }: { id: VehicleId; dark?: boolean; className?: string }) {
+function Actions({ id, dark = false, more, className = "" }: { id: VehicleId; dark?: boolean; more?: string; className?: string }) {
   return (
     <div className={`flex flex-wrap items-center gap-x-6 gap-y-2 ${className}`}>
       <ButtonLink href={bookingHref(id)} variant={dark ? "snow" : "black"}>Réserver {withArticle[id]}</ButtonLink>
@@ -15,7 +15,7 @@ function Actions({ id, dark = false, className = "" }: { id: VehicleId; dark?: b
           dark ? "decoration-neige/40 hover:decoration-neige" : "decoration-encre/30 hover:decoration-encre"
         }`}
       >
-        Voir en détail<span className="sr-only">&nbsp;: {vehicleById(id).name}</span>
+        {more ?? <>Voir en détail<span className="sr-only">&nbsp;: {vehicleById(id).name}</span></>}
       </Link>
     </div>
   );
@@ -49,7 +49,7 @@ export function Fleet() {
           <p className="max-w-[42ch] text-neige/80">
             {typo(van.description)} <span className="whitespace-nowrap font-medium text-neige">{typo(van.capacity)}.</span>
           </p>
-          <Actions id="classe-v" dark />
+          <Actions id="classe-v" dark more="Allumer le plafond étoilé" />
         </div>
       </article>
 
