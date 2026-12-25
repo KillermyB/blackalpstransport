@@ -85,7 +85,7 @@ export function readDraft(raw: Raw, today: LocalDate): Partial<Draft> {
     depart: str(raw.depart, 160),
     arrivee: str(raw.arrivee, 160),
     passagers: int(raw.passagers, 1, MAX_PASSENGERS),
-    fauteuils: int(raw.fauteuils ?? (raw.vehicule === "pmr" ? 1 : 0), 0, MAX_WHEELCHAIRS),
+    fauteuils: int(raw.fauteuils ?? (raw.vehicule === "pmr" ? 1 : undefined), 0, MAX_WHEELCHAIRS),
     vol: str(raw.vol, 20),
     bagages: str(raw.bagages, 120),
     dureeHeures: int(raw.dureeHeures, 2, 14),
@@ -182,7 +182,7 @@ export function schemaErrors(step: StepNumber, d: Draft, c: Contact = emptyConta
   if (errors.vehicule) errors.vehicule = "Choisissez un véhicule.";
   const { fauteuils, passagers } = d;
   if (fauteuils > 0 && passagers > adaptedVehicle.maxPassengers)
-    errors.passagers = `Notre véhicule adapté accueille jusqu’à ${adaptedVehicle.maxPassengers} passagers. Pour un groupe plus grand, appelez-nous.`;
+    errors.passagers = `Le Sprinter adapté accueille jusqu’à ${adaptedVehicle.maxPassengers} passagers. Pour un groupe plus grand, appelez-nous.`;
   return Object.fromEntries(Object.entries(errors).filter(([f]) => stepFields[step].includes(f as FieldName)));
 }
 

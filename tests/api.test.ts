@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, describe, it, mock } from "node:test";
+import { monthRange } from "@/lib/booking/time";
 import { bookingConfig } from "@/lib/booking/types";
 import { fleet } from "@/lib/fleet";
 import { loadScript } from "./helpers/apps-script";
@@ -217,6 +218,13 @@ describe("GET /api/disponibilites", () => {
     const response = await availability(get(`mois=${month()}&vehicule=classe-v`));
     assert.match(response.headers.get("cache-control")!, /s-maxage=30/);
     assert.deepEqual(await expectStatus(response, 200), { ok: true, configured: true, busy: [slot] });
+  });
+
+  it("déborde d'un jour de chaque côté du mois, pour les courses et trajets à vide à cheval", async () => {
+    google({ ok: true, busy: [] });
+    const { start, end } = monthRange(month())!;
+    await expectStatus(await availability(get(`mois=${month()}&vehicule=classe-v`)), 200);
+    assert.deepEqual([Date.parse(sent().from), Date.parse(sent().to)], [+start - 86_400_000, +end + 86_400_000]);
   });
 
   it("indique quand l'agenda n'est pas relié", async () => {

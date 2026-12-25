@@ -17,12 +17,12 @@ export function Story() {
             <p>«&nbsp;Chaque trajet compte. Chaque client aussi.&nbsp;»</p>
           </blockquote>
           <div className="max-w-[50ch]">
-            <h2 id="histoire-titre" className="display-md">De père en fille</h2>
+            <h2 id="histoire-titre" className="display-md">Une entreprise familiale, de père en fille</h2>
             <p className="mt-4">
-              En 2014, le père d’Emi se met à son compte. Il a aujourd’hui plus de vingt ans de métier.
+              En 2026, Emi a repris l’entreprise de transport de son père et lui a donné le nom de Black Alps Transport.
             </p>
             <p className="mt-4">
-              En 2026, sa fille reprend l’activité et lui donne le nom de Black Alps Transport.
+              Son père a plus de vingt ans de métier. Il s’était mis à son compte en 2014.
             </p>
             <ButtonLink href="/notre-histoire" variant="outline" className="mt-7">Lire notre histoire</ButtonLink>
           </div>

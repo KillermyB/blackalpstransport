@@ -6,7 +6,7 @@ import { mailHref, site, telHref } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Mentions légales",
   description:
-    "Éditeur du site, adresse à Granges en Valais, hébergement, droits sur les photos et marques citées par Black Alps Transport Sàrl.",
+    "Éditeur du site Black Alps Transport Sàrl, à Granges en Valais, hébergement, droits d’auteur sur les photos et marques citées.",
   alternates: { canonical: "/mentions-legales" },
   robots: { index: true, follow: true },
 };
@@ -59,7 +59,7 @@ const sections: LegalSection[] = [
           d’altitude sont indicatifs&nbsp;: ils ne tiennent pas compte du trafic ni de la météo.
         </p>
         <p>
-          Une demande envoyée par le site ne vaut pas confirmation. Le trajet est réservé quand nous vous l’avons confirmé.
+          Une demande envoyée par le site ne vaut pas confirmation. Le trajet est réservé une fois que nous vous l’avons confirmé.
         </p>
       </>
     ),
@@ -79,8 +79,8 @@ const sections: LegalSection[] = [
     title: "Marques citées",
     body: (
       <p>
-        Mercedes-Benz est une marque de son propriétaire. Nous la citons pour décrire nos véhicules. Les autres marques citées appartiennent aussi à leurs
-        propriétaires.
+        Mercedes-Benz est une marque de Mercedes-Benz Group AG. Nous la citons pour décrire nos véhicules. Les autres marques citées
+        appartiennent à leurs propriétaires respectifs.
       </p>
     ),
   },

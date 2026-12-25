@@ -104,7 +104,7 @@ export function StepTrip({ draft: d, errors, onChange }: Props) {
           name="fauteuils" label="Dont en fauteuil roulant" min={0} max={MAX_WHEELCHAIRS} value={d.fauteuils}
           onValue={(fauteuils) => onChange({ fauteuils })}
           less="Retirer un fauteuil roulant" more="Ajouter un fauteuil roulant"
-          hint={d.fauteuils > 0 ? "Nous venons avec le véhicule à plateforme." : undefined}
+          hint={d.fauteuils > 0 ? "Nous venons avec le Sprinter adapté." : undefined}
         />
       </div>
 

@@ -8,7 +8,7 @@ import { Photo } from "@/components/ui/photo";
 export const metadata: Metadata = {
   title: "Notre histoire, de père en fille",
   description:
-    "Un père avec plus de vingt ans de métier dans le transport, sa fille Emi qui reprend l’entreprise en 2026. Notre histoire, à Granges.",
+    "Le père d’Emi a plus de vingt ans de métier dans le transport. En 2026, sa fille a repris l’entreprise familiale, à Granges en Valais.",
   alternates: { canonical: "/notre-histoire" },
 };
 
@@ -41,12 +41,11 @@ export default function StoryPage() {
             <h2 className="display-lg max-w-[18ch]">Mon père a plus de vingt ans de métier</h2>
             <div className="lead mt-7 max-w-[46ch] space-y-5">
               <p>
-                C’est avec lui que tout commence. En 2014, fort de son expérience dans le transport, il s’est mis à son
-                compte.
+                Il travaillait déjà dans le transport quand il s’est mis à son compte, en 2014. Au fil des années, il a renouvelé la flotte avec des véhicules haut de gamme.
               </p>
               <p>
-                Il a ensuite renouvelé la flotte progressivement, avec des véhicules Mercedes. Vous pouvez voir
-                ceux d’aujourd’hui sur la page <Link href="/flotte" className={textLink}>Flotte</Link>.
+                Nous roulons aujourd’hui en Mercedes&nbsp;: Classe S, Classe V, Sprinter et Sprinter adapté au fauteuil roulant.
+                Vous pouvez voir les véhicules sur la page <Link href="/flotte" className={textLink}>Flotte</Link>.
               </p>
             </div>
           </div>
@@ -55,7 +54,7 @@ export default function StoryPage() {
 
       <section className="bg-laque text-neige">
         <div className="wrap section-y">
-          <h2 className="display-lg max-w-[22ch]">D’un métier à une entreprise de famille</h2>
+          <h2 className="display-lg max-w-[22ch]">Les grandes étapes de l’entreprise</h2>
           <div className="mt-14 lg:mt-10">
             <RidgeTimeline />
           </div>
@@ -69,12 +68,12 @@ export default function StoryPage() {
               <h2 className="display-lg max-w-[16ch]">J’ai travaillé des années à ses côtés</h2>
               <div className="lead mt-7 max-w-[46ch] space-y-5">
                 <p>
-                  J’ai donc repris une entreprise que je connaissais de l’intérieur. Le nom est nouveau. L’entreprise,
-                  elle, reste familiale.
+                  J’ai changé le nom, mais l’entreprise reste familiale, avec les mêmes exigences&nbsp;: le sérieux, la confiance,
+                  le confort, la sécurité et le respect.
                 </p>
                 <p>
-                  Je tiens à cinq choses&nbsp;: le sérieux, la confiance, le confort, la sécurité et le respect. Elles
-                  valent pour un vol à prendre comme pour un trajet en fauteuil roulant.
+                  Nous conduisons des voyageurs à l’aéroport, des entreprises à leurs rendez-vous, des familles, des groupes et des
+                  personnes en fauteuil roulant.
                 </p>
               </div>
             </div>
@@ -92,12 +91,12 @@ export default function StoryPage() {
               className="aspect-[4/5] rounded-card sm:aspect-[4/3]"
             />
             <figcaption className="mt-8 grid gap-4 lg:mt-10 lg:grid-cols-12 lg:gap-x-12">
-              <p className="display-xl lg:col-span-9">
+              <p className="display-xl lg:col-span-9 lg:text-[clamp(2.75rem,-0.6rem+5.6vw,4.75rem)]">
                 Chaque trajet compte.
                 <br />
                 Chaque client aussi.
               </p>
-              <p className="lead text-granit lg:col-span-3 lg:self-end">C’est la phrase de la maison, et notre façon de travailler.</p>
+              <p className="lead text-granit lg:col-span-3 lg:self-end">C’est la phrase de la maison, pour un vol à prendre comme pour un trajet en fauteuil roulant.</p>
             </figcaption>
           </figure>
         </div>

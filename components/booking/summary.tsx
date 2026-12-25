@@ -4,11 +4,16 @@ import { formatDuration } from "./dates";
 import { tripRows, type Draft, type Row, type StepNumber } from "./draft";
 import { knownRoute, normalize } from "./places";
 
-function Rows({ rows, dark }: { rows: Row[]; dark: boolean }) {
+const rank = (r: Row) => (r.label === "Trajet" ? 0 : r.label === "Passagers" ? 1 : 2);
+
+/** `pairs` : trajet et passagers, départ et arrivée côte à côte, pour un panneau qui tient à l’écran. */
+function Rows({ rows, dark, pairs = false }: { rows: Row[]; dark: boolean; pairs?: boolean }) {
+  const half = ["Trajet", "Passagers", "Départ", "Arrivée"];
+  const list = pairs && dark ? [...rows].sort((a, b) => rank(a) - rank(b)) : rows;
   return (
-    <dl className={`grid gap-2.5 ${dark ? "" : "sm:grid-cols-2 sm:gap-x-8"}`}>
-      {rows.map((r) => (
-        <div key={r.label}>
+    <dl className={`grid gap-2.5 ${dark ? (pairs ? "grid-cols-2 gap-x-5" : "") : "sm:grid-cols-2 sm:gap-x-8"}`}>
+      {list.map((r) => (
+        <div key={r.label} className={pairs && dark && !half.includes(r.label) ? "col-span-2" : ""}>
           <dt className={`small ${dark ? "text-brume" : "text-granit"}`}>{r.label}</dt>
           <dd className="nums font-medium leading-snug [overflow-wrap:anywhere] first-letter:uppercase">{r.value}</dd>
         </div>
@@ -29,7 +34,7 @@ export function Recap({ draft, step, onEdit, dark = false }: { draft: Draft; ste
   return (
     <div className={`divide-y ${dark ? "divide-neige/15" : "divide-encre/15"}`}>
       <div className="pb-4">
-        <Rows rows={trip} dark={dark} />
+        <Rows rows={trip} dark={dark} pairs />
         {edit(1, "Modifier le trajet")}
       </div>
       {schedule.length > 0 && (

@@ -60,7 +60,7 @@ export function TimePicker({ name, label, date, value, onValue, rules, error }: 
       {quarters.length > 0 && (
         <fieldset className="mt-3">
           <legend className="sr-only">Quart d’heure</legend>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-2 lg:max-xl:grid-cols-2">
             {quarters.map((s) => (
               <label key={s.time} className="relative">
                 <input

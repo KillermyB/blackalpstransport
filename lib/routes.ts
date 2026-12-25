@@ -58,7 +58,7 @@ export const destinations: Destination[] = [
   },
   {
     id: "geneve-aeroport", name: "Genève Aéroport", aliases: ["geneve", "aeroport de geneve", "geneva", "gva", "cointrin"], km: 170, minutes: 110,
-    note: "Prévoyez une marge aux heures de pointe, surtout entre Lausanne et Genève.",
+    note: "Prévoyez de la marge aux heures de pointe, surtout entre Lausanne et Genève.",
     profile: [
       granges, { km: 42, alt: 471, label: "Martigny" }, { km: 57, alt: 414 }, { km: 76, alt: 380, label: "Villeneuve" },
       { km: 87, alt: 500 }, { km: 94, alt: 617 }, { km: 111, alt: 620, label: "Hauts de Lausanne" }, { km: 123, alt: 374 },
@@ -74,7 +74,7 @@ export const destinations: Destination[] = [
   },
   {
     id: "sion-aeroport", name: "Sion Aéroport", aliases: ["aeroport de sion", "aeroport sion", "sion airport"], km: 15, minutes: 15,
-    note: "L’aéroport le plus proche. La route reste en plaine d’un bout à l’autre.",
+    note: "L’aéroport le plus proche. La route reste en plaine tout du long.",
     profile: [
       granges, { km: 4, alt: 506 }, { km: 6, alt: 504, label: "Saint-Léonard" }, { km: 11, alt: 492 }, { km: 15, alt: 483, label: "Sion Aéroport" },
     ],
@@ -89,7 +89,7 @@ export const destinations: Destination[] = [
   },
   {
     id: "milan-malpensa", name: "Milan Malpensa", aliases: ["malpensa", "mxp"], km: 195, minutes: 160,
-    note: "Par le col du Simplon, ouvert toute l’année. De fortes neiges peuvent le fermer quelque temps.",
+    note: "Par le col du Simplon, ouvert toute l’année. De fortes chutes de neige peuvent le fermer temporairement.",
     profile: [
       granges, { km: 17, alt: 633 }, { km: 36, alt: 658 }, { km: 44, alt: 678, label: "Brigue" }, { km: 65, alt: 2005, label: "Col du Simplon" },
       { km: 74, alt: 1476 }, { km: 86, alt: 850, label: "Gondo" }, { km: 106, alt: 272, label: "Domodossola" },
@@ -98,7 +98,7 @@ export const destinations: Destination[] = [
   },
   {
     id: "zurich-aeroport", name: "Zurich Aéroport", aliases: ["zurich", "aeroport de zurich", "zuerich", "zrh", "kloten"], km: 290, minutes: 180,
-    note: "Par l’autoroute, via Fribourg et Berne. C’est long\u00A0: prévoyez une pause en chemin.",
+    note: "Par l’autoroute, via Fribourg et Berne. Prévoyez une pause en chemin.",
     profile: [
       granges, { km: 42, alt: 471, label: "Martigny" }, { km: 76, alt: 380 }, { km: 87, alt: 500 }, { km: 96, alt: 866, label: "Châtel-St-Denis" },
       { km: 111, alt: 770 }, { km: 133, alt: 610 }, { km: 165, alt: 540, label: "Berne" }, { km: 227, alt: 440 },
@@ -115,7 +115,7 @@ export const destinations: Destination[] = [
   },
   {
     id: "berne", name: "Berne", aliases: ["bern"], km: 165, minutes: 100,
-    note: "Par Vevey et Fribourg. L’autoroute passe le plus haut peu après Châtel-Saint-Denis.",
+    note: "Par Vevey et Fribourg. Le point le plus haut se trouve à Châtel-Saint-Denis.",
     profile: [
       granges, { km: 42, alt: 471, label: "Martigny" }, { km: 57, alt: 414 }, { km: 76, alt: 380 }, { km: 87, alt: 500 },
       { km: 96, alt: 866, label: "Châtel-St-Denis" }, { km: 111, alt: 770, label: "Bulle" }, { km: 133, alt: 610, label: "Fribourg" },

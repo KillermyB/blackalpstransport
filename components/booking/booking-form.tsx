@@ -66,14 +66,16 @@ function Flow({ initial, active }: { initial: Partial<Draft>; active: boolean })
   const [now, setNow] = useState(() => Date.now());
   const [cursor, setCursor] = useState<LocalDate>(() => draft.date || addDays(toZurich(now).date, 1));
 
+  const [returnCursor, setReturnCursor] = useState<LocalDate | "">(draft.retourDate);
+
   const top = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusNext = useRef<"heading" | FieldName | null>(null);
   const [focusRound, setFocusRound] = useState(0);
 
-  // Mois affiché et suivant, plus celui du retour (un trajet peut passer minuit).
+  // Mois affichés et suivant, plus ceux des jours choisis (un trajet peut passer minuit).
   const months = [monthOf(cursor), addMonths(monthOf(cursor), 1)];
-  for (const d of [draft.date, draft.retourDate]) if (d) months.push(monthOf(d), monthOf(addDays(d, 1)));
+  for (const d of [draft.date, draft.retourDate, draft.type === "aller-retour" && returnCursor]) if (d) months.push(monthOf(d), monthOf(addDays(d, 1)));
   const { busy, status: agenda, refresh } = useAvailability(step > 1 ? draft.vehicule : null, months);
 
   const live = scheduleErrors(draft, now, busy);
@@ -123,7 +125,7 @@ function Flow({ initial, active }: { initial: Partial<Draft>; active: boolean })
       ...keys,
       ...(patch.type ? ["arrivee", "dureeHeures", "retourDate"] : []),
       ...(patch.fauteuils !== undefined ? ["passagers"] : []),
-      ...(patch.vehicule || patch.heure ? ["heure"] : []),
+      ...(patch.vehicule ? ["heure", "retourHeure"] : []),
       ...(patch.retourHeure ? ["retourDate"] : []),
     ]);
     if (submission.state === "refused" || submission.state === "failed") setSubmission({ state: "idle" });
@@ -235,6 +237,7 @@ function Flow({ initial, active }: { initial: Partial<Draft>; active: boolean })
     setErrors({});
     setSubmission({ state: "idle" });
     setCursor(addDays(toZurich(Date.now()).date, 1));
+    setReturnCursor("");
     window.history.replaceState(null, "", urlOf(1));
     setStep(1);
     requestFocus("heading");
@@ -267,18 +270,21 @@ function Flow({ initial, active }: { initial: Partial<Draft>; active: boolean })
 
   const sending = submission.state === "sending";
   return (
-    <div ref={top} className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_21rem] xl:gap-x-20 xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div ref={top} className="scroll-mt-24 grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_21rem] xl:gap-x-20 xl:grid-cols-[minmax(0,1fr)_24rem]">
       <form noValidate onSubmit={onSubmit} aria-labelledby="b-etape" className="relative min-w-0">
         <Progress step={step} onStep={goTo} disabled={sending} />
 
         <h2 id="b-etape" ref={heading} tabIndex={-1} className="display-md mb-6 mt-9 outline-none">
           <span className="sr-only">Étape {step} sur 3&nbsp;: </span>
-          {{ 1: "Où allez-vous ?", 2: "Quel véhicule, et quand ?", 3: "Comment vous joindre ?" }[step]}
+          {{ 1: "Où allez-vous\u00A0?", 2: "Quel véhicule, et quand\u00A0?", 3: "Comment vous joindre\u00A0?" }[step]}
         </h2>
 
         {step === 1 && <StepTrip draft={draft} errors={shown} onChange={change} />}
         {step === 2 && (
-          <StepSchedule draft={draft} errors={shown} onChange={change} now={now} busy={busy} agenda={agenda} cursor={cursor} onCursor={setCursor} />
+          <StepSchedule
+            draft={draft} errors={shown} onChange={change} now={now} busy={busy} agenda={agenda}
+            cursor={cursor} onCursor={setCursor} returnCursor={returnCursor} onReturnCursor={setReturnCursor}
+          />
         )}
         {step === 3 && (
           <>
@@ -303,7 +309,7 @@ function Flow({ initial, active }: { initial: Partial<Draft>; active: boolean })
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
             {step > 1 ? (
               <Button variant="outline" disabled={sending} onClick={() => goTo((step - 1) as StepNumber)} className="min-h-14">
-                <ArrowLeft aria-hidden size={18} strokeWidth={1.5} /> Retour
+                <ArrowLeft aria-hidden size={18} strokeWidth={1.5} /> Précédent
               </Button>
             ) : (
               <span className="hidden sm:block" />
@@ -325,7 +331,7 @@ function Flow({ initial, active }: { initial: Partial<Draft>; active: boolean })
       </form>
 
       <aside aria-label="Récapitulatif du trajet" className="hidden lg:block">
-        <div className="sticky top-28">
+        <div className="sticky top-26">
           <SummaryPanel draft={draft} step={step} onEdit={sending ? () => {} : goTo} />
         </div>
       </aside>

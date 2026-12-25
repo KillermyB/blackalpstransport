@@ -9,27 +9,27 @@ import { Photo } from "@/components/ui/photo";
 export const metadata: Metadata = {
   title: "Chauffeur business et VIP en Valais",
   description:
-    "Transferts d’affaires en Mercedes Classe S\u00A0: rendez-vous, séminaires, accueil de clients et chauffeur à disposition, en Valais et dans toute la Suisse.",
+    "Chauffeur privé pour vos déplacements d’affaires\u00A0: rendez-vous, séminaires, accueil de clients, en Valais et dans toute la Suisse.",
   alternates: { canonical: "/business-et-vip" },
 };
 
 const guests = [
-  { who: "Un invité, ou deux", what: "La Classe S, pour un trajet au calme jusqu’à votre bureau ou à l’hôtel." },
-  { who: "Une équipe", what: "La Classe V, jusqu’à 7 passagers, pour continuer la discussion en route." },
-  { who: "Un séminaire", what: "Le Sprinter, jusqu’à 16 passagers, entre la gare, la salle et le restaurant." },
+  { who: "Un à trois invités", what: "La Classe S, pour un trajet confortable jusqu’à votre bureau ou à l’hôtel." },
+  { who: "Une équipe", what: "La Classe V, jusqu’à 7\u00A0passagers, pour continuer la discussion en route." },
+  { who: "Un séminaire", what: "Le Sprinter, jusqu’à 16\u00A0passagers, entre la gare, la salle et le restaurant." },
 ];
 
 export default function BusinessPage() {
   return (
     <>
       <PageHero
-        title={"À\u00A0l’heure, sans\u00A0conduire"}
-        lead="Un rendez-vous à Genève, une réunion en station, un partenaire à accueillir. Votre chauffeur connaît l’adresse, l’heure et le trajet avant de partir."
+        title={"Chauffeur privé pour vos déplacements d’affaires"}
+        lead={"Un rendez-vous à Genève, une réunion en station, un partenaire à accueillir\u00A0: nous préparons le trajet avec vous, en Valais et dans toute la Suisse."}
         photo="s-aviation"
         focus="45% 78%"
       >
         <ButtonLink href="/reservation?vehicule=classe-s" variant="snow">Réserver la Classe S</ButtonLink>
-        <ButtonLink href="/reservation?type=mise-a-disposition&vehicule=classe-s" variant="ghost">Chauffeur à disposition</ButtonLink>
+        <ButtonLink href="/reservation?type=mise-a-disposition&vehicule=classe-s" variant="ghost">Demander une mise à disposition</ButtonLink>
       </PageHero>
 
       <section className="bg-neige">
@@ -41,23 +41,23 @@ export default function BusinessPage() {
             focus="50% 62%"
           />
           <div className="flex flex-col lg:py-6">
-            <h2 className="display-lg max-w-[17ch]" data-reveal>À l’arrière, la réunion peut attendre</h2>
+            <h2 className="display-lg max-w-[17ch]" data-reveal>Travailler ou se reposer en Classe S</h2>
             <p className="lead mt-6 max-w-[46ch]">
-              Sièges en cuir clair, écrans, silence de marche&nbsp;: la Classe S laisse la place de relire un dossier, de passer un
-              appel ou de ne rien faire du tout.
+              Sièges en cuir clair et écrans à l’arrière&nbsp;: vous pouvez relire un dossier, passer un appel ou simplement vous reposer
+              jusqu’à l’arrivée.
             </p>
             <div className="mt-12 space-y-8 lg:mt-auto lg:pt-16" data-reveal>
               <div>
-                <h3 className="display-md">Ce qui se dit à bord reste à bord</h3>
+                <h3 className="display-md">La discrétion</h3>
                 <p className="mt-2 max-w-[52ch] text-granit">
-                  Vos conversations, vos invités et vos déplacements ne regardent que vous. La discrétion fait partie du métier.
+                  Vos conversations, vos invités et vos déplacements restent confidentiels. Cela fait partie du métier de chauffeur.
                 </p>
               </div>
               <div>
-                <h3 className="display-md">Le trajet se prépare à l’avance</h3>
+                <h3 className="display-md">La préparation du trajet</h3>
                 <p className="mt-2 max-w-[52ch] text-granit">
-                  Adresse exacte, entrée à utiliser, état de la route, marge pour le trafic. Nous réglons ces détails avant de venir
-                  vous chercher, pour que vous soyez à l’heure.
+                  Adresse exacte, entrée à utiliser, état de la route, marge pour le trafic&nbsp;: nous voyons ces détails avant de venir vous
+                  chercher.
                 </p>
               </div>
             </div>
@@ -68,9 +68,9 @@ export default function BusinessPage() {
       <section className="bg-laque text-neige">
         <div className="wrap section-y">
           <div className="max-w-[60ch]" data-reveal>
-            <h2 className="display-lg">Un trajet, ou la journée entière</h2>
+            <h2 className="display-lg">Transfert ou mise à disposition</h2>
             <p className="lead mt-5 text-neige/80">
-              Pour une seule adresse, un transfert suffit. Si l’agenda en compte plusieurs, gardez le chauffeur avec vous.
+              Pour une seule adresse, un transfert suffit. Si vous avez plusieurs rendez-vous, le chauffeur peut rester avec vous.
             </p>
           </div>
 
@@ -95,10 +95,10 @@ export default function BusinessPage() {
               <div>
                 <h3 className="display-md">Mise à disposition</h3>
                 <p className="mt-3 max-w-[40ch] text-neige/80">
-                  Le véhicule et le chauffeur restent avec vous pendant la durée choisie, de 2 à 14 heures en ligne. Le programme peut
-                  bouger en route.
+                  Le véhicule et le chauffeur restent avec vous pendant la durée choisie, de 2 à 14&nbsp;heures en ligne. Le programme peut
+                  changer en route.
                 </p>
-                <TextLink href="/reservation?type=mise-a-disposition" className="mt-3">Réserver un chauffeur à l’heure</TextLink>
+                <TextLink href="/reservation?type=mise-a-disposition" className="mt-3">Réserver une mise à disposition</TextLink>
               </div>
               <TripLine
                 label="Exemple de journée en mise à disposition"
@@ -118,10 +118,10 @@ export default function BusinessPage() {
       <section className="bg-neige">
         <div className="wrap section-y grid gap-x-16 gap-y-14 lg:grid-cols-[6fr_6fr]">
           <div className="lg:py-6">
-            <h2 className="display-lg max-w-[16ch]" data-reveal>Vos invités sont attendus</h2>
+            <h2 className="display-lg max-w-[16ch]" data-reveal>L’accueil de vos invités</h2>
             <p className="lead mt-6 max-w-[48ch]">
               Vous recevez un client ou un partenaire&nbsp;? Donnez-nous son nom, son heure d’arrivée et un numéro où le joindre.
-              Nous allons le chercher pendant que vous préparez la rencontre.
+              Nous allons le chercher et nous le conduisons jusqu’à vous.
             </p>
             <dl className="mt-10 border-t border-encre/15" data-reveal>
               {guests.map((g) => (
@@ -149,8 +149,8 @@ export default function BusinessPage() {
       </section>
 
       <CtaBand
-        title={"Où et quand vous attend-on\u00A0?"}
-        text="Donnez-nous la date, l’adresse et l’heure à laquelle vous devez arriver. Nous vous répondons avec le prix et la confirmation."
+        title={"Réservez votre déplacement"}
+        text="Indiquez la date, l’adresse et l’heure de départ. Nous vous répondons avec le prix et la confirmation."
         href="/reservation?vehicule=classe-s"
         action="Réserver un trajet"
       />

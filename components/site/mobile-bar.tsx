@@ -19,7 +19,8 @@ export function MobileBar() {
   if (pathname.startsWith("/reservation")) return null;
   const item = "flex h-12 items-center justify-center gap-2 rounded-control text-[0.9688rem] font-medium active:scale-[0.98] transition-transform duration-150";
   return (
-    <div
+    <nav
+      aria-label="Contact et réservation"
       className={`fixed inset-x-0 bottom-0 z-40 border-t border-neige/10 bg-laque px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-neige transition-[transform,visibility] duration-300 ease-route sm:hidden ${
         shown ? "visible" : "invisible translate-y-full"
       }`}
@@ -33,6 +34,6 @@ export function MobileBar() {
         </a>
         <Link href="/reservation" className={`${item} bg-neige text-laque`}>Réserver un trajet</Link>
       </div>
-    </div>
+    </nav>
   );
 }

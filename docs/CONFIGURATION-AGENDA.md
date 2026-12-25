@@ -54,16 +54,16 @@ N’envoyez le secret à personne et ne l’écrivez pas dans le code.
 
 ## 4. Tester
 
-1. Sur le site, faites une réservation à votre nom, avec une adresse e-mail à vous.
+1. Sur le site, envoyez une demande à votre nom, avec une adresse e-mail à vous.
 2. Vérifiez l’événement orange « À CONFIRMER » dans l’agenda « Black Alps · Réservations », et les deux e-mails : le vôtre et celui du client. Regardez aussi dans les indésirables.
-3. Refaites une demande à la même heure avec le même véhicule : le site doit la refuser.
+3. Attendez une minute, rechargez la page et choisissez le même véhicule et le même jour : l’heure de votre essai n’est plus proposée. (Si vous renvoyez exactement la même demande, le site la reconnaît et redonne la même référence, sans doublon.)
 4. Supprimez l’événement d’essai. Le créneau se libère en une minute environ.
 
 Les aperçus Vercel écrivent dans le même agenda : supprimez aussi vos essais faits là.
 
 ## Au quotidien
 
-**Confirmer une course.** Répondez à l’e-mail reçu : votre réponse part chez le client, avec le prix. Dans l’agenda, remplacez « À CONFIRMER » par « CONFIRMÉ » et changez la couleur si vous le souhaitez. Rien n’est envoyé au client automatiquement.
+**Confirmer un trajet.** Répondez à l’e-mail reçu : votre réponse part chez le client, avec le prix. Dans l’agenda, remplacez « À CONFIRMER » par « CONFIRMÉ » et changez la couleur si vous le souhaitez. Rien n’est envoyé au client automatiquement.
 
 **Changer l’heure ou la durée.** Déplacez ou allongez l’événement : le site suit. L’heure de fin est une estimation du trajet, sans le retour à vide.
 
@@ -101,12 +101,14 @@ Entre les deux, les demandes sur le site échouent et renvoient vers le téléph
 
 Un compte Gmail gratuit peut envoyer ainsi à 100 destinataires par jour. Une réservation en compte deux, un message de contact un seul : cela fait environ 50 réservations par jour. Au-delà, les réservations continuent d’arriver dans l’agenda, mais sans e-mail, et le formulaire de contact affiche une erreur.
 
+Une même adresse de client reçoit au plus cinq copies en six heures, pour que personne ne puisse inonder la boîte de quelqu’un d’autre. Vous recevez toujours les vôtres.
+
 ## En cas de problème
 
 | Ce que vous voyez | Quoi faire |
 | --- | --- |
-| Le site dit que la réservation en ligne n’est pas encore ouverte | Une variable manque, l’adresse ne finit pas par `/exec`, ou le **Redeploy** n’a pas été fait. |
-| « L’agenda n’a pas répondu » | Refaites la vérification de l’étape 2, en navigation privée. |
-| « Votre demande n’a pas pu être enregistrée » | Le secret de Vercel n’est pas celui du script : relancez **installer** pour le relire. |
+| « La réservation en ligne n’est pas disponible » et « Votre demande n’a pas été envoyée », sans bouton pour réessayer | Une variable manque, l’adresse ne finit pas par `/exec`, ou le **Redeploy** n’a pas été fait. |
+| Le même titre, avec « L’envoi n’a pas abouti » et **Réessayer en ligne** | Refaites la vérification de l’étape 2, en navigation privée. Si elle réussit, le secret de Vercel n’est sans doute pas celui du script : relancez **installer** pour le relire, corrigez-le dans Vercel, puis **Redeploy**. |
+| Vous voulez la cause exacte | Dans Vercel, **Logs** : les lignes `[agenda]` la donnent (« unauthorized » : mauvais secret ; « réponse illisible » : mauvais accès au déploiement). |
 | L’agenda a été supprimé | Relancez **installer** : un nouvel agenda vide est créé. |
 | Un e-mail n’arrive pas | L’agenda fait foi. Dans l’éditeur, **Exécutions** (à gauche) montre les erreurs. |

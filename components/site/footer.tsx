@@ -1,22 +1,20 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ButtonLink } from "@/components/ui/button";
 import { logo } from "@/lib/media";
 import { mailHref, mainNav, services, site, telHref, whatsappHref } from "@/lib/site";
 
-const link = "inline-flex min-h-11 items-center text-neige/80 transition-colors duration-200 hover:text-white sm:min-h-9";
+const link = "inline-flex min-h-11 items-center text-neige/80 transition-colors duration-200 hover:text-white lg:min-h-9";
 
 export function Footer() {
   return (
     <footer className="bg-laque pb-28 text-neige sm:pb-10">
       <div className="wrap">
-        <div className="grid gap-x-12 gap-y-10 border-t border-neige/12 py-14 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_0.8fr_auto]">
-          <div>
-            <Image src={logo.src} alt="Black Alps Transport" width={logo.width} height={logo.height} sizes="180px" className="h-[72px] w-auto" />
+        <div className="grid grid-cols-[1.25fr_1fr] gap-x-6 gap-y-10 border-t border-neige/12 py-14 sm:gap-x-12 lg:grid-cols-[1.3fr_1fr_0.8fr_auto]">
+          <div className="max-sm:col-span-2">
+            <Image src={logo.src} alt="Black Alps Transport" width={logo.width} height={logo.height} sizes="180px" className="logo-crisp h-[72px] w-auto" />
             <p className="mt-5 max-w-[30ch] text-brume">
               Entreprise familiale de transport avec chauffeur, à Granges en Valais.
             </p>
-            <ButtonLink href="/reservation" variant="snow" className="mt-6">Réserver un trajet</ButtonLink>
           </div>
           <nav aria-label="Services">
             <h2 className="font-medium">Services</h2>
@@ -32,7 +30,7 @@ export function Footer() {
               <li><a className={link} href={site.facebook} target="_blank" rel="noopener noreferrer">Facebook</a></li>
             </ul>
           </nav>
-          <div>
+          <div className="max-sm:col-span-2">
             <h2 className="font-medium">Nous joindre</h2>
             <ul className="mt-3">
               <li><a className={`${link} nums`} href={telHref}>{site.phone}</a></li>

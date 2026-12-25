@@ -7,7 +7,7 @@ import { site, telHref } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Réserver un chauffeur en Valais",
   description:
-    "Demandez votre trajet en ligne : départ, arrivée, véhicule et horaire. Nous vous répondons avec le prix et la confirmation.",
+    "Demandez un trajet avec chauffeur en ligne\u00A0: départ, arrivée, véhicule et horaire. Nous vous répondons avec le prix et la confirmation.",
   alternates: { canonical: "/reservation" },
 };
 
@@ -27,7 +27,8 @@ export default async function ReservationPage({ searchParams }: Props) {
         <div className="wrap pb-9 pt-26 lg:pb-11 lg:pt-32">
           <h1 className="display-lg">Réserver un trajet</h1>
           <p className="mt-3 text-neige/80">
-            Envoyez votre demande en trois étapes. Nous vous répondons avec le prix et la confirmation avant le trajet.
+            Envoyez votre demande en trois étapes. Le trajet est réservé une fois que nous vous avons répondu avec le prix et la
+            confirmation.
           </p>
           <p className="mt-1 text-neige/80">
             Vous préférez en parler&nbsp;?{" "}

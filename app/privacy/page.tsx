@@ -5,7 +5,7 @@ import { mailHref, site, telHref } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Protection des données",
   description:
-    "Quelles données Black Alps Transport reçoit quand vous réservez ou écrivez, à quoi elles servent, où elles sont enregistrées et comment exercer vos droits.",
+    "Les données que Black Alps Transport reçoit quand vous réservez ou écrivez, leur usage, leur lieu d’enregistrement et vos droits.",
   alternates: { canonical: "/privacy" },
   robots: { index: true, follow: true },
 };
@@ -148,8 +148,7 @@ const sections: LegalSection[] = [
     body: (
       <p>
         Nous gardons vos données le temps d’organiser le trajet et d’en assurer le suivi, puis aussi longtemps que la loi
-        nous y oblige, par exemple pour les pièces comptables. Elles sont ensuite supprimées. Vous pouvez demander une
-        suppression plus tôt&nbsp;: nous la faisons, sauf si la loi nous impose de les conserver.
+        nous y oblige, par exemple pour les pièces comptables. Elles sont ensuite supprimées. Vous pouvez demander leur suppression plus tôt&nbsp;: nous la faisons, sauf si la loi nous impose de les conserver.
       </p>
     ),
   },
@@ -162,7 +161,7 @@ const sections: LegalSection[] = [
         <ul>
           <li>si nous traitons des données sur vous, et lesquelles&nbsp;;</li>
           <li>de corriger une donnée fausse&nbsp;;</li>
-          <li>de supprimer vos données, ou de cesser de les utiliser&nbsp;;</li>
+          <li>de supprimer vos données ou de cesser de les utiliser&nbsp;;</li>
           <li>de vous remettre, dans un format électronique courant, les données que vous nous avez confiées.</li>
         </ul>
         <p>
@@ -187,7 +186,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Protection des données"
-      lead="Vos données servent à organiser votre trajet et à vous répondre. Voici ce que nous recevons, où c’est enregistré et ce que vous pouvez demander."
+      lead="Vos données servent à organiser votre trajet et à vous répondre. Voici ce que nous recevons, où nous l’enregistrons et ce que vous pouvez demander."
       updated="Dernière mise à jour&nbsp;: décembre 2026"
       sections={sections}
     />

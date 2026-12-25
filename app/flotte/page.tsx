@@ -9,7 +9,7 @@ import { fleet, type VehicleId } from "@/lib/fleet";
 export const metadata: Metadata = {
   title: "Flotte Mercedes avec chauffeur",
   description:
-    "Classe S, Classe V jusqu’à 7 passagers, Sprinter jusqu’à 16 et Sprinter adapté au fauteuil roulant. Photos et réservation, au départ du Valais.",
+    "Mercedes Classe S, Classe V jusqu’à 7 passagers, Sprinter jusqu’à 16 et Sprinter adapté au fauteuil roulant, avec chauffeur, au départ du Valais.",
   alternates: { canonical: "/flotte" },
 };
 
@@ -25,7 +25,7 @@ export default function FleetPage() {
     <>
       <PageHero
         title="Notre flotte Mercedes"
-        lead="Quatre véhicules noirs ou gris foncé, de la berline au minibus de seize places. Choisissez selon le nombre de passagers et ce que vous emportez."
+        lead="Des véhicules avec chauffeur, de la berline au minibus de seize places. Choisissez selon le nombre de passagers et les bagages."
         photo="v-montagnes"
         focus="50% 78%"
       >
@@ -39,7 +39,7 @@ export default function FleetPage() {
         <VehicleSection key={v.id} vehicle={v} surface={surface[v.id]} />
       ))}
       <Comparison />
-      <CtaBand title={"Un doute sur le véhicule\u00A0?"} text="Dites-nous combien vous êtes et ce que vous transportez. Nous vous conseillons le bon véhicule." />
+      <CtaBand title={"Vous hésitez entre deux véhicules\u00A0?"} text="Appelez-nous, ou indiquez dans votre demande le nombre de passagers et les bagages. Nous vous répondons avec le prix et la confirmation." />
     </>
   );
 }

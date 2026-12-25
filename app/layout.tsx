@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: "%s | Black Alps Transport",
   },
   description:
-    "Transport avec chauffeur en Valais, en Suisse et à l’étranger : aéroports, business, groupes jusqu'à 16 personnes et véhicule adapté aux fauteuils roulants.",
+    "Chauffeur privé en Valais, en Suisse et à l’étranger\u00A0: aéroports, déplacements d’affaires, groupes jusqu’à 16 personnes et transport en fauteuil roulant.",
   openGraph: { type: "website", locale: "fr_CH", siteName: site.name },
 };
 
@@ -32,7 +32,7 @@ export const viewport: Viewport = { themeColor: "#0b0d0f", colorScheme: "light" 
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="fr-CH" className={archivo.variable} suppressHydrationWarning>
+    <html lang="fr-CH" data-scroll-behavior="smooth" className={archivo.variable} suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
         <a href="#contenu" className="fixed left-4 top-4 z-[60] -translate-y-24 rounded-control bg-neige px-4 py-3 font-medium text-laque focus:translate-y-0">

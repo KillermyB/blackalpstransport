@@ -123,8 +123,12 @@ export function tripMinutes(depart: string, arrivee: string): number {
  * elle est déjà partie. Zéro quand la route est inconnue.
  */
 export function emptyRun(depart: string, arrivee: string): { before: number; after: number } {
-  const minutes = matchDestination(depart, arrivee)?.minutes ?? 0;
-  return locate(depart).home ? { before: 0, after: minutes } : { before: minutes, after: 0 };
+  const destination = matchDestination(depart, arrivee);
+  const minutes = destination?.minutes ?? 0;
+  const from = locate(depart);
+  // Sion Aéroport est à la fois proche de Granges et une destination.
+  const outward = from.home && from.destination !== destination;
+  return outward || !destination ? { before: 0, after: minutes } : { before: minutes, after: 0 };
 }
 
 export type Leg = { sens: "aller" | "retour"; start: Date; end: Date; depart: string; arrivee: string; before: number; after: number };

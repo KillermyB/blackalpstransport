@@ -7,7 +7,7 @@ export const normalize = (s: string) =>
 
 const local = [
   "Granges", "Sion", "Sierre", "Crans-Montana", "Gare de Sion", "Gare de Sierre",
-  "Martigny", "Montana", "Vercorin", "Zinal", "Grimentz", "Nendaz", "Leukerbad", "Brig", "Montreux", "Lausanne",
+  "Martigny", "Montana", "Vercorin", "Zinal", "Grimentz", "Nendaz", "Loèche-les-Bains", "Brigue", "Montreux", "Lausanne",
 ];
 
 /** Suggestions du formulaire ; la saisie libre reste toujours possible. */

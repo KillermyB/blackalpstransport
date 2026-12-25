@@ -29,7 +29,6 @@
   html {
     background: var(--color-laque);
     scroll-behavior: smooth;
-    scroll-padding-top: 6rem;
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -42,6 +41,9 @@
     text-rendering: optimizeLegibility;
     overflow-x: clip;
   }
+  /* Sous l'en-tête fixe. Pas de scroll-padding-top sur html : Next croirait alors le haut
+     de page masqué et ferait défiler chaque nouvelle page de plusieurs centaines de pixels. */
+  :where([id], a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-top: 6rem; }
   h1, h2, h3, h4 { text-wrap: balance; }
   p { text-wrap: pretty; }
   ::selection { background: var(--color-lueur); color: var(--color-laque); }
@@ -54,7 +56,7 @@
 @utility display-xl {
   font-stretch: 125%;
   font-weight: 340;
-  font-size: clamp(2.25rem, 1.2rem + 3.9vw, 4.75rem);
+  font-size: clamp(2rem, 1.2rem + 3.9vw, 4.75rem);
   line-height: 1.04;
   letter-spacing: -0.025em;
 }
@@ -81,6 +83,13 @@
   line-height: 1.5;
 }
 @utility nums { font-variant-numeric: tabular-nums; }
+/* Les traits très fins du logo s'effacent une fois réduits : une copie posée dessous les raffermit. */
+@utility logo-crisp { filter: drop-shadow(0 0 0 var(--color-neige)); }
+
+/* La barre d'action du téléphone ne doit pas cacher l'élément qui a le focus */
+@media (max-width: 639px) {
+  html { scroll-padding-bottom: 6rem; }
+}
 
 /* Largeur de page unique */
 @utility wrap {

@@ -29,7 +29,7 @@ async function load(key: string, round: number): Promise<Entry> {
 
 /**
  * Plages occupées du véhicule pour les mois demandés.
- * `off` : agenda non relié ou injoignable, aucune plage connue.
+ * `off` : agenda non relié ou injoignable pour au moins un des mois.
  */
 export function useAvailability(vehicle: VehicleId | null, months: LocalMonth[]) {
   const [entries, setEntries] = useState<Record<string, Entry>>({});
@@ -56,7 +56,7 @@ export function useAvailability(vehicle: VehicleId | null, months: LocalMonth[])
     ? ("idle" as const)
     : known.some((e) => !e)
       ? ("loading" as const)
-      : known.some((e) => e.configured)
+      : known.every((e) => e.configured)
         ? ("live" as const)
         : ("off" as const);
   const refresh = useCallback(() => setRound((r) => r + 1), []);

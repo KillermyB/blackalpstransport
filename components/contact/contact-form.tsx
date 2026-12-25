@@ -120,7 +120,7 @@ export function ContactForm() {
         <h2 className="display-md">Votre message est parti</h2>
         <p className="mt-4 max-w-[46ch]">
           Nous vous répondons à l’adresse <span className="font-medium break-words">{status.email}</span> ou par
-          téléphone. Si c’est urgent, appelez-nous au{" "}
+          téléphone. En cas d’urgence, appelez-nous au{" "}
           <a href={telHref} className="nums whitespace-nowrap underline underline-offset-4">{site.phone}</a>.
         </p>
         <Button variant="outline" className="mt-7" onClick={() => setStatus({ kind: "idle" })}>
@@ -137,7 +137,7 @@ export function ContactForm() {
   return (
     <>
       <h2 className="display-md">Écrire un message</h2>
-      <p className="mt-2 mb-8 text-granit">Remplissez les quatre champs, nous en avons besoin pour vous répondre.</p>
+      <p className="mt-2 mb-8 text-granit">Les quatre champs sont obligatoires.</p>
       <form ref={formRef} onSubmit={onSubmit} action="/api/contact" method="post" noValidate className="grid gap-6">
         <Field name="nom" label="Nom" error={errors.nom}>
           {(p) => <input {...p} type="text" autoComplete="name" maxLength={100} value={values.nom} onChange={(e) => set("nom", e.target.value)} className={control(errors.nom)} />}
@@ -184,7 +184,7 @@ export function ContactForm() {
           </Button>
           <p className="small max-w-[36ch] text-granit">
             Vos données servent à vous répondre.{" "}
-            <a href="/privacy" className="underline underline-offset-4 hover:text-encre">Protection des données</a>
+            <a href="/privacy" className="inline-block py-1 underline underline-offset-4 hover:text-encre">Protection des données</a>
           </p>
         </div>
         <p role="status" className="sr-only">{sending ? "Envoi en cours" : ""}</p>

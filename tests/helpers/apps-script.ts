@@ -71,6 +71,7 @@ export class FakeCalendar {
 
 export function loadScript() {
   const properties = new Map<string, string>();
+  const cache = new Map<string, string>();
   const calendars: FakeCalendar[] = [];
   const mails: Mail[] = [];
   const logs: string[] = [];
@@ -85,8 +86,18 @@ export function loadScript() {
         setProperty: (k: string, v: string) => void properties.set(k, v),
       }),
     },
+    CacheService: {
+      getScriptCache: () => ({
+        get: (k: string) => cache.get(k) ?? null,
+        put: (k: string, v: string, seconds: number) => {
+          if (k.length > 250 || seconds > 21600) throw new Error("Limite du cache dépassée");
+          cache.set(k, v);
+        },
+      }),
+    },
     CalendarApp: {
       EventColor: { ORANGE: "6" },
+      EventTransparency: { TRANSPARENT: "TRANSPARENT", OPAQUE: "OPAQUE" },
       getCalendarById: (id: string) => calendars.find((c) => c.id === id) ?? null,
       getOwnedCalendarsByName: (name: string) => calendars.filter((c) => c.name === name),
       createCalendar: (name: string) => {

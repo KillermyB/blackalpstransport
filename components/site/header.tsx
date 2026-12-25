@@ -49,32 +49,51 @@ export function Header() {
     if (menuOpen && !d.open) d.showModal();
     if (!menuOpen && d.open) d.close();
     document.documentElement.style.overflow = menuOpen ? "hidden" : "";
-    return () => { document.documentElement.style.overflow = ""; };
+    // Le menu plein écran n'existe pas sur ordinateur : il se ferme si la fenêtre s'élargit.
+    const wide = window.matchMedia("(min-width: 64rem)");
+    const onWide = () => wide.matches && setMenuOpen(false);
+    wide.addEventListener("change", onWide);
+    return () => {
+      wide.removeEventListener("change", onWide);
+      document.documentElement.style.overflow = "";
+    };
   }, [menuOpen]);
 
   const inServices = services.some((s) => s.href === pathname);
   const linkCls = "inline-flex h-11 items-center rounded-control px-3 text-[0.9688rem] transition-colors duration-200 hover:text-white";
-  const current = (href: string) => (pathname === href ? "text-white underline decoration-lueur decoration-2 underline-offset-8" : "text-neige/80");
+  const current = (href: string) => (pathname === href ? "text-white underline decoration-lueur decoration-2 underline-offset-8" : "text-neige/90");
 
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 text-neige transition-colors duration-300 ${
-        solid || servicesOpen ? "bg-laque" : "bg-gradient-to-b from-laque/70 to-transparent"
+        solid || servicesOpen ? "bg-laque" : ""
       }`}
     >
+      {/* Voile neutre : le menu reste lisible sur la neige, le ciel ou une façade rouge.
+          L’accueil a le sien, sur les photos des saisons. */}
+      <span
+        aria-hidden
+        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-laque/85 via-laque/65 via-45% to-transparent transition-opacity duration-300 ${
+          solid || servicesOpen || pathname === "/" ? "opacity-0" : ""
+        }`}
+      />
       <div className="wrap flex h-20 items-center justify-between gap-6">
         <Link href="/" className="shrink-0" aria-label="Black Alps Transport, accueil">
-          <Image src={logo.src} alt="" width={logo.width} height={logo.height} sizes="136px" preload className="h-[54px] w-auto" />
+          <Image src={logo.src} alt="" width={logo.width} height={logo.height} sizes="136px" preload className="logo-crisp h-[54px] w-auto" />
         </Link>
 
         <nav aria-label="Navigation principale" className="hidden items-center gap-1 lg:flex">
-          <div ref={servicesRef} className="relative">
+          <div
+            ref={servicesRef}
+            className="relative"
+            onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setServicesOpen(false)}
+          >
             <button
               type="button"
               aria-expanded={servicesOpen}
               aria-controls="menu-services"
               onClick={() => setServicesOpen((v) => !v)}
-              className={`${linkCls} gap-1.5 ${inServices ? "text-white underline decoration-lueur decoration-2 underline-offset-8" : "text-neige/80"}`}
+              className={`${linkCls} gap-1.5 ${inServices ? "text-white underline decoration-lueur decoration-2 underline-offset-8" : "text-neige/90"}`}
             >
               Services
               <ChevronDown aria-hidden size={16} strokeWidth={1.5} className={`transition-transform duration-200 ${servicesOpen ? "rotate-180" : ""}`} />
@@ -135,7 +154,7 @@ export function Header() {
         className="m-0 h-dvh max-h-none w-full max-w-none bg-laque text-neige backdrop:bg-laque"
       >
         <div className="wrap flex h-20 items-center justify-between">
-          <Image src={logo.src} alt="" width={logo.width} height={logo.height} sizes="136px" className="h-[54px] w-auto" />
+          <Image src={logo.src} alt="" width={logo.width} height={logo.height} sizes="136px" className="logo-crisp h-[54px] w-auto" />
           <button
             type="button"
             onClick={() => setMenuOpen(false)}

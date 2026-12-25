@@ -22,7 +22,7 @@ export function Gallery({ photos, label, dark = false }: { photos: PhotoName[]; 
     const seen = Array.from(el.children).flatMap((c, i) => {
       const r = c.getBoundingClientRect();
       const visible = Math.min(r.right, box.right) - Math.max(r.left, box.left);
-      return visible > r.width * 0.6 ? [i] : [];
+      return visible > r.width * 0.9 ? [i] : [];
     });
     const first = seen[0] ?? 0;
     const last = seen[seen.length - 1] ?? first;
@@ -51,14 +51,14 @@ export function Gallery({ photos, label, dark = false }: { photos: PhotoName[]; 
     if (target !== undefined) el.scrollTo({ left: target });
   };
 
-  const fits = range.start && range.end;
+  const fits = (range.start && range.end) || (range.first === 0 && range.last === photos.length - 1);
   const button = `inline-flex size-12 items-center justify-center rounded-control border transition-[border-color,opacity] duration-200 ease-route aria-disabled:cursor-default aria-disabled:opacity-35 ${
     dark ? "border-neige/30 [&:not([aria-disabled=true])]:hover:border-neige/70" : "border-encre/25 [&:not([aria-disabled=true])]:hover:border-encre/70"
   }`;
   const current = range.first === range.last ? `${range.first + 1}` : `${range.first + 1} à ${range.last + 1}`;
 
   return (
-    <div role="group" aria-label={`Photos : ${label}`}>
+    <div role="group" aria-label={`Photos\u00A0: ${label}`}>
       <ul
         ref={rail}
         onScroll={measure}

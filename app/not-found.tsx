@@ -21,11 +21,11 @@ export default function NotFound() {
         <RidgeMark className="mb-12 h-auto w-full max-w-[44rem] lg:mb-16" />
         <div className="grid gap-x-12 gap-y-12 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
-            <h1 className="display-xl max-w-[14ch]">Cette route ne mène nulle part</h1>
+            <h1 className="display-xl max-w-[14ch]">Page introuvable</h1>
             <p className="lead mt-6 max-w-[44ch] text-neige/80">
-              La page a changé d’adresse ou n’existe pas. Vous pouvez repartir de l’accueil ou réserver votre trajet.
+              La page a changé d’adresse ou n’existe pas. Vous pouvez revenir à l’accueil ou réserver un trajet.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow">
               <ButtonLink href="/" variant="snow">Retour à l’accueil</ButtonLink>
               <ButtonLink href="/reservation" variant="ghost">Réserver un trajet</ButtonLink>
             </div>

@@ -14,6 +14,13 @@ export const maxDuration = 30;
  */
 const SHARED_CACHE = "public, max-age=0, s-maxage=30";
 
+/**
+ * Une course peut commencer un mois et finir le suivant, et son trajet à vide
+ * débuter la veille : sans ce débord, le formulaire proposerait des heures que
+ * l'agenda refuse à l'envoi.
+ */
+const SPILL_MS = 86_400_000;
+
 const reply = (body: AvailabilityResponse, status = 200, cache?: string) => json(body, status, cache);
 
 export async function GET(request: Request): Promise<Response> {
@@ -32,7 +39,10 @@ export async function GET(request: Request): Promise<Response> {
   if (isRateLimited(request, "disponibilites", 60, 60_000))
     return reply({ ok: false, code: "error", message: "Trop de demandes. Patientez une minute." }, 429);
 
-  const result = await fetchBusy(range, vehicle.id);
+  const result = await fetchBusy(
+    { start: new Date(range.start.getTime() - SPILL_MS), end: new Date(range.end.getTime() + SPILL_MS) },
+    vehicle.id,
+  );
   if (!result.ok) return reply({ ok: false, code: "error", message: "Les disponibilités n’ont pas pu être chargées." }, 502);
   return reply({ ok: true, configured: true, busy: result.busy }, 200, SHARED_CACHE);
 }

@@ -24,6 +24,8 @@ const JOUR_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 /** Trajet à vide le plus long accepté, en minutes. */
 const MARGE_MAX = 6 * 60;
+/** Copies envoyées à une même adresse de client en six heures. */
+const COPIES_MAX = 5;
 
 /* ------------------------------------------------------------------ */
 /* À exécuter à la main                                                */
@@ -137,11 +139,8 @@ function occupations_(demande) {
   const agenda = agendaEnregistre_();
   if (!agenda) return { ok: false, error: 'not_installed' };
 
-  const plages = evenementsBloquants_(agenda, debut, fin, demande.vehicule)
-    .map((ev) => {
-      const plage = plageOccupee_(ev);
-      return { debut: Math.max(plage.debut, debut.getTime()), fin: Math.min(plage.fin, fin.getTime()) };
-    })
+  const plages = plagesBloquantes_(agenda, debut, fin, demande.vehicule)
+    .map((p) => ({ debut: Math.max(p.debut, debut.getTime()), fin: Math.min(p.fin, fin.getTime()) }))
     .sort((a, b) => a.debut - b.debut);
 
   const fusion = [];
@@ -184,7 +183,7 @@ function reserver_(demande) {
     const enConflit = manquants.find((t) => {
       const debut = new Date(t.debut.getTime() - t.avant * MINUTE_MS);
       const fin = new Date(t.fin.getTime() + t.apres * MINUTE_MS);
-      return evenementsBloquants_(agenda, debut, fin, r.vehicule).length > 0;
+      return plagesBloquantes_(agenda, debut, fin, r.vehicule, commence && r.reference).length > 0;
     });
     if (enConflit) return { ok: false, error: 'conflict', sens: enConflit.sens };
 
@@ -241,17 +240,21 @@ function agendaEnregistre_() {
  * - un événement avec des heures marqué « Disponible » ne bloque rien ;
  * - un événement « Toute la journée » bloque toujours : Google le marque
  *   « Disponible » d'office, et un congé passerait inaperçu.
+ * « saufReference » : demande à compléter, qui ne doit pas se bloquer elle-même.
  */
-function evenementsBloquants_(agenda, debut, fin, vehicule) {
+function plagesBloquantes_(agenda, debut, fin, vehicule, saufReference) {
   // Fenêtre élargie : une course finie juste avant peut encore bloquer par son retour à vide.
   const marge = MARGE_MAX * MINUTE_MS;
-  return agenda.getEvents(new Date(debut.getTime() - marge), new Date(fin.getTime() + marge)).filter((ev) => {
+  const plages = [];
+  agenda.getEvents(new Date(debut.getTime() - marge), new Date(fin.getTime() + marge)).forEach((ev) => {
     const plage = plageOccupee_(ev);
-    if (!(plage.debut < fin.getTime() && plage.fin > debut.getTime())) return false;
+    if (!(plage.debut < fin.getTime() && plage.fin > debut.getTime())) return;
     const sien = ev.getTag('vehicule');
-    if (sien && sien !== vehicule) return false;
-    return ev.isAllDayEvent() || !estDisponible_(ev);
+    if (sien && sien !== vehicule) return;
+    if (saufReference && ev.getTag('reference') === saufReference) return;
+    if (ev.isAllDayEvent() || !estDisponible_(ev)) plages.push(plage);
   });
+  return plages;
 }
 
 /** Horaires de l'événement, plus les trajets à vide notés par le site. */
@@ -268,7 +271,8 @@ function minutes_(valeur) {
 }
 
 function estDisponible_(ev) {
-  return typeof ev.getTransparency === 'function' && String(ev.getTransparency()) === 'TRANSPARENT';
+  const etat = ev.getTransparency();
+  return etat === CalendarApp.EventTransparency.TRANSPARENT || String(etat) === 'TRANSPARENT';
 }
 
 /** Trajet déjà inscrit lors d'un essai précédent : même référence, ou même demande renvoyée. */
@@ -331,7 +335,7 @@ function description_(r, t) {
   return pourAgenda_(
     enTexte_(lignes) +
       '\n\nDemande reçue par le site. L’heure de fin est une estimation.' +
-      (vide ? ' Le site garde aussi ' + vide + ' min ' + (t.avant ? 'avant' : 'après') + ' la course pour le trajet à vide.' : '')
+      (vide ? ' Le site garde aussi ' + vide + ' min ' + (t.avant ? 'avant' : 'après') + ' le trajet pour la route à vide.' : '')
   );
 }
 
@@ -365,7 +369,7 @@ function envoyerEmailsReservation_(r) {
   });
 
   // Le client ne reçoit ni son message ni de lien : le formulaire ne peut pas servir à envoyer du spam.
-  const client = envoyer_({
+  const client = copiePermise_(r.email) && envoyer_({
     to: r.email,
     replyTo: EMAIL_ENTREPRISE,
     name: ENTREPRISE,
@@ -377,11 +381,28 @@ function envoyerEmailsReservation_(r) {
     ],
     details: communs.map((d) => [d[0], sansLien_(d[1])]),
     fin: [
-      'Une correction, une question ? Répondez à cet e-mail ou appelez le ' + TELEPHONE_ENTREPRISE + ', en indiquant votre référence.',
+      'Une correction, une question ? Répondez à cet e-mail ou appelez-nous au ' + TELEPHONE_ENTREPRISE + ', en indiquant votre référence.',
       'Black Alps Transport\nRoute du Canal Neuf 33, 3977 Granges',
     ],
   });
   return entreprise && client;
+}
+
+/**
+ * Le formulaire accepte n'importe quelle adresse : sans limite, il pourrait
+ * servir à inonder la boîte de quelqu'un.
+ */
+function copiePermise_(email) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const cle = 'copies:' + email.toLowerCase();
+    const envoyees = Number(cache.get(cle)) || 0;
+    if (envoyees >= COPIES_MAX) return false;
+    cache.put(cle, String(envoyees + 1), 6 * 60 * 60);
+  } catch (erreur) {
+    console.warn('Compteur de copies indisponible.');
+  }
+  return true;
 }
 
 function envoyer_(m) {
@@ -480,7 +501,7 @@ function detailsVoyage_(r) {
     ['Passagers', String(r.passagers)],
     ['Fauteuils roulants', r.fauteuils ? String(r.fauteuils) : ''],
     ['Bagages', r.bagages],
-    ['Vol', r.vol],
+    ['Vol ou train', r.vol],
   ];
 }
 
@@ -518,8 +539,9 @@ function email_(valeur) {
   return /^[^\s@<>(),;:"\\]+@[^\s@<>(),;:"\\]+\.[^\s@<>(),;:"\\]+$/.test(email) ? email : '';
 }
 
+/** Retire les adresses web et coupe les noms de domaine, que Gmail rendrait cliquables. */
 function sansLien_(s) {
-  return s.replace(/(?:https?:\/\/|www\.)\S*/gi, '…');
+  return s.replace(/(?:https?:\/\/|www\.)\S*/gi, '…').replace(/\.(?=\p{L}{2})/gu, '. ');
 }
 
 function html_(s) {

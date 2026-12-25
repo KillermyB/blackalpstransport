@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 const base =
-  "inline-flex min-h-12 items-center justify-center gap-2.5 rounded-control px-6 text-[1rem] font-medium leading-tight whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 ease-route active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex min-h-12 items-center justify-center gap-2.5 rounded-control px-6 max-[22rem]:px-4 text-[1rem] font-medium leading-tight whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 ease-route active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
 
 const variants = {
   /** Action principale sur fond sombre */

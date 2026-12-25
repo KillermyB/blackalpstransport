@@ -17,8 +17,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         <RidgeMark className="mb-12 h-auto w-full max-w-[44rem] lg:mb-16" />
         <h1 className="display-xl max-w-[16ch]">Cette page ne s’est pas chargée</h1>
         <p className="lead mt-6 max-w-[48ch] text-neige/80">
-          Le problème vient du site, pas de vous. Réessayez dans un instant. Si votre trajet ne peut pas attendre,
-          appelez-nous ou{" "}
+          Le problème vient de notre site. Réessayez dans un instant. Si votre demande est urgente, appelez-nous ou{" "}
           <a href={whatsappHref()} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-white">
             écrivez-nous sur WhatsApp
           </a>.

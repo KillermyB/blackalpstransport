@@ -11,7 +11,7 @@ import { destinations } from "@/lib/routes";
 export const metadata: Metadata = {
   title: "Transfert aéroport Sion et Genève",
   description:
-    "Transferts depuis et vers les aéroports de Sion et de Genève, excursions et sorties en groupe avec chauffeur en Valais, jusqu’à 16 passagers.",
+    "Transferts avec chauffeur depuis et vers les aéroports de Sion et de Genève, excursions et sorties en groupe en Valais, jusqu’à 16 passagers.",
   alternates: { canonical: "/voyage-et-loisirs" },
 };
 
@@ -20,23 +20,23 @@ const GENEVE = "Genève Aéroport";
 const from = (place: string) => `/reservation?depart=${encodeURIComponent(place)}`;
 const to = (place: string) => `/reservation?arrivee=${encodeURIComponent(place)}`;
 
-/** « Comptez environ 1 h 55 de route », tiré des trajets de référence. */
+/** « Comptez environ 1 h 50 de route », tiré des trajets de référence. */
 function genevaTime() {
   const minutes = destinations.find((d) => d.id === "geneve-aeroport")?.minutes;
   if (!minutes) return "";
   const m = minutes % 60;
-  return ` Depuis Granges, comptez environ ${Math.floor(minutes / 60)}\u00A0h${m ? `\u00A0${String(m).padStart(2, "0")}` : ""} de route, hors trafic.`;
+  return ` Depuis Granges, comptez environ ${Math.floor(minutes / 60)}\u00A0h${m ? `\u00A0${String(m).padStart(2, "0")}` : ""} de route, sans trafic.`;
 }
 
 const airports = [
   {
     name: SION,
-    text: "Nous vous y déposons pour le départ, ou nous vous prenons en charge dès votre arrivée pour vous conduire à l’hôtel, au chalet ou chez vous.",
+    text: "Nous vous y conduisons pour votre départ, ou nous venons vous y chercher pour vous emmener à l’hôtel, au chalet ou chez vous.",
   },
   {
     name: "Aéroport de Genève",
     place: GENEVE,
-    text: `Nous assurons la liaison entre Sion et Genève dans les deux sens, avec un départ de chez vous si vous habitez ailleurs en Valais.${genevaTime()}`,
+    text: `Nous faisons le trajet dans les deux sens, entre l’aéroport et votre adresse en Valais.${genevaTime()}`,
   },
 ];
 
@@ -44,8 +44,8 @@ export default function VoyagePage() {
   return (
     <>
       <PageHero
-        title="Un vol à prendre, une journée à partager"
-        lead="Transferts vers les aéroports de Sion et de Genève, excursions et sorties à plusieurs. Nous roulons en Valais, dans toute la Suisse et à l’étranger."
+        title="Transferts aéroport et excursions en Valais"
+        lead="Un chauffeur pour rejoindre l’aéroport de Sion ou de Genève, ou pour une sortie en famille ou entre amis. Nous roulons en Valais, dans toute la Suisse et à l’étranger."
         photo="v-aeroport-sion"
         focus="50% 60%"
       >
@@ -55,7 +55,7 @@ export default function VoyagePage() {
 
       <section className="bg-neige">
         <div className="wrap section-y">
-          <h2 className="display-lg max-w-[18ch]" data-reveal>De la piste à votre porte, et retour</h2>
+          <h2 className="display-lg max-w-[18ch]" data-reveal>Aéroports de Sion et de Genève</h2>
           <ul className="mt-10 border-t border-encre/15 lg:mt-14" data-reveal>
             {airports.map((a) => (
               <li key={a.name} className="grid gap-x-12 gap-y-4 border-b border-encre/15 py-8 lg:grid-cols-[5fr_7fr] lg:py-10">
@@ -79,16 +79,16 @@ export default function VoyagePage() {
               focus="55% 62%"
             />
             <div data-reveal>
-              <h2 className="display-lg max-w-[16ch]">Pour vous attendre au bon endroit</h2>
+              <h2 className="display-lg max-w-[16ch]">Préparer votre transfert</h2>
               <p className="lead mt-5 max-w-[46ch]">
-                Quelques précisions suffisent pour préparer votre arrivée. Donnez-les en réservant, ou plus tard par téléphone.
+                Quelques précisions nous aident à organiser le trajet. Donnez-les dans votre demande, ou plus tard par téléphone.
               </p>
               <DetailList
                 className="mt-8"
                 items={[
-                  { term: "Le numéro de vol", text: "Il nous indique d’où vous venez et quand vous devez atterrir." },
-                  { term: "Les bagages", text: "Combien de valises, et ce qui prend de la place\u00A0: skis, poussette, vélo, instrument." },
-                  { term: "Les enfants", text: "Leur âge et leur taille, pour parler ensemble des sièges à prévoir." },
+                  { term: "Le numéro de vol", text: "Il nous indique votre provenance et l’heure d’arrivée prévue." },
+                  { term: "Les bagages", text: "Le nombre de valises et les objets encombrants\u00A0: skis, poussette, vélo, instrument." },
+                  { term: "Les enfants", text: "Leur âge et leur taille, pour convenir avec vous des sièges à prévoir." },
                   { term: "L’adresse d’arrivée", text: "Le nom de l’hôtel ou du chalet, et l’accès s’il est difficile à trouver ou enneigé." },
                 ]}
               />
@@ -97,14 +97,14 @@ export default function VoyagePage() {
         </div>
       </section>
 
-      <section id="sorties" className="bg-laque text-neige">
+      <section id="sorties" className="scroll-mt-20 bg-laque text-neige">
         <div className="wrap section-y">
           <div className="grid gap-4 md:grid-cols-[2fr_1fr] lg:gap-6">
             <Photo name="sprinter-prairie" sizes="(max-width: 767px) 100vw, 60vw" className="aspect-[4/3] rounded-card" />
             <Photo name="v-ciel-etoile" sizes="(max-width: 767px) 100vw, 30vw" className="aspect-[4/3] rounded-card md:aspect-auto" focus="50% 35%" />
           </div>
           <div className="mt-12 grid gap-x-16 gap-y-6 lg:mt-16 lg:grid-cols-[5fr_7fr]" data-reveal>
-            <h2 className="display-lg max-w-[14ch]">Tout le monde profite, même au retour</h2>
+            <h2 className="display-lg max-w-[14ch]">Excursions et sorties en groupe</h2>
             <div>
               <p className="display-md text-brume">
                 Une <span className="text-neige">sortie en famille</span>, un <span className="text-neige"><span className="whitespace-nowrap">week-end</span> entre amis</span>,
@@ -112,10 +112,10 @@ export default function VoyagePage() {
                 <span className="text-neige">fête privée</span> qui finit tard.
               </p>
               <p className="mt-6 max-w-[58ch] text-neige/80">
-                Vous choisissez la destination, les arrêts et l’heure du départ. Nous nous occupons de la route. Si le programme
-                comporte plusieurs étapes, réservez une mise à disposition&nbsp;: le véhicule et le chauffeur restent avec vous.
+                Vous choisissez la destination, les arrêts et l’heure de départ. Si le programme comporte plusieurs étapes, demandez une
+                mise à disposition&nbsp;: le véhicule et le chauffeur restent avec vous pendant la durée choisie.
               </p>
-              <TextLink href="/reservation?type=mise-a-disposition" className="mt-4">Réserver un chauffeur à l’heure</TextLink>
+              <TextLink href="/reservation?type=mise-a-disposition" className="mt-4">Réserver une mise à disposition</TextLink>
             </div>
           </div>
         </div>
@@ -129,7 +129,7 @@ export default function VoyagePage() {
               <div className="mt-10">
                 <GroupSize
                   rows={[
-                    { size: "1 à 3", vehicle: "Mercedes Classe S", id: "classe-s", text: "La berline, pour voyager au calme entre la maison et l’aéroport." },
+                    { size: "1 à 3", vehicle: "Mercedes Classe S", id: "classe-s", text: "La berline, pour un trajet confortable jusqu’à l’aéroport." },
                     { size: "4 à 7", vehicle: "Mercedes Classe V", id: "classe-v", text: "Le van, avec des sièges individuels et de la place pour les bagages ou les skis." },
                     { size: "8 à 16", vehicle: "Mercedes Sprinter", id: "sprinter", text: "Le minibus, pour garder tout le groupe dans le même véhicule." },
                   ]}
@@ -139,17 +139,18 @@ export default function VoyagePage() {
             <div className="lg:sticky lg:top-28">
               <Photo name="sprinter-hiver" sizes="(max-width: 1023px) 100vw, 38vw" className="aspect-[4/3] rounded-card lg:aspect-square" focus="38% 70%" />
               <p className="mt-6 max-w-[46ch]">
-                Quelqu’un voyage en fauteuil roulant&nbsp;? Un véhicule avec plateforme lui permet de monter sans le quitter.
+                L’un de vous se déplace en fauteuil roulant&nbsp;? Notre Sprinter adapté a une plateforme pour monter à bord sans quitter le
+                fauteuil.
               </p>
-              <TextLink href="/transport-handicap-et-seniors">Voir le véhicule adapté</TextLink>
+              <TextLink href="/transport-handicap-et-seniors">Voir le Sprinter adapté</TextLink>
             </div>
           </div>
         </div>
       </section>
 
       <CtaBand
-        title="Votre vol a déjà une date"
-        text="Indiquez-la dans l’agenda avec le lieu de départ et le numéro de vol. Nous vous répondons avec le prix et la confirmation."
+        title="Réservez votre transfert"
+        text="Indiquez la date, le lieu de départ et le numéro de vol. Nous vous répondons avec le prix et la confirmation."
         action="Réserver un transfert"
       />
     </>

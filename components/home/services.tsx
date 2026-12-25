@@ -25,7 +25,7 @@ export function Services() {
       <div className="wrap section-y">
         <div className="relative lg:flex lg:min-h-[min(46rem,54vw)] lg:flex-col lg:justify-between lg:gap-16">
           <h2 id="services-titre" data-reveal className="display-md max-w-[24ch] text-granit lg:w-[54%]">
-            Quel trajet préparez-vous&nbsp;?
+            Nos services de transport avec chauffeur
           </h2>
           <ul className="mt-8 border-b border-encre/15 md:grid md:grid-cols-2 md:gap-x-8 md:border-b-0 lg:mt-0 lg:block lg:w-[54%] lg:border-b">
             {services.map((s, i) => {

@@ -33,7 +33,7 @@ export function LegalPage({ title, lead, updated, sections }: {
                 key={s.id}
                 id={s.id}
                 aria-labelledby={`${s.id}-titre`}
-                className="border-t border-encre/15 py-10 first:border-t-0 first:pt-0 lg:scroll-mt-4"
+                className="border-t border-encre/15 py-10 first:border-t-0 first:pt-0 lg:scroll-mt-28"
               >
                 <h2 id={`${s.id}-titre`} className="display-md">{s.title}</h2>
                 <div className="mt-5 max-w-[64ch] space-y-4 [&_a]:underline [&_a]:decoration-encre/40 [&_a]:underline-offset-4 [&_a:hover]:decoration-encre [&_li]:pl-1 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5 [&_ul]:marker:text-granit">

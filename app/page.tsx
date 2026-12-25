@@ -10,7 +10,7 @@ import { CtaBand } from "@/components/site/cta-band";
 export const metadata: Metadata = {
   title: { absolute: "Chauffeur privé en Valais | Black Alps Transport" },
   description:
-    "Transport avec chauffeur au départ du Valais : aéroports, business, groupes jusqu’à 16 personnes et véhicule adapté au fauteuil roulant.",
+    "Chauffeur privé au départ du Valais\u00A0: transferts aéroport, déplacements d’affaires, groupes jusqu’à 16 personnes et transport en fauteuil roulant.",
   alternates: { canonical: "/" },
 };
 

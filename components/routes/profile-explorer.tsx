@@ -176,9 +176,9 @@ export function ProfileExplorer() {
     <section aria-labelledby="trajets-titre" className="section-y overflow-x-clip bg-laque text-neige">
       <div className="wrap">
         <div data-reveal className="max-w-[46rem]">
-          <h2 id="trajets-titre" className="display-lg">Votre trajet, vu de profil</h2>
+          <h2 id="trajets-titre" className="display-lg">Distances et durées depuis Granges</h2>
           <p className="lead mt-5 max-w-[52ch] text-neige/80">
-            Choisissez une destination&nbsp;: la ligne suit l’altitude de la route, de Granges jusqu’à l’arrivée.
+            Choisissez une destination pour voir la distance, la durée et le profil d’altitude de la route.
           </p>
         </div>
 

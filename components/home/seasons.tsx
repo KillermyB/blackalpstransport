@@ -4,11 +4,11 @@ import Image from "next/image";
 import { useEffect, useState, type CSSProperties } from "react";
 import { photo, type PhotoName } from "@/lib/media";
 
-const seasons: { label: string; photo: PhotoName; focus: string }[] = [
-  { label: "Printemps", photo: "v-printemps", focus: "45% 84%" },
-  { label: "Été", photo: "sprinter-foret", focus: "48% 100%" },
-  { label: "Automne", photo: "v-automne", focus: "50% 72%" },
-  { label: "Hiver", photo: "v-hiver", focus: "46% 84%" },
+const seasons: { label: string; photo: PhotoName; x: number; y: number }[] = [
+  { label: "Printemps", photo: "v-printemps", x: 45, y: 86 },
+  { label: "Été", photo: "sprinter-foret", x: 48, y: 100 },
+  { label: "Automne", photo: "v-automne", x: 50, y: 72 },
+  { label: "Hiver", photo: "v-hiver", x: 46, y: 92 },
 ];
 
 /** 0 printemps, 1 été, 2 automne, 3 hiver (saisons météorologiques). */
@@ -37,6 +37,7 @@ export function Seasons() {
             type="button"
             className="season"
             aria-pressed={active === i}
+            aria-label={`${s.label}\u00A0: ${p.alt}`}
             onClick={() => setActive(i)}
             onFocus={() => setActive(i)}
             onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
@@ -45,17 +46,17 @@ export function Seasons() {
             <span className="season-inner">
               <Image
                 src={p.src}
-                alt={p.alt}
+                alt=""
                 fill
                 sizes="(max-width: 767px) 70vw, 42vw"
                 quality={82}
                 loading="eager"
                 fetchPriority="high"
                 className="object-cover"
-                style={{ objectPosition: s.focus }}
+                style={{ objectPosition: `${s.x}% calc(${s.y}% - var(--lift))` }}
               />
             </span>
-            <span aria-hidden className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-laque/60 to-transparent" />
+            <span aria-hidden className="season-scrim" />
             <span className="season-label text-[0.9688rem] font-medium text-neige">{s.label}</span>
           </button>
         );

@@ -1,7 +1,6 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useState } from "react";
 import { Photo } from "@/components/ui/photo";
 import { fleet, type VehicleId } from "@/lib/fleet";
 import type { PhotoName } from "@/lib/media";
@@ -28,6 +27,9 @@ type Props = {
   agenda: "idle" | "loading" | "live" | "off";
   cursor: LocalDate;
   onCursor: (d: LocalDate) => void;
+  /** Jour affiché dans le calendrier du retour ; vide tant que le visiteur ne l'a pas parcouru */
+  returnCursor: LocalDate | "";
+  onReturnCursor: (d: LocalDate) => void;
 };
 
 /** Garde l'heure choisie si elle est encore libre le nouveau jour. */
@@ -36,11 +38,10 @@ const keepTime = (date: LocalDate, time: string, rules: Rules) => {
   return ms !== null && slotStatus(ms, rules) === "free" ? time : "";
 };
 
-export function StepSchedule({ draft: d, errors, onChange, now, busy, agenda, cursor, onCursor }: Props) {
+export function StepSchedule({ draft: d, errors, onChange, now, busy, agenda, cursor, onCursor, returnCursor, onReturnCursor }: Props) {
   const outbound = outboundRules(d, now, busy);
   const back = d.type === "aller-retour" ? returnRules(d, now, busy) : null;
   const today = toZurich(now).date;
-  const [returnCursor, setReturnCursor] = useState(d.retourDate);
   const shownReturn = back ? minDate(back.last, maxDate(back.first, returnCursor || d.date)) : "";
 
   return (
@@ -137,7 +138,7 @@ export function StepSchedule({ draft: d, errors, onChange, now, busy, agenda, cu
                   value={d.retourDate}
                   onValue={(retourDate) => onChange({ retourDate, retourHeure: keepTime(retourDate, d.retourHeure, back) })}
                   cursor={shownReturn}
-                  onCursor={(c) => setReturnCursor(c)}
+                  onCursor={onReturnCursor}
                   invalid={!!errors.retourDate}
                   describedBy={describedBy("retourDate", errors.retourDate)}
                 />
@@ -167,9 +168,9 @@ export function StepSchedule({ draft: d, errors, onChange, now, busy, agenda, cu
 function AgendaNote({ agenda, hasFull }: { agenda: Props["agenda"]; hasFull: boolean }) {
   const text = {
     idle: "Choisissez un véhicule pour voir ses jours libres.",
-    loading: "Nous lisons l’agenda…",
+    loading: "Chargement des disponibilités…",
     live: hasFull ? "Les jours barrés sont complets pour ce véhicule." : "",
-    off: "Nous vérifions la disponibilité à la réception de votre demande.",
+    off: "Nous vérifierons la disponibilité quand nous recevrons votre demande.",
   }[agenda];
   return <p role="status" className="small mt-3 text-granit empty:mt-0">{text}</p>;
 }

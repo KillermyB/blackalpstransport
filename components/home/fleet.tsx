@@ -18,13 +18,12 @@ function Text({ id, dark = false, className = "", big = false }: { id: VehicleId
         <ButtonLink href={bookingHref(id)} variant={dark ? "snow" : "black"}>Réserver {withArticle[id]}</ButtonLink>
         <Link
           href={`/flotte#${id}`}
-          aria-label={`Voir ${withArticle[id]} en détail`}
           className={`inline-flex min-h-11 items-center underline underline-offset-4 transition-colors duration-200 ${
             dark ? "decoration-neige/40 hover:decoration-neige" : "decoration-encre/30 hover:decoration-encre"
           }`}
         >
-          Voir en détail
-        </Link>
+          Voir en détail<span className="sr-only">&nbsp;: {v.name}</span>
+</Link>
       </div>
     </div>
   );
@@ -32,7 +31,7 @@ function Text({ id, dark = false, className = "", big = false }: { id: VehicleId
 
 /** Extérieur + intérieur : à faire glisser sur téléphone, posés dans la grille sur ordinateur. */
 function Pair({ label, children }: { label: string; children: ReactNode }) {
-  return <div tabIndex={0} role="group" aria-label={`Photos : ${label}`} className="fleet-pair">{children}</div>;
+  return <div tabIndex={0} role="group" aria-label={`Photos\u00A0: ${label}`} className="fleet-pair">{children}</div>;
 }
 
 export function Fleet() {
@@ -40,7 +39,7 @@ export function Fleet() {
     <section aria-labelledby="flotte-titre" className="bg-neige">
       <div className="wrap pb-[clamp(4.5rem,8vw,7.5rem)] pt-[clamp(4.5rem,9vw,8.5rem)]">
         <h2 id="flotte-titre" data-reveal className="display-xl max-w-[20ch]">
-          Quatre Mercedes, de la berline au minibus de seize places
+          Notre flotte Mercedes, de la berline au minibus
         </h2>
 
         <article data-reveal className="mt-10 grid gap-y-7 lg:mt-16 lg:grid-cols-12 lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-10">
@@ -64,7 +63,7 @@ export function Fleet() {
           <div className="lg:w-[42%]">
             <Text id="classe-v" dark big />
           </div>
-          <Photo name="v-automne-face" focus="50% 70%" quality={82} sizes="(max-width: 1023px) 92vw, 28vw" className="aspect-[4/5] rounded-card sm:max-w-96 lg:w-[32%] lg:max-w-none" />
+          <Photo name="v-automne-face" focus="50% 70%" quality={82} sizes="(max-width: 1023px) 92vw, 28vw" className="aspect-[4/5] rounded-card sm:aspect-[4/3] lg:aspect-[4/5] lg:w-[32%]" />
         </div>
       </article>
 

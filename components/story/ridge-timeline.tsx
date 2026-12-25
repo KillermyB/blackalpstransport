@@ -2,9 +2,9 @@ import { RIDGE_LINE } from "@/components/ui/ridge";
 
 /** Trois repères posés sur la crête du logo. `x` et `y` : position sur le tracé, en pourcentage. */
 const points = [
-  { x: 0, y: 80, title: "Plus de vingt ans", text: "Mon père fait du transport son métier." },
-  { x: 23.33, y: 33.2, title: "2014", text: "Il se met à son compte, puis renouvelle peu à peu la flotte avec des véhicules Mercedes." },
-  { x: 75.17, y: 2.3, title: "2026", text: "Je reprends l’entreprise familiale. Elle s’appelle désormais Black Alps Transport." },
+  { x: 0, y: 80, title: "Plus de vingt ans", text: "C’est l’expérience de mon père dans le métier." },
+  { x: 23.33, y: 33.2, title: "2014", text: "Mon père se met à son compte, puis renouvelle peu à peu la flotte avec des Mercedes." },
+  { x: 75.17, y: 2.3, title: "2026", text: "Je reprends l’activité. Elle s’appelle désormais Black Alps Transport." },
 ];
 
 export function RidgeTimeline() {

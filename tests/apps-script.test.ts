@@ -172,6 +172,15 @@ describe("enregistrement", () => {
     assert.deepEqual(gas.calendar.events.map((e) => e.getTag("reference")), ["BA-7K3QX", "BA-7K3QX"]);
   });
 
+  it("complète une demande interrompue même si son propre trajet à vide touche le trajet manquant", () => {
+    const sameDay = { trajets: [{ ...outbound, apres: 110 }, { ...back, debut: "2027-01-20T10:30:00.000Z", fin: "2027-01-20T12:20:00.000Z", avant: 110 }] };
+    gas.post("book", roundTrip(sameDay));
+    assert.equal(gas.calendar.events.length, 2);
+    gas.calendar.events[1].deleteEvent();
+    assert.equal(gas.post("book", roundTrip({ ...sameDay, reference: "BA-99999" })).reference, "BA-7K3QX");
+    assert.equal(gas.calendar.events.length, 2);
+  });
+
   it("annule l'aller si le retour échoue", () => {
     gas.calendar.failOnCreate = 2;
     assert.deepEqual(gas.post("book", roundTrip()), { ok: false, error: "error" });
@@ -223,6 +232,24 @@ describe("e-mails", () => {
     assert.ok(owner.htmlBody.includes("&lt;script&gt;alert(&quot;a&quot;)&lt;/script&gt; &amp; &#39;b&#39;<br>ligne 2"));
     assert.ok(!customer.body.includes("pirate.example") && !customer.htmlBody.includes("pirate.example"));
     assert.doesNotMatch(gas.calendar.events[0].description, /[<>]/);
+  });
+
+  it("ne laisse aucun nom de domaine cliquable dans l'e-mail du client", () => {
+    gas.post("book", booking({ bagages: "GAGNEZ pirate.example/x maintenant", trajets: [{ ...outbound, arrivee: "St.Gallen, pirate.example" }] }));
+    const customer = gas.mails[1];
+    for (const text of [customer.body, customer.htmlBody]) assert.doesNotMatch(text, /pirate\.example/);
+    assert.ok(customer.body.includes("St. Gallen"));
+    assert.ok(gas.mails[0].body.includes("pirate.example"), "l'entreprise lit le texte d'origine");
+  });
+
+  it("n'envoie que quelques copies à une même adresse, mais prévient toujours l'entreprise", () => {
+    for (let i = 0; i < 7; i++) {
+      const [debut, fin] = [`2027-01-${10 + i}T07:00:00.000Z`, `2027-01-${10 + i}T09:00:00.000Z`];
+      const res = gas.post("book", booking({ reference: `BA-2222${i}`, empreinte: String(i).repeat(64), email: "Victime@example.com", trajets: [{ ...outbound, debut, fin }] }));
+      assert.equal(res.ok, true);
+    }
+    assert.equal(gas.mails.filter((m) => m.to === "patron@gmail.com").length, 7);
+    assert.equal(gas.mails.filter((m) => m.to === "Victime@example.com").length, 5);
   });
 
   it("un e-mail en échec ne fait pas échouer la réservation", () => {

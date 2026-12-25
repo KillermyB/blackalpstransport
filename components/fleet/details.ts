@@ -18,7 +18,7 @@ export const details: Record<VehicleId, { passengers: string; wheelchair: string
   "classe-s": {
     passengers: "Jusqu’à 3",
     wheelchair: "Sans plateforme",
-    idealFor: "Un rendez-vous, un mariage, un vol à prendre",
+    idealFor: "Un rendez-vous, un mariage, un transfert à l’aéroport",
   },
   "classe-v": {
     passengers: "Jusqu’à 7",

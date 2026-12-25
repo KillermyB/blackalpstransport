@@ -16,7 +16,7 @@ export function VehicleSection({ vehicle, surface }: { vehicle: Vehicle; surface
   const quiet = dark ? "text-brume" : "text-granit";
   const d = details[vehicle.id];
   return (
-    <section id={vehicle.id} aria-labelledby={`${vehicle.id}-titre`} className={`section-y -scroll-mt-4 ${surfaces[surface]}`}>
+    <section id={vehicle.id} aria-labelledby={`${vehicle.id}-titre`} className={`section-y scroll-mt-20 ${surfaces[surface]}`}>
       <div data-reveal className="wrap grid gap-x-16 gap-y-8 pb-10 lg:grid-cols-[1.1fr_1fr] lg:pb-14">
         <div>
           <h2 id={`${vehicle.id}-titre`} className="display-lg">{vehicle.name}</h2>

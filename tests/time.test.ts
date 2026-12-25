@@ -129,5 +129,8 @@ describe("trajet à vide", () => {
     assert.deepEqual(emptyRun("Granges", "Genève Aéroport"), { before: 0, after: geneva.minutes });
     assert.deepEqual(emptyRun("Genève Aéroport", "Sierre"), { before: geneva.minutes, after: 0 });
     assert.deepEqual(emptyRun("Lausanne", "Trifouilly"), { before: 0, after: 0 });
+    assert.deepEqual(emptyRun("Sion Aéroport", "Granges"), { before: 15, after: 0 }, "l'aéroport de Sion est à la fois proche et une destination");
+    assert.deepEqual(emptyRun("Granges", "Sion Aéroport"), { before: 0, after: 15 });
+    assert.deepEqual(emptyRun("Sion Aéroport", "Genève"), { before: 0, after: geneva.minutes });
   });
 });
