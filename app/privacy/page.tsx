@@ -119,8 +119,9 @@ const sections: LegalSection[] = [
     body: (
       <p>
         Comme sur tout site, l’hébergeur enregistre des informations techniques à chaque visite&nbsp;: adresse IP, date et
-        heure, page demandée, type de navigateur. Elles servent à faire fonctionner le site, à corriger les pannes et à
-        empêcher les abus.
+        heure, page demandée, type de navigateur. L’adresse d’une page de réservation ouverte depuis un autre endroit du
+        site peut contenir le trajet que vous venez d’indiquer. Ces informations servent à faire
+        fonctionner le site, à corriger les pannes et à empêcher les abus.
       </p>
     ),
   },
@@ -141,7 +142,10 @@ const sections: LegalSection[] = [
         </p>
         <p>
           Cette mémoire reste sur votre appareil et s’efface quand vous fermez l’onglet. Le site y note aussi que
-          l’animation d’ouverture a été vue, pour ne pas la rejouer. Les messages que vous préparez sur les pages{" "}
+          l’animation d’ouverture a été vue, pour ne pas la rejouer. De la même façon, elle garde l’horaire que vous
+          composez sur la page <Link href="/transport-sur-mesure">Transport sur mesure</Link> et le nom que vous écrivez
+          sur le panneau d’accueil de la page <Link href="/business-et-vip">Business et VIP</Link>. Les messages que vous
+          préparez sur les pages{" "}
           <Link href="/last-minute">Last minute</Link> et <Link href="/transport-handicap-et-seniors">Handicap et seniors</Link>{" "}
           n’y sont pas gardés.
         </p>
@@ -154,8 +158,9 @@ const sections: LegalSection[] = [
     body: (
       <p>
         Le site contient des liens vers WhatsApp, Instagram, Facebook et Google Maps. Rien n’est transmis à ces services
-        tant que vous n’ouvrez pas le lien. Un message WhatsApp préparé sur le site est transmis à WhatsApp quand vous l’ouvrez. Ensuite, leurs propres règles s’appliquent. Si vous préférez ne pas utiliser
-        WhatsApp, le téléphone et l’e-mail restent à votre disposition.
+        tant que vous n’ouvrez pas le lien. Un message WhatsApp préparé sur le site est transmis à WhatsApp quand vous
+        l’ouvrez, avec le trajet et ce que vous y avez écrit. Ensuite, leurs propres règles s’appliquent. Si vous
+        préférez ne pas utiliser WhatsApp, le téléphone et l’e-mail restent à votre disposition.
       </p>
     ),
   },

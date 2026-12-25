@@ -23,7 +23,7 @@ export function AccessHero({ booking }: { booking: string }) {
           <span className="block">sans quitter </span>
           <span className="block">votre fauteuil</span>
         </h1>
-        <div className="mt-6 grid gap-x-12 gap-y-6 lg:mt-auto lg:w-[54%] lg:pt-6 xl:grid-cols-[1fr_auto]">
+        <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-6 lg:mt-auto lg:w-[54%] lg:pt-6 xl:grid-cols-[1fr_auto]">
           <p className="max-w-[34ch] text-encre/85">
             Transport de personnes à mobilité réduite (PMR) et de seniors en Valais, dans un véhicule équipé d’une plateforme pour
             fauteuil roulant.
@@ -32,7 +32,7 @@ export function AccessHero({ booking }: { booking: string }) {
             <h2 className="sr-only">Pour réserver</h2>
             <a
               href={telHref}
-              className="nums -mt-2 flex min-h-14 w-fit items-center whitespace-nowrap text-[clamp(2.125rem,1.7rem+1.9vw,2.875rem)] font-[400] leading-none tracking-[-0.02em] underline decoration-encre/40 decoration-1 underline-offset-[0.18em] transition-colors duration-200 ease-route [font-stretch:115%] hover:decoration-encre"
+              className="nums -mt-2 flex min-h-14 w-fit items-center whitespace-nowrap text-[min(clamp(2.125rem,1.7rem+1.9vw,2.875rem),12vw)] font-[400] leading-none tracking-[-0.02em] underline decoration-encre/40 decoration-1 underline-offset-[0.18em] transition-colors duration-200 ease-route [font-stretch:115%] hover:decoration-encre"
             >
               <span className="sr-only">Appeler le </span>{site.phone}
             </a>

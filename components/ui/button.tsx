@@ -1,18 +1,19 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
+/* Le survol (.btn dans globals.css) : une couleur traverse le bouton, coupée en biais comme la pente de la crête. */
 const base =
-  "inline-flex min-h-12 items-center justify-center gap-2.5 rounded-control px-6 max-[22rem]:px-4 text-[1rem] font-medium leading-tight whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 ease-route active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
+  "btn inline-flex min-h-12 items-center justify-center gap-2.5 rounded-control px-6 max-[22rem]:px-4 text-[1rem] font-medium leading-tight whitespace-nowrap transition-[border-color,color,scale] duration-200 ease-route active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
 
 const variants = {
   /** Action principale sur fond sombre */
-  snow: "bg-neige text-laque hover:bg-white focus-visible:outline-neige",
+  snow: "bg-neige text-laque [--btn-fill:var(--color-lueur)] [--btn-ink:var(--color-laque)] focus-visible:outline-neige",
   /** Action principale sur fond clair */
-  black: "bg-laque text-neige hover:bg-ardoise focus-visible:outline-encre",
+  black: "bg-laque text-neige [--btn-fill:var(--color-lueur)] [--btn-ink:var(--color-laque)] focus-visible:outline-encre",
   /** Action secondaire sur fond sombre */
-  ghost: "border border-neige/30 text-neige hover:border-neige/60 hover:bg-neige/8",
+  ghost: "border border-neige/30 text-neige [--btn-fill:var(--color-neige)] [--btn-ink:var(--color-laque)] hover:border-neige",
   /** Action secondaire sur fond clair */
-  outline: "border border-encre/25 text-encre hover:border-encre/60 hover:bg-encre/4",
+  outline: "border border-encre/25 text-encre [--btn-fill:var(--color-laque)] [--btn-ink:var(--color-neige)] hover:border-laque",
 } as const;
 
 export type ButtonVariant = keyof typeof variants;

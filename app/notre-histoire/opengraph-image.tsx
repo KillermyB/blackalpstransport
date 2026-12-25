@@ -5,5 +5,5 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/jpeg";
 
 export default function Image() {
-  return shareImage({ title: ["Notre histoire,", "de père en fille"], photo: "v-automne", y: 0.52 });
+  return shareImage({ title: ["De père", "en fille"], photo: "v-automne", y: 0.52 });
 }

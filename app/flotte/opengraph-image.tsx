@@ -5,5 +5,5 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/jpeg";
 
 export default function Image() {
-  return shareImage({ title: ["Notre flotte", "Mercedes"], photo: "s-lac", x: 0.47 });
+  return shareImage({ title: ["La flotte", "Mercedes"], photo: "s-lac", x: 0.47 });
 }

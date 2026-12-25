@@ -16,68 +16,67 @@
 }
 .fleet-van-text { display: grid; gap: 1rem; padding: 1.75rem var(--edge) 3.5rem; }
 
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
   .fleet-van { grid-row: 2; grid-column: 1; margin-top: 2.25rem; }
   .fleet-sky { grid-row: 2; grid-column: 1; aspect-ratio: 4 / 5; mask-image: linear-gradient(transparent, #000 5rem); }
 }
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   .fleet-night { grid-template-rows: auto auto 1fr; }
   .fleet-sky { grid-area: 1 / 1 / 4 / 2; aspect-ratio: 1.46; max-height: 82rem; }
   .fleet-heading { grid-area: 1 / 1; position: relative; z-index: 1; }
   .fleet-van { grid-area: 2 / 1; margin-top: clamp(0.5rem, 2vw, 2rem); margin-left: -0.06em; }
   .fleet-van-text { grid-template-columns: 1fr 1.4fr; gap: 1.5rem 3rem; padding-block: 2.25rem 3.75rem; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .fleet-van-text { grid-template-columns: 4fr 5fr auto; align-items: start; }
 }
 
 /* Le jour : trois véhicules, trois échelles. */
 .fleet-day { padding: 0 var(--edge) clamp(4rem, 7vw, 6.75rem); }
 
-@media (max-width: 767px) {
-  .fleet-day { display: grid; gap: 3.5rem; }
+@media (max-width: 47.99rem) {
+  .fleet-day { display: grid; gap: 3rem; }
   .fleet-s { display: grid; grid-template-columns: minmax(0, 1fr) 36vw; gap: 1.5rem 1rem; }
-  .fleet-s-main { grid-column: 1 / -1; margin-inline: calc(var(--edge) * -1); }
-  .fleet-s-main figcaption { padding-inline: var(--edge); }
-  .fleet-s-lake { aspect-ratio: 4 / 3; }
+  .fleet-s-main { grid-column: 1 / -1; margin-inline: calc(var(--edge) * -1); aspect-ratio: 4 / 3; }
   .fleet-s-inner { grid-row: 2; grid-column: 2; aspect-ratio: 3 / 4; }
   .fleet-s-actions { grid-column: 1 / -1; }
-  .fleet-bus figure { margin-left: calc(var(--edge) * -1); }
-  .fleet-bus figcaption { padding-left: var(--edge); }
-  .fleet-bus-photo { aspect-ratio: 1; }
+  .fleet-bus-photo { margin-left: calc(var(--edge) * -1); aspect-ratio: 5 / 4; }
   .fleet-bus-text { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
   .fleet-pmr { display: grid; grid-template-columns: 42vw minmax(0, 1fr); gap: 1.5rem 1.125rem; align-items: center; }
   .fleet-pmr-photo { aspect-ratio: 3 / 4; }
   .fleet-pmr-actions { grid-column: 1 / -1; }
 }
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   .fleet-day { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; }
   .fleet-s { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: auto auto 1fr; }
-  .fleet-s-main { grid-column: 5 / -1; grid-row: 1 / 4; margin-right: calc(var(--edge) * -1); }
-  .fleet-s-lake { aspect-ratio: 4 / 3; width: 100%; max-height: 44rem; }
+  .fleet-s-main { grid-column: 5 / -1; grid-row: 1 / 4; margin-right: calc(var(--edge) * -1); aspect-ratio: 4 / 3; max-height: 44rem; }
   .fleet-s-intro { grid-column: 1 / 5; padding-top: clamp(2rem, 4.5vw, 4.5rem); }
   .fleet-s-actions { grid-column: 1 / 5; margin-top: 1.5rem; }
   .fleet-s-inner { grid-column: 1 / 4; aspect-ratio: 4 / 5; align-self: end; margin-top: 2.5rem; }
   .fleet-bus { grid-column: 1 / 7; margin-top: clamp(2.5rem, 4vw, 4rem); }
-  .fleet-bus figure { margin-left: calc(var(--edge) * -1); }
-  .fleet-bus figcaption { padding-left: var(--edge); }
-  .fleet-bus-photo { aspect-ratio: 1.4; width: 100%; max-height: 42rem; }
+  .fleet-bus-photo { margin-left: calc(var(--edge) * -1); aspect-ratio: 1.4; max-height: 42rem; }
   .fleet-bus-text { display: grid; gap: 1.5rem; margin-top: 1.75rem; }
   .fleet-pmr { grid-column: 8 / -1; display: flex; flex-direction: column; }
   .fleet-pmr-photo { flex: 1; min-height: 45vw; }
   .fleet-pmr-intro { margin-top: 1.75rem; }
   .fleet-pmr-actions { margin-top: 1.5rem; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .fleet-bus { grid-column: 1 / 8; }
   .fleet-pmr { grid-column: 9 / -1; margin-top: -5vw; }
   .fleet-pmr-photo { min-height: 34vw; }
 }
-@media (min-width: 1280px) {
+@media (min-width: 80rem) {
   .fleet-bus-text { grid-template-columns: 1fr auto; align-items: end; }
   .fleet-pmr { margin-top: -1.5vw; }
 }
 /* Très petits téléphones : le nom garde sa place à côté de la photo. */
 @media (max-width: 22.4rem) {
   .fleet-s { grid-template-columns: minmax(0, 1fr) 29vw; }
+}
+
+/* Viser un lien rapproche la photo du véhicule dont il parle. */
+.fleet-s-main img, .fleet-bus-photo img, .fleet-pmr-photo img { transition: scale 900ms var(--ease-route); }
+@media (hover: hover) and (pointer: fine) {
+  .fleet-s:has(a:hover) .fleet-s-main img, .fleet-bus:has(a:hover) img, .fleet-pmr:has(a:hover) img { scale: 1.03; }
 }

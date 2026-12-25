@@ -9,7 +9,7 @@ import { CtaBand } from "@/components/site/cta-band";
 export const metadata: Metadata = {
   title: "Last Minute, trajets de dernière minute",
   description:
-    "Jusqu’à 50\u00A0% de réduction sur une sélection de trajets privés avec chauffeur en Valais. Les offres sont publiées en story Instagram, la réservation se fait par WhatsApp.",
+    "Jusqu’à 50\u00A0% de réduction sur des trajets privés avec chauffeur en Valais. Offres en story Instagram, réservation par WhatsApp.",
   alternates: { canonical: "/last-minute" },
 };
 
@@ -23,7 +23,7 @@ export default function LastMinutePage() {
       <Share />
       <CtaBand
         title="Un autre jour, une autre heure"
-        text="Hors de ces offres, vous choisissez votre date, votre heure et votre véhicule. Nous vous répondons avec le prix et la confirmation."
+        text="Hors de ces offres, vous choisissez votre date, votre heure et votre véhicule. Nous vérifions la disponibilité et vous donnons le prix."
       />
     </>
   );

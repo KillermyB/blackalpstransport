@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
 import { fleet, vehicleById, type VehicleId } from "@/lib/fleet";
@@ -34,10 +34,27 @@ const ranges = fleet
 const START = 4;
 const first = vehicleFor(START, false);
 
+type Group = { count: number; wheelchair: boolean; before?: number };
+
+/** « /flotte?personnes=9 » ou « ?personnes=2&fauteuil=1 » ; une valeur hors bornes est ramenée dedans. */
+function readGroup(search: string): Group {
+  const q = new URLSearchParams(search);
+  const wheelchair = q.get("fauteuil") === "1";
+  const n = /^\d{1,3}$/.test(q.get("personnes") ?? "") ? Number(q.get("personnes")) : START;
+  return { wheelchair, count: Math.min(wheelchair ? adaptedMax : numbers.length, Math.max(1, n)) };
+}
+
+const onBack = (update: () => void) => {
+  window.addEventListener("popstate", update);
+  return () => window.removeEventListener("popstate", update);
+};
+
 /** Ouverture de la page Flotte : on dit combien on est, le véhicule qui convient entre en scène. */
 export function Stage() {
-  const [count, setCount] = useState(START);
-  const [wheelchair, setWheelchair] = useState(false);
+  // Au retour depuis la réservation, ou par un lien envoyé à quelqu'un, l'adresse redonne le choix.
+  const search = useSyncExternalStore(onBack, () => location.search, () => "");
+  const [chosen, setChosen] = useState<Group | null>(null);
+  const { count, wheelchair } = chosen ?? readGroup(search);
   // Les trois autres photos attendent que la première soit affichée.
   const [warm, setWarm] = useState(false);
   useEffect(() => {
@@ -53,11 +70,15 @@ export function Stage() {
     ? `Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à\u00A0bord`
     : typo(vehicle.capacity);
 
-  const toggle = () => {
-    const next = !wheelchair;
-    setWheelchair(next);
+  const choose = (next: Group) => {
+    setChosen(next);
     setWarm(true);
-    if (next && count > adaptedMax) setCount(adaptedMax);
+    try {
+      const q = `?personnes=${next.count}${next.wheelchair ? "&fauteuil=1" : ""}`;
+      window.history.replaceState(null, "", location.pathname + q + location.hash);
+    } catch {
+      // Safari limite le nombre d'écritures quand une flèche reste enfoncée : l'adresse attendra le prochain choix.
+    }
   };
 
   return (
@@ -120,10 +141,7 @@ export function Stage() {
                     value={n}
                     checked={n === count}
                     disabled={off}
-                    onChange={() => {
-                      setCount(n);
-                      setWarm(true);
-                    }}
+                    onChange={() => choose({ count: n, wheelchair })}
                     aria-label={`${n} passager${n > 1 ? "s" : ""}`}
                     className="sr-only"
                   />
@@ -137,7 +155,7 @@ export function Stage() {
               <span
                 key={r.id}
                 style={{ gridColumn: `span ${r.to - r.from + 1}` }}
-                className={`small pl-3.5 transition-colors duration-200 ${r.id === id ? "text-neige" : "text-brume"}`}
+                className={`small transition-colors duration-200 ${r.id === id ? "text-neige" : "text-brume"}`}
               >
                 {shortName(r.id)}
               </span>
@@ -148,13 +166,20 @@ export function Stage() {
         <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-3 sm:mt-5 sm:justify-between">
           <div className="flex flex-wrap items-center gap-x-6">
             <label className="stage-check">
-              <input type="checkbox" autoComplete="off" checked={wheelchair} onChange={toggle} className="sr-only" />
+              <input
+                type="checkbox"
+                autoComplete="off"
+                checked={wheelchair}
+                // Décocher rend le nombre choisi avant, s’il avait fallu le réduire.
+                onChange={() => choose(wheelchair ? { wheelchair: false, count: chosen?.before ?? count } : { wheelchair: true, count: Math.min(count, adaptedMax), before: count })}
+                className="sr-only"
+              />
               <span aria-hidden className="stage-box"><Check size={16} strokeWidth={2.25} /></span>
               Avec un fauteuil roulant à bord
             </label>
             {wheelchair && (
               <p className="small text-brume">
-                Plus de {adaptedMax}&nbsp;passagers&nbsp;? <a href={telHref} className="nums text-neige underline underline-offset-4">{site.phone}</a>
+                Plus de {adaptedMax}&nbsp;passagers&nbsp;? <a href={telHref} className="nums inline-block py-2.5 text-neige underline underline-offset-4">{site.phone}</a>
               </p>
             )}
           </div>

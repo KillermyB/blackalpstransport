@@ -9,7 +9,7 @@ const edge = "px-[calc(max(0px,(100vw-88rem)/2)+clamp(1.25rem,4vw,4rem))]";
 export function Granges() {
   return (
     <section className="bg-neige">
-      <div className="grid lg:grid-cols-[1fr_66vw] lg:grid-rows-[1fr_auto]">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,66vw)] lg:grid-rows-[1fr_auto]">
         <figure className="contents">
           <Photo
             name="v-montagnes"
@@ -33,7 +33,7 @@ export function Granges() {
             rel="noopener noreferrer"
             className="mt-4 inline-flex min-h-11 items-center gap-2 font-medium underline decoration-current/35 underline-offset-[6px] transition-colors duration-200 hover:decoration-current"
           >
-            Voir l’adresse sur la carte <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
+            Voir l’adresse sur Google Maps <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
           </a>
         </div>
       </div>

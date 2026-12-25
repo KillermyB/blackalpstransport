@@ -2,6 +2,7 @@
 
 import { ArrowRight, Play, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ShareLink } from "@/components/service/share-link";
 import { ButtonLink } from "@/components/ui/button";
 import { destinations, origin, type Destination } from "@/lib/routes";
 import { formatAlt, formatDuration, highest, sample } from "./geometry";
@@ -14,6 +15,10 @@ const altsOf = (d: Destination) => profiles.get(d.id)!;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const bookingHref = (d: Destination) =>
   `/reservation?depart=${encodeURIComponent(origin.name)}&arrivee=${encodeURIComponent(d.name)}`;
+
+/** Chaque destination a son adresse, `/#trajet-zermatt` : on peut l'envoyer, et la retrouver au retour. */
+const anchor = (d: Destination) => `trajet-${d.id}`;
+const fromHash = () => destinations.find((d) => `#${anchor(d)}` === location.hash);
 
 /** Ce qui est dessiné : la forme du profil et la position sur la route, de 0 (Granges) à 1 (arrivée). */
 type View = { alts: number[]; f: number };
@@ -37,6 +42,8 @@ export function ProfileExplorer() {
   const [view, setView] = useState<View>(() => ({ alts: altsOf(destinations[0]), f: 1 }));
   const [changed, setChanged] = useState(false);
   const [playing, setPlaying] = useState(false);
+  /** Destination survolée à la souris : sa crête se détache dans le massif. */
+  const [peek, setPeek] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const chart = useRef<HTMLDivElement>(null);
   const live = useRef(view);
@@ -120,16 +127,36 @@ export function ProfileExplorer() {
     };
   }, [drive, show]);
 
-  const choose = (next: Destination, el: HTMLElement) => {
+  const select = useCallback((next: Destination) => {
     touched.current = true;
     setD(next);
     setChanged(true);
     glide(next, 1, 700);
     // Sur mobile, ramène l'élément choisi au centre de la bande sans faire défiler la page.
     const row = list.current;
-    const item = el.closest("label");
+    const item = row?.querySelector(`[value="${next.id}"]`)?.closest("label");
     if (!row || !item || row.scrollWidth <= row.clientWidth) return;
     row.scrollTo({ left: item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2, behavior: calm() ? "auto" : "smooth" });
+  }, [glide]);
+
+  // Un lien reçu, un retour en arrière ou une adresse modifiée à la main montrent la bonne route.
+  useEffect(() => {
+    const read = () => {
+      const next = fromHash();
+      if (next) select(next);
+    };
+    const first = requestAnimationFrame(read);
+    addEventListener("hashchange", read);
+    return () => {
+      cancelAnimationFrame(first);
+      removeEventListener("hashchange", read);
+    };
+  }, [select]);
+
+  const choose = (next: Destination) => {
+    select(next);
+    // L'adresse suit le choix sans empiler d'étapes : « Retour » quitte bien la page.
+    history.replaceState(null, "", `#${anchor(next)}`);
   };
   const move = (f: number) => {
     touched.current = true;
@@ -141,19 +168,22 @@ export function ProfileExplorer() {
   // Pendant que la crête change de forme, le chiffre suit le tracé affiché.
   const alt = view.alts === altsOf(d) ? now.alt : Math.round(altOnLine(view.alts, view.f) / 10) * 10;
   const arrived = view.f === 1;
+  const plays = ["Arrêter", "Continuer la route", "Faire la route depuis Granges"];
+  const play = plays[playing ? 0 : view.f > 0 && !arrived ? 1 : 2];
   const top = highest(d);
 
   return (
-    <section aria-labelledby="trajets-titre" className="section-y overflow-x-clip bg-laque text-neige">
+    <section aria-labelledby="trajets-titre" className="relative overflow-x-clip bg-laque pb-[clamp(4.5rem,9vw,8.5rem)] pt-[clamp(4rem,6vw,6rem)] text-neige">
+      {destinations.map((x) => <span key={x.id} id={anchor(x)} className="absolute top-0 scroll-mt-16" />)}
       <div className="wrap">
-        <div data-reveal className="max-w-[46rem]">
+        <div data-reveal>
           <h2 id="trajets-titre" className="display-lg">Distances et durées depuis Granges</h2>
-          <p className="lead mt-5 max-w-[50ch] text-balance text-neige/80">
+          <p className="lead mt-4 max-w-[60ch] max-lg:text-balance text-neige/80">
             Choisissez une destination, puis faites glisser le point le long de la route.
           </p>
         </div>
 
-        <div className="mt-8 grid gap-x-14 gap-y-7 max-sm:gap-y-3 lg:mt-14 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-20">
+        <div className="mt-8 grid gap-x-14 gap-y-7 max-sm:gap-y-3 lg:mt-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-20">
           <fieldset className="profile-choice min-w-0">
             <legend className="sr-only">Destination au départ de Granges</legend>
             <div
@@ -163,7 +193,9 @@ export function ProfileExplorer() {
               {destinations.map((x) => (
                 <label
                   key={x.id}
-                  className="group relative flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-4 whitespace-nowrap border-b-2 border-transparent text-brume transition-colors duration-200 ease-route hover:text-neige has-checked:border-lueur has-checked:text-neige has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-neige lg:border-b lg:border-neige/15 lg:has-checked:border-neige/15 lg:has-focus-visible:outline-offset-2"
+                  onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(x.id)}
+                  onPointerLeave={() => setPeek(null)}
+                  className="group relative flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-4 whitespace-nowrap border-b-2 border-transparent text-brume transition-colors duration-200 ease-route hover:text-neige has-checked:border-lueur forced-colors:has-checked:underline has-checked:text-neige has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-neige lg:border-b lg:border-neige/15 lg:has-checked:border-neige/15 lg:has-focus-visible:outline-offset-2"
                 >
                   <input
                     type="radio"
@@ -171,7 +203,7 @@ export function ProfileExplorer() {
                     value={x.id}
                     checked={x.id === d.id}
                     autoComplete="off"
-                    onChange={(e) => choose(x, e.currentTarget)}
+                    onChange={() => choose(x)}
                     className="absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none opacity-0"
                   />
                   <span className="flex items-center gap-3">
@@ -201,20 +233,32 @@ export function ProfileExplorer() {
             </div>
 
             <ProfileChart
-              d={d} alts={view.alts} f={view.f} now={now} changed={changed} chartRef={chart}
+              d={d} alts={view.alts} f={view.f} now={now} changed={changed} peek={peek} chartRef={chart}
               onMove={move}
               onGlide={(f) => { touched.current = true; glide(d, f, 260); }}
             />
 
-            <div className="mt-3 flex min-h-11 items-center">
+            <div className="profile-play mt-3 flex flex-wrap items-center gap-x-8">
               <button
                 type="button"
                 onClick={() => { touched.current = true; if (playing) stop(); else drive(d); }}
-                className="profile-play -ml-1 inline-flex min-h-11 items-center gap-2.5 rounded-control px-1 font-medium underline decoration-neige/35 underline-offset-[6px] transition-colors duration-200 ease-route hover:decoration-neige motion-reduce:hidden"
+                className="-ml-1 inline-flex min-h-11 items-center gap-2.5 rounded-control px-1 font-medium underline decoration-neige/35 underline-offset-[6px] transition-colors duration-200 ease-route hover:decoration-neige motion-reduce:hidden"
               >
                 {playing ? <Square aria-hidden size={16} strokeWidth={1.5} /> : <Play aria-hidden size={16} strokeWidth={1.5} />}
-                {playing ? "Arrêter" : view.f > 0 && !arrived ? "Continuer la route" : "Faire la route depuis Granges"}
+                {/* Les trois libellés occupent la même place : la page ne bouge pas quand la route démarre. */}
+                <span className="grid text-left">
+                  {plays.map((label) => (
+                    <span key={label} aria-hidden={label !== play} className={`col-start-1 row-start-1 ${label === play ? "" : "invisible"}`}>{label}</span>
+                  ))}
+                </span>
               </button>
+              <ShareLink
+                path={`/#${anchor(d)}`}
+                title={`De Granges à ${d.name}, Black Alps Transport`}
+                text={`De Granges à ${d.name}\u00A0: ${d.km}\u00A0km, ${formatDuration(d.minutes)} de route.`}
+              >
+                Envoyer ce trajet
+              </ShareLink>
             </div>
 
             <div className="mt-6 grid items-end gap-x-12 gap-y-6 border-t border-neige/15 pt-6 @min-[40rem]:grid-cols-[minmax(0,1fr)_auto]">
@@ -235,6 +279,7 @@ export function ProfileExplorer() {
 
           <div className="small max-w-[60ch] text-brume max-sm:mt-4 lg:col-start-1 lg:row-start-2 lg:self-end">
             <p className="max-[24rem]:min-h-[3em]">Point le plus haut&nbsp;: {top.label ?? origin.name}, {formatAlt(top.alt)}.</p>
+            <p className="mt-2">En filigrane, les autres routes, ramenées à la même largeur.</p>
             <p className="mt-2">Distances et durées indicatives, sans trafic. Profils et temps de passage simplifiés.</p>
           </div>
         </div>

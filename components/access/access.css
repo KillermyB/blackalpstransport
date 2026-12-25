@@ -11,7 +11,7 @@
 .access-peak { height: clamp(3.5rem, 12vw, 6rem); }
 .access-time { font-stretch: 125%; font-weight: 340; font-size: min(11.2vw, 6rem); line-height: 0.98; letter-spacing: -0.035em; }
 
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .access-cover { min-height: clamp(40rem, 100svh, 62rem); }
   .access-title { font-size: min(7vw, 12svh, 6.5rem); }
   .access-peak { height: min(6vw, 10svh); }
@@ -20,10 +20,16 @@
 
 /* Montée à bord : chaque dessin rejoue son geste une fois, puis reste en place. */
 .lift-move { transition: transform 1300ms cubic-bezier(0.45, 0, 0.2, 1); transition-delay: calc(var(--reveal-delay, 0ms) + 250ms); }
-.js [data-reveal=""] .lift-move, .js [data-reveal="true"] .lift-move { transform: translate(var(--from)); }
-@media (min-width: 1024px) {
+/* La flèche vient après le geste : pendant, elle serait dessous. */
+.lift-arrow { transition: opacity 400ms var(--ease-route) calc(var(--reveal-delay, 0ms) + 1300ms); }
+.js [data-reveal]:not([data-reveal="in"]) .lift-move { transform: translate(var(--from)); }
+.js [data-reveal]:not([data-reveal="in"]) .lift-arrow { opacity: 0; }
+/* « Revoir » : tout revient au départ d'un coup, puis les gestes reprennent dans l'ordre. */
+.js .lift-back [data-reveal] .lift-move { transform: translate(var(--from)); transition: none; }
+.js .lift-back [data-reveal] .lift-arrow { opacity: 0; transition: none; }
+@media (min-width: 64rem) {
   .lift-step { --reveal-delay: var(--turn); }
-  .lift-step:not(:last-child) svg { border-right: 1px solid rgb(243 245 245 / 0.22); }
+  .lift-step:not(:last-child) svg { box-shadow: 1px 0 rgb(243 245 245 / 0.22); }
   .lift-step:first-child p { padding-left: calc(max(0px, (100vw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); }
 }
 
@@ -76,6 +82,18 @@
 .answer-line:hover { border-color: var(--color-encre); }
 .answer-line:focus-visible { outline: 3px solid var(--color-encre); outline-offset: 3px; border-radius: var(--radius-control); }
 
-@media (min-width: 1024px) and (min-height: 46rem) {
+@media (min-width: 64rem) and (min-height: 46rem) {
   .notes-sheet { position: sticky; top: 6.5rem; }
+}
+
+/* Imprimée, la page devient la fiche : remplie pour le chauffeur, ou vide pour la compléter à la main. */
+.notes-letterhead { display: none; }
+@media print {
+  body:has(.access) :is(header, footer, .access > :not(#notes), nav, .notes-tools, #notes form),
+  body:has(.access) #notes .wrap > :first-child, body:has(.access) #notes [role="status"] { display: none; }
+  body:has(.access), #notes { background: none; }
+  #notes .wrap, #notes .wrap > div, .notes-sheet { display: block; position: static; margin: 0; padding: 0; background: none; }
+  .notes-letterhead { display: block; margin-bottom: 2rem; font-weight: 500; }
+  .notes-sheet dl > div { min-height: 4.5rem; break-inside: avoid; }
+  .notes-sheet dl > div:last-child { min-height: 8rem; }
 }

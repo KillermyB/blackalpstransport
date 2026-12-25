@@ -1,88 +1,139 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Maximize2, Printer, X } from "lucide-react";
 import Form from "next/form";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent } from "react";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
-import { Logo } from "@/components/ui/logo";
-import { boardHref, boardLines, cleanName, departWithBoard, NAME_MAX, pickupPlaces } from "./name-board";
+import { site } from "@/lib/site";
+import { boardHref, departWithBoard, NAME_MAX, pastedLines, pickupPlaces, readSign, type Sign as SignText } from "./name-board";
+import { usePrintSheet } from "./print-sheet";
+import { Sign } from "./sign";
 
-/** Corps le plus grand et corps de lecture, en centièmes de la largeur utile du panneau. */
-const LARGEST = 19;
-const READABLE = 12.5;
-const widths = [125, 115, 105, 95, 85, 75, 62];
+type Board = SignText & { place: string };
 
-/**
- * Le nom remplit le panneau. Il garde les lettres larges du logo tant qu'il reste grand,
- * puis la police se resserre, et ne rapetisse qu'en dernier.
- */
-function fit(name: HTMLElement) {
-  const room = name.clientWidth;
-  if (!room) return;
-  const widest = (size: number, width: number) => {
-    name.style.fontSize = `${size}cqw`;
-    name.style.fontStretch = `${width}%`;
-    return Math.max(...Array.from(name.children, (line) => (line as HTMLElement).offsetWidth));
-  };
-  const cap = name.children.length > 1 ? 15 : LARGEST;
-  const size = Math.min(cap, (cap * room) / widest(cap, 125));
-  if (size >= READABLE) return void widest(size * 0.995, 125);
-  for (const width of widths) if (widest(READABLE, width) <= room) return;
-  widest(READABLE * 0.995 * (room / widest(READABLE, 62)), 62);
-}
-
-const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+/** Le panneau écrit est gardé le temps de l'onglet : il est encore là au retour de WhatsApp ou de la réservation. */
+const KEY = "black-alps-panneau";
+const blank: Board = { name: "", second: "", place: pickupPlaces[0] };
+let board: Board | null = null;
+const listeners = new Set<() => void>();
+const store = {
+  subscribe(run: () => void) {
+    listeners.add(run);
+    return () => void listeners.delete(run);
+  },
+  read(): Board {
+    if (board) return board;
+    board = blank;
+    try {
+      const v = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Record<string, unknown> | null;
+      const text = (x: unknown) => (typeof x === "string" ? x.slice(0, NAME_MAX) : "");
+      if (v) board = { name: text(v.name), second: text(v.second), place: pickupPlaces.find((p) => p === v.place) ?? blank.place };
+    } catch {}
+    return board;
+  },
+  write(patch: Partial<Board>) {
+    board = { ...store.read(), ...patch };
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify(board));
+    } catch {}
+    listeners.forEach((run) => run());
+  },
+};
+const noSubscription = () => () => {};
 
 /** Un panneau d'accueil à écrire soi-même. Le nom part avec la demande. */
 export function NameBoard() {
-  const [name, setName] = useState("");
-  const [place, setPlace] = useState<string>(pickupPlaces[0]);
-  const written = useRef<HTMLParagraphElement>(null);
-  const shown = cleanName(name) || "Votre invité";
+  const sign = useSyncExternalStore(store.subscribe, store.read, () => blank);
+  const origin = useSyncExternalStore(noSubscription, () => window.location.origin, () => site.url);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const awake = useRef<WakeLockSentinel | null>(null);
+  const { print, sheet } = usePrintSheet("A4 landscape");
 
-  useBeforePaint(() => {
-    if (written.current) fit(written.current);
-  }, [shown]);
-  useEffect(() => {
-    // Les largeurs ne sont justes qu'une fois la police chargée.
-    void document.fonts?.ready.then(() => written.current && fit(written.current));
+  /** L'écran du chauffeur ne doit pas s'éteindre pendant qu'il attend. */
+  const stayAwake = useCallback(async () => {
+    try {
+      const lock = await navigator.wakeLock?.request("screen");
+      if (!lock) return;
+      if (dialog.current?.open) awake.current = lock;
+      else void lock.release();
+    } catch {}
   }, []);
+  const show = useCallback(() => {
+    if (!dialog.current || dialog.current.open) return;
+    dialog.current.showModal();
+    // Sur le panneau lui-même : aucun bouton ne s'entoure devant l'invité.
+    dialog.current.focus();
+    void stayAwake();
+  }, [stayAwake]);
+
+  useEffect(() => {
+    // Un lien reçu par WhatsApp porte le nom après le # : le panneau s'ouvre tout de suite.
+    const fromLink = () => {
+      const received = readSign(window.location.hash);
+      if (!received) return;
+      store.write(received);
+      show();
+    };
+    const again = () => document.visibilityState === "visible" && dialog.current?.open && void stayAwake();
+    fromLink();
+    window.addEventListener("hashchange", fromLink);
+    document.addEventListener("visibilitychange", again);
+    return () => {
+      window.removeEventListener("hashchange", fromLink);
+      document.removeEventListener("visibilitychange", again);
+      void awake.current?.release();
+    };
+  }, [show, stayAwake]);
+
+  const closed = () => {
+    void awake.current?.release();
+    awake.current = null;
+    if (readSign(window.location.hash)) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  };
+
+  // Entrée ferme le clavier : le panneau se regarde avant d'être envoyé.
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    e.currentTarget.blur();
+  };
+  /** Une carte de visite collée d'un bloc : la première ligne est le nom, la suite va dessous. */
+  const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const lines = pastedLines(e.clipboardData.getData("text"));
+    if (!lines) return;
+    e.preventDefault();
+    store.write(lines);
+  };
+  const field = { type: "text", maxLength: NAME_MAX, autoComplete: "off", spellCheck: false, enterKeyHint: "done", dir: "auto", onKeyDown } as const;
 
   return (
     <Form action="/reservation" autoComplete="off" aria-labelledby="panneau" className="sign-form">
-      <div role="img" aria-label={`Aperçu du panneau\u00A0: ${shown}`} className="sign">
-        <Logo className="sign-logo" />
-        <div className="sign-room">
-          <p ref={written} className="sign-name" data-blank={!cleanName(name) || undefined}>
-            {boardLines(shown).map((line, i) => <span key={i}>{line}</span>)}
-          </p>
-        </div>
+      <div className="sign-card">
+        <Sign sign={sign} />
+        <button type="button" onClick={show} className="sign-enlarge">
+          <Maximize2 aria-hidden size={18} strokeWidth={1.5} /> Afficher en grand
+        </button>
       </div>
 
       <div className="sign-fields">
-        <div className="sign-field sign-field-name">
+        <div className="sign-field">
           <label htmlFor="panneau-nom">Nom sur le panneau</label>
-          <input
-            id="panneau-nom" type="text" value={name} maxLength={NAME_MAX} autoComplete="off" autoCapitalize="words" spellCheck={false}
-            enterKeyHint="done" onChange={(e) => setName(e.target.value)}
-            // Entrée ferme le clavier : le panneau se regarde avant d'être envoyé.
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-              e.preventDefault();
-              e.currentTarget.blur();
-            }}
-          />
+          <input id="panneau-nom" {...field} autoCapitalize="words" value={sign.name} onChange={(e) => store.write({ name: e.target.value })} onPaste={onPaste} />
         </div>
         <div className="sign-field">
+          <label htmlFor="panneau-ligne">Société ou second invité, facultatif</label>
+          <input id="panneau-ligne" {...field} autoCapitalize="words" value={sign.second} onChange={(e) => store.write({ second: e.target.value })} />
+        </div>
+        <div className="sign-field sign-field-place">
           <label htmlFor="panneau-lieu">Arrivée</label>
-          <select id="panneau-lieu" name="depart" value={departWithBoard(place, name)} onChange={(e) => setPlace(pickupPlaces[e.target.selectedIndex])}>
-            {pickupPlaces.map((p) => <option key={p} value={departWithBoard(p, name)}>{p}</option>)}
+          <select id="panneau-lieu" name="depart" value={departWithBoard(sign.place, sign)} onChange={(e) => store.write({ place: pickupPlaces[e.target.selectedIndex] })}>
+            {pickupPlaces.map((p) => <option key={p} value={departWithBoard(p, sign)}>{p}</option>)}
           </select>
           <ChevronDown aria-hidden size={20} strokeWidth={1.5} />
         </div>
         <input type="hidden" name="vehicule" value="classe-s" />
         <div className="sign-actions">
-          <ButtonLink href={boardHref(place, name)} variant="black">
+          <ButtonLink href={boardHref(sign.place, sign, origin)} variant="black">
             Demander sur WhatsApp <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
           </ButtonLink>
           <button type="submit" className={buttonClass("outline")}>
@@ -90,6 +141,17 @@ export function NameBoard() {
           </button>
         </div>
       </div>
+
+      <dialog ref={dialog} tabIndex={-1} aria-label="Panneau à montrer" className="show" onClose={closed}>
+        <div className="show-board">
+          <Sign sign={sign} largest={34} />
+          <div className="show-actions">
+            <button type="button" onClick={print}><Printer aria-hidden size={20} strokeWidth={1.5} /> Imprimer</button>
+            <button type="button" onClick={() => dialog.current?.close()}><X aria-hidden size={22} strokeWidth={1.5} /> Fermer</button>
+          </div>
+        </div>
+      </dialog>
+      {sheet(<div className="sheet-sign"><Sign sign={sign} largest={34} /></div>)}
     </Form>
   );
 }

@@ -22,8 +22,8 @@ const archivo = localFont({
 const production = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 const siteUrl = production?.endsWith(".vercel.app") ? `https://${production}` : site.url;
 
-/** Marque JS actif, et décide de l'ouverture : une fois par visite, jamais sur la réservation ni si les animations sont réduites. */
-const boot = `(function(d){var c=d.classList;c.add('js');try{if(!sessionStorage.getItem('ba-intro')&&location.pathname!=='/reservation'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){c.add('intro');setTimeout(function(){c.remove('intro')},4000)}sessionStorage.setItem('ba-intro','1')}catch(e){}})(document.documentElement)`;
+/** Marque JS actif, et décide de l'ouverture : une fois par visite, jamais sur la réservation, ni si les animations sont réduites, ni après une attente déjà longue. */
+const boot = `(function(d){var c=d.classList;c.add('js');try{if(!sessionStorage.getItem('ba-intro')&&!['reservation','demande'].includes(location.pathname.split('/')[1])&&performance.now()<2500&&!matchMedia('(prefers-reduced-motion: reduce)').matches){c.add('intro');setTimeout(function(){c.remove('intro')},4000)}sessionStorage.setItem('ba-intro','1')}catch(e){}})(document.documentElement)`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false, address: false, email: false },
 };
 
-export const viewport: Viewport = { themeColor: "#0b0d0f", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#0b0d0f", colorScheme: "light", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <script dangerouslySetInnerHTML={{ __html: boot }} />
         <div className="loader" aria-hidden="true"><Logo size="large" className="h-auto w-[min(68vw,24rem)]" /></div>
-        <a href="#contenu" className="fixed left-4 top-4 z-[60] -translate-y-24 rounded-control bg-neige px-4 py-3 font-medium text-laque focus:translate-y-0">
+        <a href="#contenu" className="skip-link fixed left-4 top-4 z-[60] -translate-y-24 rounded-control bg-neige px-4 py-3 font-medium text-laque focus:translate-y-0">
           Aller au contenu
         </a>
         <Header />

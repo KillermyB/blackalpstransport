@@ -5,5 +5,5 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/jpeg";
 
 export default function Image() {
-  return shareImage({ title: ["Last Minute"], photo: "v-ciel-bleu" });
+  return shareImage({ title: ["Last", "Minute"], photo: "v-ciel-bleu" });
 }

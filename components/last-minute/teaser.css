@@ -6,6 +6,9 @@
   inset: 0;
   background: linear-gradient(to right, var(--color-laque) 12%, rgb(11 13 15 / 0.3) 55%, rgb(11 13 15 / 0.3));
 }
+/* Le plafond s'allume un peu quand on s'approche du lien. */
+.lmt-sky::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgb(11 13 15 / 0.3); transition: opacity 500ms var(--ease-route); }
+.lmt:focus-visible .lmt-sky::before { opacity: 0; }
 .lmt-body { display: block; padding-block: 2.25rem 2rem; }
 .lmt-name {
   display: block;
@@ -21,10 +24,11 @@
 .lmt-go { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 500; text-decoration: underline; text-decoration-color: rgb(243 245 245 / 0.4); text-underline-offset: 6px; transition: text-decoration-color 200ms var(--ease-route); }
 .lmt-go svg { transition: transform 200ms var(--ease-route); }
 @media (hover: hover) {
+  .lmt:hover .lmt-sky::before { opacity: 0; }
   .lmt:hover .lmt-go { text-decoration-color: currentColor; }
   .lmt:hover .lmt-go svg { transform: translateX(4px); }
 }
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   .lmt-sky { right: -10vw; width: 80vw; }
   .lmt-body { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 2rem; padding-block: clamp(3rem, 5vw, 4.5rem); }
   .lmt-name { font-size: clamp(4.5rem, 10vw, 9rem); }

@@ -19,7 +19,7 @@ export function Occasions() {
             <li key={o.title} className="border-b border-neige/15">
               <Link
                 href={`/reservation?${o.query}`}
-                className="group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,3fr)_auto] lg:gap-x-12 lg:py-8"
+                className="trace-row group grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-6 lg:grid-cols-[minmax(0,8fr)_minmax(0,3fr)_auto] lg:gap-x-12 lg:py-8"
               >
                 <span className="max-lg:col-start-1 max-lg:row-start-1 text-[clamp(1.5rem,0.85rem+2.75vw,3.5rem)] font-[340] leading-[1.08] tracking-[-0.022em] [font-stretch:125%] text-balance">
                   {o.title}

@@ -1,9 +1,9 @@
 "use client";
 
 import { memo, useMemo, useRef, type KeyboardEvent, type PointerEvent, type Ref } from "react";
-import type { Destination } from "@/lib/routes";
+import { destinations, type Destination } from "@/lib/routes";
 import {
-  ALT_MAX, ALT_TICKS, VIEW_W, areaPath, describe, formatAlt, formatDuration, linePath, placeLabels, type PlacedLabel,
+  ALT_MAX, ALT_TICKS, VIEW_W, areaPath, describe, formatAlt, formatDuration, linePath, placeLabels, sample, type PlacedLabel,
 } from "./geometry";
 import { compareWithStart, stopNear, stops, type Passage } from "./trip";
 
@@ -33,7 +33,7 @@ function Label({ l, here }: { l: PlacedLabel; here: boolean }) {
         <span className="absolute w-px bg-neige/35" style={{ left: `${l.x}%`, bottom: `${pct(l.alt)}%`, height: l.lift - 3 }} />
       )}
       <span
-        className={`absolute whitespace-nowrap text-[0.9375rem] leading-[19px] transition-colors duration-200 ${shift} ${l.role === "origin" ? "" : "bg-laque"} ${here ? "text-lueur" : "text-neige"}`}
+        className={`absolute whitespace-nowrap text-[0.9375rem] leading-[19px] transition-colors duration-200 ${shift} ${l.role === "origin" ? "" : "profile-label"} ${here ? "text-lueur" : "text-neige"}`}
         style={{ left: `${l.x}%`, bottom: `calc(${pct(l.alt)}% + ${l.lift}px)` }}
       >
         {l.text}
@@ -53,6 +53,28 @@ const Labels = memo(function Labels({ d, hereKm }: { d: Destination; hereKm?: nu
   ));
 });
 
+const silhouettes = destinations.map((d) => {
+  const alts = sample(d);
+  return { id: d.id, line: linePath(alts), area: areaPath(alts) };
+});
+
+/**
+ * Le massif : les autres routes en filigrane, étirées à la largeur du dessin, derrière celle du trajet.
+ * `peek` est la destination survolée dans la liste : sa crête se détache.
+ */
+const Massif = memo(function Massif({ id, peek }: { id: string; peek: string | null }) {
+  return (
+    <svg viewBox={`0 0 ${VIEW_W} ${ALT_MAX}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
+      {silhouettes.map((s) => (
+        <g key={s.id} className={`transition-opacity duration-500 ease-route ${s.id === id ? "opacity-0" : ""}`}>
+          <path d={s.area} className="fill-neige/5" />
+          <path d={s.line} fill="none" strokeWidth="1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className={`transition-[stroke] duration-200 ease-route ${s.id === peek ? "stroke-neige/60" : "stroke-neige/15"}`} />
+        </g>
+      ))}
+    </svg>
+  );
+});
+
 type Props = {
   d: Destination;
   /** Altitudes affichées, et position sur la route, de 0 à 1 */
@@ -60,6 +82,8 @@ type Props = {
   f: number;
   now: Passage;
   changed: boolean;
+  /** Destination survolée dans la liste */
+  peek: string | null;
   chartRef: Ref<HTMLDivElement>;
   /** Suit le doigt, sans délai */
   onMove: (f: number) => void;
@@ -68,7 +92,7 @@ type Props = {
 };
 
 /** Le profil et le point que l'on déplace dessus : à la souris, au doigt ou au clavier. */
-export function ProfileChart({ d, alts, f, now, changed, chartRef, onMove, onGlide }: Props) {
+export function ProfileChart({ d, alts, f, now, changed, peek, chartRef, onMove, onGlide }: Props) {
   const slider = useRef<HTMLInputElement>(null);
   const drag = useRef<{ id: number; x: number; offset: number; moving: boolean } | null>(null);
   const line = useMemo(() => linePath(alts), [alts]);
@@ -149,8 +173,9 @@ export function ProfileChart({ d, alts, f, now, changed, chartRef, onMove, onGli
               <span className="nums absolute bottom-0.5 left-0 text-[0.9375rem] leading-5 text-brume">{formatAlt(a)}</span>
             </div>
           ))}
+          <Massif id={d.id} peek={peek} />
           <svg viewBox={`0 0 ${VIEW_W} ${ALT_MAX}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
-            <path d={area} className="fill-ardoise/65" />
+            <path d={area} className="fill-[color-mix(in_srgb,var(--color-ardoise)_65%,var(--color-laque))]" />
             <path d={line} fill="none" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="stroke-neige/45" />
           </svg>
           {/* La route déjà faite */}

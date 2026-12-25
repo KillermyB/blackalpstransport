@@ -6,15 +6,16 @@ import { services } from "@/lib/site";
 import "./services.css";
 
 const photos: Record<(typeof services)[number]["href"], { name: PhotoName; focus?: string; sizes: string }> = {
-  "/voyage-et-loisirs": { name: "v-aeroport-sion", focus: "50% 30%", sizes: "(max-width: 767px) 100vw, 26vw" },
-  "/business-et-vip": { name: "s-aviation", focus: "45% 64%", sizes: "(max-width: 767px) 48vw, 36vw" },
-  "/transport-handicap-et-seniors": { name: "pmr-lateral", focus: "50% 52%", sizes: "(max-width: 767px) 48vw, 26vw" },
+  "/voyage-et-loisirs": { name: "v-aeroport-sion", focus: "50% var(--focus-y)", sizes: "(max-width: 767px) 100vw, 28vw" },
+  "/business-et-vip": { name: "s-aviation", focus: "45% 64%", sizes: "(max-width: 767px) 50vw, 38vw" },
+  "/transport-handicap-et-seniors": { name: "pmr-lateral", focus: "50% 52%", sizes: "(max-width: 767px) 50vw, 28vw" },
   "/transport-sur-mesure": { name: "sprinter-soir", focus: "40% 62%", sizes: "(max-width: 767px) 100vw, 21vw" },
 };
 
 /**
  * Sommaire des services : quatre grands titres et quatre formats de photo qui s'emboîtent
- * en quinconce. Un lien par service, sans JavaScript.
+ * en quinconce. Un lien par service, sans JavaScript. Au survol ou au clavier, un trait part
+ * du titre et rejoint sa photo, comme un trajet.
  */
 export function Services() {
   return (
@@ -39,6 +40,7 @@ export function Services() {
                     </span>
                   </span>
                 </span>
+                <span className="svc-trace" aria-hidden="true" />
               </Link>
             </li>
           ))}

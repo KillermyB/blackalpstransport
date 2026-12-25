@@ -1,4 +1,4 @@
-import { formatDate, formatTime } from "@/components/booking/dates";
+import { addDays, formatDate, formatTime, isRealDate } from "@/components/booking/dates";
 import { fleet, vehicleById, type VehicleId } from "@/lib/fleet";
 import { whatsappHref } from "@/lib/site";
 
@@ -51,7 +51,7 @@ export const occasions: { id: OccasionId; label: string; phrase: string; rows: D
 export const weddingDay = occasions[0].rows;
 export const occasionById = (id: OccasionId) => occasions.find((o) => o.id === id)!;
 
-export const MAX_ROWS = 10;
+export const MAX_ROWS = 20;
 export const TEXT_MAX = 60;
 /** Avant 5 h du matin, on est encore dans la soirée de la veille. */
 const DAWN = 5 * 60;
@@ -59,6 +59,10 @@ const DAY = 24 * 60;
 
 /** Minutes depuis 5 h du matin : l'ordre réel de la journée. */
 const rank = (time: string) => (Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) - DAWN + DAY) % DAY;
+/** Ce départ a lieu après minuit, donc le lendemain de la date choisie. */
+export const isNextDay = (time: string) => Number(time.slice(0, 2)) * 60 < DAWN;
+/** Le vrai jour d'un départ, pour une journée qui commence à `date`. */
+export const dayOf = (date: string, time: string) => (isRealDate(date) && isNextDay(time) ? addDays(date, 1) : date);
 const clock = (r: number) => {
   const min = (r + DAWN) % DAY;
   return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
@@ -96,21 +100,42 @@ const place = (s: string) => clean(s) || "à préciser";
 
 export type Plan = { occasion: OccasionId; rows: Departure[]; date: string; people: string };
 
-export function scheduleMessage({ occasion, rows, date, people }: Plan): string {
-  const facts = [date && `Date\u00A0: ${formatDate(date)}`, people && `Personnes\u00A0: ${people}`].filter(Boolean);
-  const runs = rows.map((r) => {
-    const who = clean(r.who);
-    return `${formatTime(r.time)}, ${shortName(r.vehicle)}\u00A0: ${place(r.from)} → ${place(r.to)}${who ? ` (${who})` : ""}`;
+/** « Après minuit, dimanche 13 juin 2027 » */
+export const nextDayLabel = (date: string) => (isRealDate(date) ? `Après minuit, ${formatDate(addDays(date, 1))}` : "Après minuit");
+
+/**
+ * L'horaire en toutes lettres. `mark` entoure les heures et les jours :
+ * WhatsApp met en gras ce qui est entre astérisques.
+ */
+export function scheduleMessage({ occasion, rows, date, people }: Plan, mark = ""): string {
+  const strong = (s: string) => `${mark}${s}${mark}`;
+  const facts = [
+    isRealDate(date) && `Date\u00A0: ${strong(formatDate(date))}`,
+    people && `Personnes\u00A0: ${people}`,
+    `Véhicules\u00A0: ${vehiclesOf(rows).map(shortName).join(", ")}`,
+  ].filter(Boolean);
+  const runs = rows.flatMap((r, i) => {
+    const run = [`${strong(formatTime(r.time))}  ${place(r.from)} → ${place(r.to)}`, [clean(r.who), shortName(r.vehicle)].filter(Boolean).join(", ")].join("\n");
+    const first = isNextDay(r.time) && (i === 0 || !isNextDay(rows[i - 1].time));
+    return first ? [strong(nextDayLabel(date)), run] : [run];
   });
   return [
     `Bonjour, voici l’horaire que j’imagine pour ${occasionById(occasion).phrase}.`,
     facts.join("\n"),
-    runs.join("\n"),
+    ...runs,
     "Pouvez-vous me dire si c’est possible, et à quel prix\u00A0? Merci.",
-  ].filter(Boolean).join("\n\n");
+  ].join("\n\n");
 }
 
-export const scheduleWhatsapp = (plan: Plan) => whatsappHref(scheduleMessage(plan));
+/** Au-delà, certains téléphones coupent l'adresse : l'horaire se copie, puis se colle. */
+const HREF_MAX = 6000;
+
+export function scheduleWhatsapp(plan: Plan): { href: string; tooLong: boolean } {
+  // Une espace insécable pèse six signes dans une adresse, une espace simple trois.
+  const href = whatsappHref(scheduleMessage(plan, "*").replace(/\u00A0/g, " "));
+  if (href.length <= HREF_MAX) return { href, tooLong: false };
+  return { href: whatsappHref(`Bonjour, voici l’horaire que j’imagine pour ${occasionById(plan.occasion).phrase}.`), tooLong: true };
+}
 
 /** Limite du champ « Destination ou programme » de la réservation. */
 export const PROGRAMME_MAX = 160;
@@ -130,20 +155,26 @@ export function programme(rows: Departure[]): string {
 /** Mots des exemples : ce ne sont pas des adresses, la réservation doit encore demander le lieu. */
 const generic = new Set(occasions.flatMap((o) => o.rows.flatMap((r) => [r.from, r.to])));
 
-export function reservationHref({ rows, date, people }: Plan): string {
-  const [first, last] = [rows[0], rows[rows.length - 1]];
+const ONLINE_HOURS = 14;
+
+/** Une demande en ligne porte sur un seul véhicule : celui qui roule le plus, avec ses seuls départs. */
+export function reservation({ rows, date, people }: Plan): { href: string; vehicle: VehicleId; tooLong: boolean } {
+  const runs = (id: VehicleId) => rows.filter((r) => r.vehicle === id);
+  const vehicle = vehiclesOf(rows).reduce((a, b) => (runs(b).length > runs(a).length ? b : a));
+  const own = runs(vehicle);
+  const [first, last] = [own[0], own[own.length - 1]];
+  const hours = Math.ceil((rank(last.time) - rank(first.time)) / 60) + 1;
   const q = new URLSearchParams({ type: "mise-a-disposition" });
   const from = clean(first.from);
   if (from && !generic.has(from)) q.set("depart", from);
-  q.set("arrivee", programme(rows));
-  if (date) q.set("date", date);
+  q.set("arrivee", programme(own));
+  if (isRealDate(date)) q.set("date", dayOf(date, first.time));
   q.set("heure", first.time);
-  q.set("dureeHeures", String(Math.min(14, Math.max(2, Math.ceil((rank(last.time) - rank(first.time)) / 60) + 1))));
-  if (Number(people)) q.set("passagers", String(Math.min(16, Number(people))));
-  // Une demande en ligne porte sur un seul véhicule : celui qui roule le plus.
-  const runs = (id: VehicleId) => rows.filter((r) => r.vehicle === id).length;
-  q.set("vehicule", vehiclesOf(rows).reduce((a, b) => (runs(b) > runs(a) ? b : a)));
-  return `/reservation?${q}`;
+  q.set("dureeHeures", String(Math.min(ONLINE_HOURS, Math.max(2, hours))));
+  // Plus de monde que de places ferait changer de véhicule dans la réservation.
+  if (Number(people)) q.set("passagers", String(Math.min(vehicleById(vehicle).maxPassengers, Number(people))));
+  q.set("vehicule", vehicle);
+  return { href: `/reservation?${q}`, vehicle, tooLong: hours > ONLINE_HOURS };
 }
 
 /** Un horaire gardé par le navigateur, relu sans lui faire confiance. */

@@ -9,6 +9,7 @@
   min-height: 34rem;
   overflow: hidden;
   container-type: size;
+  isolation: isolate;
 }
 .une > * {
   --pad: clamp(1.25rem, 4cqw, 4rem);
@@ -26,7 +27,14 @@
     0px
   );
   --left: calc((100cqw - var(--h) * var(--ratio)) * 0.8);
+  --feux: block;
+  --lampe: #eceff0;
+  --verre: #7d8488;
+  --car: polygon(26% 32%, 40% 30%, 55% 33%, 80% 47%, 81% 58%, 60% 67%, 44% 66%, 17% 54%, 18% 40%);
 }
+/* Phares de s-lac, l'avant de la voiture vers la droite : le plus proche, puis le plus loin. */
+.une-light-1 { --x: 50%; --y: 58.4%; --w: 8.6%; --r: 8deg; }
+.une-light-2 { --x: 77%; --y: 53.6%; --w: 4.6%; --r: 30deg; }
 .une-plate {
   position: absolute;
   top: var(--top);
@@ -43,6 +51,34 @@
     radial-gradient(48cqw 74cqh at 0 100%, rgb(11 13 15 / 0.88), rgb(11 13 15 / 0.62) 50%, transparent),
     radial-gradient(34cqw 86cqh at 100% 100%, rgb(11 13 15 / 0.9), rgb(11 13 15 / 0.68) 55%, transparent);
 }
+
+/* Nuit à Granges : la même photo, comme au cinéma quand on tourne la nuit en plein jour. */
+.une[data-nuit] .une-photo { filter: brightness(0.6) saturate(0.55); }
+
+/*
+ * Les phares. Chaque lampe est placée en % de la photo : --x et --y son centre, --w sa largeur,
+ * --r sa pente. Elle éclaircit ce qui brille déjà (verre, chrome) et laisse le noir de la
+ * carrosserie noir : pas de halo peint par-dessus.
+ */
+.une-lights { pointer-events: none; }
+.une-light {
+  /* « none » éteint les phares de cette photo, sans toucher à la version de nuit. */
+  display: var(--feux);
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  aspect-ratio: 1.9;
+  transform: translate(-50%, -50%) rotate(var(--r));
+  background: radial-gradient(closest-side, var(--lampe), var(--verre) 34%, #000);
+  mix-blend-mode: color-dodge;
+  opacity: 0;
+}
+.une[data-nuit] .une-light { opacity: 0.55; animation: une-light-on 600ms 1300ms ease-out backwards; }
+.intro .une[data-nuit] .une-light { animation-delay: 2300ms; }
+@keyframes une-light-on { from { opacity: 0; } }
+/* La silhouette de la voiture, à gros traits : la zone qui répond au pointeur. */
+.une-car { position: absolute; inset: 0; clip-path: var(--car); pointer-events: auto; }
 
 .une-behind {
   display: block;
@@ -67,8 +103,22 @@
   animation: une-rise 1100ms 100ms var(--ease-route) both;
 }
 /* Le mot se lève derrière la voiture, une fois le rideau d'ouverture parti. */
-.intro .une-word { animation-delay: 1050ms; }
+.intro .une-word { animation-delay: 1050ms, 0ms; }
 @keyframes une-rise { from { transform: translateY(78%); } }
+/*
+ * Au défilement il continue de monter et se dégage du toit. Seul le mot bouge, la découpe reste
+ * sur la photo : elle est juste à chaque instant. Vers le bas, il traverserait le capot.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll(root)) {
+    .une-word {
+      animation: une-rise 1100ms 100ms var(--ease-route) both, une-leave auto linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 0 90svh;
+    }
+  }
+}
+@keyframes une-leave { to { translate: 0 -0.15em; } }
 
 .une-rest {
   position: absolute;
@@ -111,8 +161,22 @@
 
 /* Tablette ou téléphone couché : la marge ne garde que les titres. */
 @media (min-aspect-ratio: 1/1) and (max-width: 63.99rem) {
+  .une-lines { left: auto; white-space: nowrap; }
   .une-line { padding-block: 0.625rem; }
   .une-line-text { display: none; }
+}
+
+/* Téléphone couché : tout tient dans l'écran, bouton compris. */
+@media (min-aspect-ratio: 1/1) and (max-height: 33.99rem) {
+  .une { min-height: 20rem; }
+  .une-rest { bottom: calc(1rem + 3rem + 0.75rem); width: auto; font-size: 2.125rem; white-space: nowrap; }
+  .une-action { bottom: 1rem; }
+  .une-lines { left: auto; bottom: 0.375rem; white-space: nowrap; }
+  .une-line-text { display: none; }
+}
+@media (min-aspect-ratio: 1/1) and (max-width: 40rem) {
+  .une-line { padding-block: 0.3125rem; }
+  .une-line-title { font-size: 1.125rem; }
 }
 
 /* Écran en hauteur : une vraie couverture. Lettres étroites et hautes derrière le toit,
@@ -126,7 +190,14 @@
     --h: max(163.26cqw, 100cqh);
     --top: calc((100cqh - var(--h)) * 0.6);
     --left: calc((100cqw - var(--h) * var(--ratio)) * 0.52);
+    /* s-route : la voiture vue de l'arrière, donc des feux rouges. */
+    --feux: block;
+    --lampe: #f0463c;
+    --verre: #8c1a14;
+    --car: polygon(33% 39%, 72% 39%, 80% 48%, 80% 63%, 25% 63%, 25% 48%);
   }
+  .une-light-1 { --x: 32.6%; --y: 52.3%; --w: 13%; --r: 0deg; }
+  .une-light-2 { --x: 72%; --y: 52.3%; --w: 13%; --r: 0deg; }
   .une-behind {
     clip-path: polygon(
       0 0, 100% 0, 100% 40.8%, 72.2% 40.8%,

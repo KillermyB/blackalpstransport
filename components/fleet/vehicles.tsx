@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { TextLink } from "@/components/service/text-link";
 import { ButtonLink } from "@/components/ui/button";
-import { Photo } from "@/components/ui/photo";
 import { vehicleById, type VehicleId } from "@/lib/fleet";
 import { photo, type PhotoName } from "@/lib/media";
 import { bookingHref, details, newClasseS, typo, withArticle } from "./details";
 import { StarryCeiling } from "./starry-ceiling";
+import { Zoom } from "./zoom";
 import "./vehicles.css";
 
 const Title = ({ id, className = "" }: { id: VehicleId; className?: string }) => (
@@ -37,8 +37,8 @@ function Strip({ photos, label, className = "" }: { photos: PhotoName[]; label: 
       {photos.map((name) => {
         const { width, height } = photo(name);
         return (
-          <div key={name} className="strip-item" style={{ "--ratio": width / height } as React.CSSProperties}>
-            <Photo name={name} quality={82} sizes="(max-width: 767px) 75vw, 32vw" className="h-full w-full rounded-card" />
+          <div key={name} className="strip-item" style={{ "--ratio": width / height } as CSSProperties}>
+            <Zoom name={name} sizes="(max-width: 767px) 75vw, 32vw" className="h-full" />
           </div>
         );
       })}
@@ -85,12 +85,12 @@ export function ClasseV() {
         <Facts id="classe-v" dark className="mt-7" />
         <div className="mt-8"><Book id="classe-v" dark /></div>
       </div>
-      <Photo name="v-hiver" quality={82} focus="42% 62%" sizes="(max-width: 1023px) 92vw, 55vw" className="van-snow rounded-card" />
+      <Zoom name="v-hiver" focus="42% 62%" sizes="(max-width: 1023px) 92vw, 55vw" className="van-snow" />
       <div className="van-pair">
-        <Photo name="v-ciel-bleu" quality={82} focus="58% 50%" sizes="(max-width: 1023px) 62vw, 35vw" className="aspect-[3/4] rounded-card" />
-        <Photo name="v-interieur-clair" quality={82} sizes="(max-width: 1023px) 46vw, 26vw" className="aspect-[3/4] rounded-card" />
+        <Zoom name="v-ciel-bleu" focus="58% 50%" sizes="(max-width: 1023px) 62vw, 35vw" className="aspect-[3/4]" />
+        <Zoom name="v-interieur-clair" sizes="(max-width: 1023px) 46vw, 26vw" className="aspect-[3/4]" />
       </div>
-      <Photo name="v-automne-face" quality={82} focus="50% 78%" sizes="(max-width: 1023px) 92vw, 54vw" className="van-face rounded-card" />
+      <Zoom name="v-automne-face" focus="50% 78%" sizes="(max-width: 1023px) 92vw, 54vw" className="van-face" />
     </section>
   );
 }
@@ -100,13 +100,13 @@ export function Sprinter() {
   const v = vehicleById("sprinter");
   return (
     <section id="sprinter" aria-labelledby="sprinter-titre" className="scroll-mt-20 bg-neige">
-      <Photo name="sprinter-prairie" quality={82} focus="50% 62%" sizes="100vw" className="aspect-[4/3] max-h-[82svh] w-full md:aspect-[2/1]" />
+      <Zoom name="sprinter-prairie" focus="50% 62%" sizes="100vw" photoClassName="" className="aspect-[4/3] max-h-[82svh] w-full md:aspect-[2/1]" />
       <div className="wrap grid gap-x-12 pb-14 md:grid-cols-12 lg:pb-20">
-        <Photo
+        <Zoom
           name="sprinter-interieur"
-          quality={82}
           sizes="(max-width: 1023px) 60vw, 38vw"
-          className="relative -mt-12 aspect-[3/4] w-[62%] rounded-card outline-8 outline-neige sm:-mt-28 sm:w-[46%] md:col-span-5 md:w-full lg:-mt-52"
+          photoClassName="rounded-card outline-8 outline-neige"
+          className="-mt-12 aspect-[3/4] w-[62%] sm:-mt-28 sm:w-[46%] md:col-span-5 md:w-full lg:-mt-52"
         />
         <div className="mt-8 md:col-span-7 lg:mt-14">
           <Title id="sprinter" />
@@ -124,7 +124,7 @@ export function Sprinter() {
 function Access({ name, title, children, focus }: { name: PhotoName; title: string; children: ReactNode; focus?: string }) {
   return (
     <figure>
-      <Photo name={name} quality={82} focus={focus} sizes="(max-width: 767px) 100vw, 50vw" className="aspect-[4/5]" />
+      <Zoom name={name} focus={focus} sizes="(max-width: 767px) 100vw, 50vw" photoClassName="" className="aspect-[4/5]" />
       <figcaption className="edge-pad pt-6">
         <strong className="display-md block">{title}</strong>
         <span className="mt-2 block max-w-[42ch] text-granit">{children}</span>

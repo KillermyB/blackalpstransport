@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chairWidth, hasAnswers, noAnswers, noteLines, notesHref, notesMessage, readAnswers, type Answers } from "@/components/access/notes";
+import { chairWeight, chairWidth, hasAnswers, noAnswers, noteLines, notesHref, notesMailHref, notesMessage, readAnswers, type Answers } from "@/components/access/notes";
 
 const plain = (s: string) => s.replace(/\u00A0/g, " ");
 const full: Answers = {
-  trajet: "de Granges à Sion, mardi à 14 h", fauteuil: "electrique", largeur: "68", place: "fauteuil",
+  trajet: "de Granges à Sion, mardi à 14 h", fauteuil: "electrique", largeur: "68", poids: "150", place: "fauteuil",
   accompagnant: "une", acces: ["marches", "ascenseur"], adresse: "2e étage",
 };
 
@@ -16,9 +16,22 @@ describe("notes pour le chauffeur", () => {
     assert.equal(chairWidth("  "), "");
   });
 
+  it("ne note le poids que pour un fauteuil électrique", () => {
+    for (const v of ["150", "150kg", "150 kilos"]) assert.equal(plain(chairWeight(v)), "150 kg");
+    assert.equal(chairWeight("150 cm"), "poids 150 cm");
+    assert.equal(chairWeight("environ 90 kg"), "poids environ 90 kg");
+    assert.equal(plain(noteLines({ ...full, fauteuil: "manuel" })[0].value), "manuel, 68 cm de large");
+  });
+
+  it("prépare le même message par e-mail", () => {
+    const url = new URL(notesMailHref(full));
+    assert.equal(url.pathname, "info@blackalpstransport.com");
+    assert.equal(url.searchParams.get("body")!.replace(/\r\n/g, "\n"), notesMessage(full));
+  });
+
   it("écrit les réponses, et seulement elles", () => {
     assert.deepEqual(plain(notesMessage(full)).split("\n\n")[1].split("\n"), [
-      "Fauteuil : électrique, 68 cm de large",
+      "Fauteuil : électrique, 68 cm de large, 150 kg",
       "En route : reste dans le fauteuil",
       "Accompagnant : une personne",
       "Accès : des marches, un ascenseur, 2e étage",

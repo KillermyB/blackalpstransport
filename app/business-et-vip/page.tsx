@@ -21,7 +21,7 @@ export default function BusinessPage() {
       <Interior />
       <CtaBand
         title={"Réservez votre déplacement"}
-        text="Indiquez la date, l’adresse et l’heure de départ. Nous vous répondons avec le prix et la confirmation."
+        text="Indiquez la date, l’adresse et l’heure de départ. Nous vérifions la disponibilité et vous donnons le prix."
         href="/reservation?vehicule=classe-s"
         action="Réserver un trajet"
       />

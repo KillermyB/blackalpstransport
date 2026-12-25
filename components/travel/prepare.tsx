@@ -26,7 +26,7 @@ export function Prepare() {
               </p>
             </blockquote>
             <p className="mt-6 max-w-[50ch]">
-              Un exemple, pas un modèle. Donnez ces détails dans votre demande, ou plus tard par téléphone.
+              Donnez ces détails dans votre demande, ou plus tard par téléphone.
             </p>
           </div>
           <Photo

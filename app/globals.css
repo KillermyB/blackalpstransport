@@ -30,6 +30,8 @@
     background: var(--color-laque);
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    /* Téléphone couché : la page s'arrête à l'encoche, de la laque de chaque côté. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
   body {
     background: var(--color-neige);
@@ -52,6 +54,9 @@
   button, a, input, select, textarea, summary { -webkit-tap-highlight-color: transparent; }
   button { cursor: pointer; }
 }
+
+/* Téléphone couché */
+@custom-variant short (@media (max-height: 26rem));
 
 /* Titres : Archivo étirée, comme les lettres larges et fines du logo */
 @utility display-xl {
@@ -86,7 +91,7 @@
 @utility nums { font-variant-numeric: tabular-nums; }
 
 /* La barre d'action du téléphone ne doit pas cacher l'élément qui a le focus */
-@media (max-width: 639px) {
+@media (max-width: 39.99rem) {
   html { scroll-padding-bottom: 6rem; }
 }
 
@@ -97,6 +102,8 @@
   margin-inline: auto;
   padding-inline: clamp(1.25rem, 4vw, 4rem);
 }
+/* Ce qui est fixé à l'écran ignore les marges de la page et reprend celles de l'encoche. */
+@utility safe-x { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 @utility section-y { padding-block: clamp(4.5rem, 9vw, 8.5rem); }
 
 /* Entrée au défilement : une seule fois, discrète, seulement si JS est actif */
@@ -107,6 +114,23 @@
   transition-delay: var(--reveal-delay, 0ms);
 }
 .js [data-reveal="in"] { opacity: 1; transform: none; }
+
+/* Menu Services (un vrai <details>) : la liste descend de quelques pixels, et s'efface de même. */
+.services-menu::details-content {
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 180ms var(--ease-route), transform 180ms var(--ease-route), content-visibility 180ms allow-discrete;
+}
+.services-menu[open]::details-content { opacity: 1; transform: none; }
+
+/* Menu du téléphone : le rideau de l'ouverture, dans l'autre sens. */
+.site-menu {
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 260ms cubic-bezier(0.7, 0, 0.2, 1), display 260ms allow-discrete, overlay 260ms allow-discrete;
+}
+.site-menu[open] { clip-path: inset(0); transition: clip-path 420ms var(--ease-route); }
+@starting-style { .site-menu[open] { clip-path: inset(0 0 100% 0); } }
+html:has(.site-menu[open]) { overflow: hidden; }
 
 /* Ouverture : le logo se trace, puis le rideau se lève. Une fois par visite ; la classe
    `intro` est posée par le script de app/layout.tsx. Le rideau ne bloque jamais les clics. */
@@ -128,6 +152,75 @@
 @keyframes loader-name { from { opacity: 0; transform: translateY(10px); } }
 @keyframes loader-out { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
 
+/* Boutons : au survol, la couleur traverse le bouton, coupée en biais comme la pente de la crête. */
+.btn { position: relative; isolation: isolate; overflow: hidden; }
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: -1px -25%;
+  z-index: -1;
+  background: var(--btn-fill);
+  transform: translateX(-102%) skewX(-28deg);
+  transition: transform 460ms var(--ease-route);
+}
+
+/* La couleur du trait dépend du fond : la lueur sur la laque, sa version foncée sur la neige. */
+:root { --trace: var(--color-lueur-fonce); }
+:is(.bg-laque, .bg-roche, .text-neige) { --trace: var(--color-lueur); }
+:is(.bg-neige, .bg-givre, .text-encre) { --trace: var(--color-lueur-fonce); }
+
+/* Une ligne de liste cliquable : le trait de route parcourt son filet, le titre avance d'un pas. */
+.trace-row { position: relative; }
+.trace-row::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--trace);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 520ms var(--ease-route);
+}
+.trace-row > :first-child { transition: translate 320ms var(--ease-route); }
+
+/* Liens du menu et du pied de page : un trait de route se dessine de gauche à droite. Il reste sous la page ouverte. */
+.nav-label { position: relative; display: inline-block; }
+.nav-label::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -0.3em;
+  height: 2px;
+  background: var(--color-lueur);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 360ms var(--ease-route);
+}
+[aria-current] > .nav-label::after { transform: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { color: var(--btn-ink); }
+  .btn:hover::before { transform: skewX(-28deg); }
+  :is(a, button, summary):hover > .nav-label::after { transform: none; transform-origin: left; }
+  .trace-row:hover::after { transform: none; transform-origin: left; }
+  .trace-row:hover > :first-child { translate: 0.5rem 0; }
+  /* Tout lien souligné prend la couleur de la route. */
+  :is(a, button).underline:hover, a:hover > .underline { text-decoration-color: var(--trace); text-decoration-thickness: 2px; }
+
+  /* Les pictogrammes disent ce que fait le lien : la flèche part, le téléphone sonne. */
+  :is(a, button) > .lucide { transition: translate 260ms var(--ease-route), rotate 260ms var(--ease-route); }
+  :is(a, button):hover > .lucide-arrow-right { translate: 0.25rem 0; }
+  :is(a, button):hover > .lucide-arrow-left { translate: -0.25rem 0; }
+  :is(a, button):hover > .lucide-arrow-up-right { translate: 0.125rem -0.125rem; }
+  :is(a, button):hover > .lucide-arrow-down-left { translate: -0.125rem 0.125rem; }
+  :is(a, button):hover > .lucide-phone { animation: ring 520ms ease-in-out; }
+}
+@keyframes ring { 20% { rotate: -14deg; } 45% { rotate: 11deg; } 70% { rotate: -7deg; } 88% { rotate: 3deg; } }
+
+/* Sans JavaScript, l'en-tête ne sait pas s'il est sur une section claire : il garde son fond. */
+html:not(.js) .site-header { background: var(--color-laque); }
+/* Page agrandie à 400 % ou téléphone couché : un en-tête fixe prendrait le tiers de l'écran. */
+@media (max-height: 22rem) { .site-header { position: absolute; } }
+
 /* Logo au survol : la lumière arrive avec le point et s'éteint sur place (components/ui/live-logo.tsx). */
 .live-logo-light { opacity: 0; transition: opacity 420ms var(--ease-route); }
 [data-on] > .live-logo-light { opacity: 1; transition-duration: 120ms; }
@@ -136,6 +229,30 @@
   .live-logo-light > path { stroke: inherit; }
   .live-logo-light > circle { fill: inherit; }
 }
+
+/* La crête de l'en-tête s'éclaire au fil de la page. Un cache et son contenu glissent en sens
+   inverse : rien que des translations liées au défilement, sans JavaScript ni repeinte. Sans
+   prise en charge, ou si les animations sont réduites, la crête reste blanche. */
+.logo-route { display: none; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .logo-route {
+      display: block;
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      transition: opacity 420ms var(--ease-route);
+    }
+    .logo-route, .logo-route > svg {
+      transform: translateX(-100%);
+      animation: logo-route linear both;
+      animation-timeline: scroll(root);
+    }
+    .logo-route > svg { --from: 100%; }
+    [data-on] + .logo-route { opacity: 0; transition-duration: 120ms; }
+  }
+}
+@keyframes logo-route { from { transform: translateX(var(--from, -100%)); } to { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -147,4 +264,14 @@
     transition-delay: 0ms !important;
   }
   .js [data-reveal] { opacity: 1; transform: none; }
+}
+
+/* Sur papier : de l'encre sur blanc, sans les éléments d'écran. Les feuilles faites pour
+   l'impression (.print-sheet) gardent leurs propres règles. */
+@media print {
+  .skip-link, .site-header, .mobile-bar, .site-footer, .loader { display: none !important; }
+  html:not(:has(.print-sheet)) *::before, html:not(:has(.print-sheet)) *::after, html:not(:has(.print-sheet)) * { color: #000 !important; background-color: transparent !important; }
+  .js [data-reveal] { opacity: 1; transform: none; }
+  h1, h2, h3 { break-after: avoid; }
+  img, figure { break-inside: avoid; }
 }

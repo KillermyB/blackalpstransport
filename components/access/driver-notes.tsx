@@ -1,12 +1,15 @@
 "use client";
 
-import { Check, Copy, MessageCircle, Phone } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { Check, Copy, Mail, MessageCircle, Phone, Printer, Share } from "lucide-react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
-  accesses, chairs, companions, hasAnswers, noAnswers, noteLines, notesHref, notesMessage, readAnswers, seats, type Answers,
+  accesses, chairs, companions, hasAnswers, noAnswers, noteLines, notesHref, notesMailHref, notesMessage, readAnswers, seats, type Answers,
 } from "@/components/access/notes";
 import { ButtonLink } from "@/components/ui/button";
 import { site, telHref } from "@/lib/site";
+
+/** Au doigt, la feuille de partage du téléphone contient déjà « Copier ». */
+const canShare = () => "share" in navigator && matchMedia("(pointer: coarse)").matches;
 
 /**
  * Les questions du chauffeur, et les notes qui s'écrivent à mesure : à envoyer ou à lire au téléphone.
@@ -19,13 +22,27 @@ export function DriverNotes() {
   const form = useRef<HTMLFormElement>(null);
   const sheet = useRef<HTMLHeadingElement>(null);
 
-  const sync = () => {
+  const shares = useSyncExternalStore(() => () => {}, canShare, () => false);
+
+  const sync = useEffectEvent(() => {
     if (form.current) setAnswers(readAnswers(new FormData(form.current)));
-  };
-  const syncEarly = useEffectEvent(sync);
+  });
   useEffect(() => {
-    const frame = requestAnimationFrame(() => syncEarly());
+    const frame = requestAnimationFrame(() => sync());
     return () => cancelAnimationFrame(frame);
+  }, []);
+
+  // Les événements du navigateur, pas `onChange` : après « Tout effacer », React croirait la même
+  // réponse encore cochée et la fiche resterait vide.
+  useEffect(() => {
+    const el = form.current!;
+    const read = () => sync();
+    el.addEventListener("input", read);
+    el.addEventListener("change", read);
+    return () => {
+      el.removeEventListener("input", read);
+      el.removeEventListener("change", read);
+    };
   }, []);
 
   useEffect(() => {
@@ -40,6 +57,15 @@ export function DriverNotes() {
       setNotice("copied");
     } catch {
       setNotice("failed");
+    }
+  }
+
+  async function share() {
+    try {
+      await navigator.share({ text: notesMessage(answers) });
+    } catch (error) {
+      // Refermer la feuille de partage n'est pas une erreur.
+      if (!(error instanceof DOMException && error.name === "AbortError")) await copy();
     }
   }
 
@@ -60,7 +86,6 @@ export function DriverNotes() {
           <form
             ref={form}
             autoComplete="off"
-            onChange={sync}
             onSubmit={(e) => e.preventDefault()}
             onReset={() => { setAnswers(noAnswers); setNotice("cleared"); sheet.current?.focus(); }}
             id="notes-questions"
@@ -73,6 +98,12 @@ export function DriverNotes() {
               <div className="flex items-center gap-4">
                 <input name="largeur" type="text" inputMode="decimal" maxLength={20} aria-label="Largeur du fauteuil en centimètres" aria-describedby="largeur-aide" className="answer-line nums max-w-36" />
                 <span aria-hidden>cm</span>
+              </div>
+            </Group>
+            <Group legend="Et son poids&nbsp;?" hidden={answers.fauteuil !== "electrique"} hint={<span id="poids-aide">Celui du fauteuil seul, batteries comprises. Passez si vous ne savez pas.</span>}>
+              <div className="flex items-center gap-4">
+                <input name="poids" type="text" inputMode="decimal" maxLength={20} aria-label="Poids du fauteuil en kilos" aria-describedby="poids-aide" className="answer-line nums max-w-36" />
+                <span aria-hidden>kg</span>
               </div>
             </Group>
             <Group legend="Pendant le trajet&nbsp;?" hidden={onFoot}>
@@ -94,16 +125,17 @@ export function DriverNotes() {
           </form>
 
           <div className="notes-sheet rounded-card bg-neige p-5 xs:p-6 sm:p-8">
+            <p className="notes-letterhead">Transport adapté, {site.name}<br />{site.phone}, {site.email}</p>
             <h3 ref={sheet} tabIndex={-1} className="display-md outline-none">Vos notes</h3>
             <dl className="mt-4">
               {noteLines(answers).map(({ label, value }) => (
                 <div key={label} className="grid min-h-14 grid-cols-[8rem_1fr] items-baseline gap-x-3 border-b border-encre/25 py-3 max-[22rem]:grid-cols-1">
                   <dt className="text-[1.0625rem] text-granit">{label}</dt>
-                  <dd className="min-w-0 font-medium leading-snug break-words">{value || <span className="sr-only">pas encore répondu</span>}</dd>
+                  <dd className="min-w-0 font-medium leading-snug text-pretty break-words">{value || <span className="sr-only">pas encore répondu</span>}</dd>
                 </div>
               ))}
             </dl>
-            <div className="mt-6 grid grid-cols-1 gap-3">
+            <div className="notes-tools mt-6 grid grid-cols-1 gap-3">
               <ButtonLink href={notesHref(filled ? answers : undefined)} variant="black" className="min-h-16 text-[1.125rem]! max-[22rem]:px-2 max-[22rem]:text-[1rem]!">
                 <MessageCircle aria-hidden size={20} strokeWidth={1.5} className="shrink-0" /> Envoyer par WhatsApp
               </ButtonLink>
@@ -111,19 +143,19 @@ export function DriverNotes() {
                 <Phone aria-hidden size={20} strokeWidth={1.5} className="shrink-0" /> <span className="sr-only">Appeler le </span>{site.phone}
               </ButtonLink>
             </div>
-            <p className="mt-5 text-[1.0625rem] leading-normal text-granit">
-              Au téléphone, lisez simplement vos notes. Cette page n’enregistre pas vos réponses.
-            </p>
-            {filled && (
-              <div className="mt-2 flex flex-wrap gap-x-6">
-                <button type="button" onClick={copy} className={plain}>
-                  {notice === "copied" ? <Check aria-hidden size={18} strokeWidth={1.5} /> : <Copy aria-hidden size={18} strokeWidth={1.5} />} Copier les notes
-                </button>
-                <button type="reset" form="notes-questions" className={plain}>Tout effacer</button>
-              </div>
-            )}
-            <p role="status" className={notice === "failed" || notice === "copied" ? "text-[1.0625rem]" : "sr-only"}>
+            <div className="notes-tools mt-3 flex flex-wrap gap-x-6">
+              <a href={notesMailHref(filled ? answers : undefined)} className={plain}><Mail {...icon} /> Envoyer par e-mail</a>
+              {filled && (shares
+                ? <button type="button" onClick={share} className={plain}><Share {...icon} /> Partager</button>
+                : <button type="button" onClick={copy} className={plain}>{notice === "copied" ? <><Check {...icon} /> Copié</> : <><Copy {...icon} /> Copier</>}</button>)}
+              <button type="button" onClick={() => window.print()} className={`${plain} [html:not(.js)_&]:hidden`}><Printer {...icon} /> Imprimer</button>
+              {filled && <button type="reset" form="notes-questions" className={plain}>Tout effacer</button>}
+            </div>
+            <p role="status" className={notice === "failed" ? "text-[1.0625rem]" : "sr-only"}>
               {{ "": "", copied: "Notes copiées.", cleared: "Réponses effacées.", failed: "La copie n’a pas marché. Sélectionnez le texte des notes à la main." }[notice]}
+            </p>
+            <p className="notes-tools mt-3 text-[1.0625rem] leading-normal text-granit">
+              Au téléphone, lisez simplement vos notes. Cette page n’enregistre pas vos réponses.
             </p>
           </div>
         </div>
@@ -132,6 +164,7 @@ export function DriverNotes() {
   );
 }
 
+const icon = { "aria-hidden": true, size: 18, strokeWidth: 1.5, className: "shrink-0" } as const;
 const plain = "inline-flex min-h-12 items-center gap-2 text-[1.0625rem] font-medium underline decoration-current/35 underline-offset-[6px] transition-colors duration-200 hover:decoration-current";
 
 function Group({ legend, hint, hidden, children }: { legend: ReactNode; hint?: ReactNode; hidden?: boolean; children: ReactNode }) {

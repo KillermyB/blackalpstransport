@@ -1,4 +1,4 @@
-import { whatsappHref } from "@/lib/site";
+import { mailHref, whatsappHref } from "@/lib/site";
 
 /** Ce que le chauffeur doit savoir avant de venir. Fonctions pures : rien n'est enregistré. */
 
@@ -15,13 +15,15 @@ export type Answers = {
   trajet: string;
   fauteuil: keyof typeof chairs | "";
   largeur: string;
+  /** Demandé pour un fauteuil électrique seulement : il est lourd, le chauffeur doit le savoir avant. */
+  poids: string;
   place: keyof typeof seats | "";
   accompagnant: keyof typeof companions | "";
   acces: (keyof typeof accesses)[];
   adresse: string;
 };
 
-export const noAnswers: Answers = { trajet: "", fauteuil: "", largeur: "", place: "", accompagnant: "", acces: [], adresse: "" };
+export const noAnswers: Answers = { trajet: "", fauteuil: "", largeur: "", poids: "", place: "", accompagnant: "", acces: [], adresse: "" };
 
 const clean = (s: unknown) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
 const pick = <K extends string>(table: Record<K, string>, value: unknown): K | "" =>
@@ -33,6 +35,7 @@ export function readAnswers(data: FormData): Answers {
     trajet: clean(data.get("trajet")),
     fauteuil: pick(chairs, data.get("fauteuil")),
     largeur: clean(data.get("largeur")),
+    poids: clean(data.get("poids")),
     place: pick(seats, data.get("place")),
     accompagnant: pick(companions, data.get("accompagnant")),
     acces: data.getAll("acces").flatMap((v) => pick(accesses, v) || []),
@@ -41,13 +44,15 @@ export function readAnswers(data: FormData): Answers {
 }
 
 /** « 65 », « 65cm » et « 65,5 cm » se lisent pareil ; le reste est transmis tel qu'il est écrit. */
-export function chairWidth(value: string): string {
+function measure(value: string, unit: RegExp, write: (n: string) => string, name: string): string {
   const v = clean(value);
   if (!v) return "";
-  const m = /^(\d{2,3})(?:[.,](\d))?\s*(?:cm|centim[eè]tres?)?\.?$/i.exec(v);
-  if (!m) return `largeur ${v}`;
-  return `${m[1]}${m[2] && m[2] !== "0" ? `,${m[2]}` : ""}\u00A0cm de large`;
+  const m = /^(\d{2,3})(?:[.,](\d))?\s*([a-zè]*)\.?$/i.exec(v);
+  if (!m || (m[3] && !unit.test(m[3]))) return `${name} ${v}`;
+  return write(`${m[1]}${m[2] && m[2] !== "0" ? `,${m[2]}` : ""}`);
 }
+export const chairWidth = (value: string) => measure(value, /^(cm|centim[eè]tres?)$/i, (n) => `${n}\u00A0cm de large`, "largeur");
+export const chairWeight = (value: string) => measure(value, /^(kgs?|kilos?|kilogrammes?)$/i, (n) => `${n}\u00A0kg`, "poids");
 
 const words = {
   fauteuil: { manuel: "manuel", electrique: "électrique", sans: "aucun" },
@@ -61,9 +66,10 @@ export type NoteLine = { label: string; value: string };
 /** Les notes, dans l'ordre des questions. `value` vide : pas encore répondu. */
 export function noteLines(a: Answers): NoteLine[] {
   const onFoot = a.fauteuil === "sans";
+  const size = onFoot ? [] : [chairWidth(a.largeur), a.fauteuil === "electrique" ? chairWeight(a.poids) : ""];
   const join = (...parts: string[]) => parts.filter(Boolean).join(", ");
   return [
-    { label: "Fauteuil", value: join(a.fauteuil && words.fauteuil[a.fauteuil], onFoot ? "" : chairWidth(a.largeur)) },
+    { label: "Fauteuil", value: join(a.fauteuil && words.fauteuil[a.fauteuil], ...size) },
     ...(onFoot ? [] : [{ label: "En route", value: a.place && words.place[a.place] }]),
     { label: "Accompagnant", value: a.accompagnant && words.accompagnant[a.accompagnant] },
     { label: "Accès", value: join(...a.acces.map((k) => words.acces[k]), a.adresse) },
@@ -79,7 +85,7 @@ export function notesMessage(a: Answers = noAnswers): string {
   const body = lines.length
     ? lines.map((l) => `${l.label}\u00A0: ${l.value}`)
     : [
-        "Fauteuil (manuel ou électrique, largeur)",
+        "Fauteuil (manuel ou électrique, largeur, poids)",
         "Reste dans le fauteuil pendant le trajet (oui ou non)",
         "Accompagnant (oui ou non)",
         "Accès (étage, marches, ascenseur)",
@@ -95,3 +101,7 @@ export function notesMessage(a: Answers = noAnswers): string {
 }
 
 export const notesHref = (a?: Answers) => whatsappHref(notesMessage(a));
+
+/** Pour qui n'a pas WhatsApp. Un corps d'e-mail veut des fins de ligne CRLF. */
+export const notesMailHref = (a?: Answers) =>
+  `${mailHref}?subject=${encodeURIComponent("Transport adapté")}&body=${encodeURIComponent(notesMessage(a).replace(/\n/g, "\r\n"))}`;

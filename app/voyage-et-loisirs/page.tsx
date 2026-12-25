@@ -23,7 +23,7 @@ export default function VoyagePage() {
       <Prepare />
       <CtaBand
         title="Réservez votre transfert"
-        text="Indiquez la date, le lieu de départ et le numéro de vol. Nous vous répondons avec le prix et la confirmation."
+        text="Indiquez la date, le lieu de départ et le numéro de vol. Nous vérifions la disponibilité et vous donnons le prix."
         action="Réserver un transfert"
       />
     </>

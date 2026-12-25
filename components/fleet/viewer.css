@@ -1,0 +1,130 @@
+/* La vignette et son repère. */
+.zoom { position: relative; display: block; cursor: zoom-in; }
+.zoom:focus-visible { outline: none; }
+/* Anneau posé sur la photo : ni la bande défilante ni le bord de la fenêtre ne le coupent. */
+.zoom:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 3px var(--color-lueur), inset 0 0 0 6px var(--color-laque);
+}
+.zoom-mark {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--radius-control);
+  background: rgb(11 13 15 / 0.72);
+  color: var(--color-neige);
+  transition: background-color 200ms var(--ease-route), color 200ms var(--ease-route);
+}
+@media (hover: hover) { .zoom:hover .zoom-mark { background: var(--color-neige); color: var(--color-laque); } }
+/* La photo s'approche dans son cadre, sans en sortir. */
+.zoom img { transition: scale 700ms var(--ease-route); }
+@media (hover: hover) and (pointer: fine) { .zoom:hover img { scale: 1.035; } }
+.zoom:active .zoom-mark { background: var(--color-neige); color: var(--color-laque); }
+/* Pendant que la photo est ouverte, sa place reste vide dans la page. */
+.zoom[data-away] > :not(.sr-only) { visibility: hidden; }
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  background: transparent;
+  color: var(--color-neige);
+}
+.viewer::backdrop { background: transparent; }
+.viewer-ground { position: absolute; inset: 0; background: var(--color-laque); }
+
+/* Le défilement natif fait le balayage ; il reste au doigt l'axe vertical, pour fermer. */
+.viewer-track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x pinch-zoom;
+}
+.viewer-track::-webkit-scrollbar { display: none; }
+.viewer[data-zoomed] .viewer-track { touch-action: auto; }
+.viewer-track:focus-visible { outline-offset: -4px; }
+.viewer-slide {
+  position: relative;
+  display: grid;
+  flex: 0 0 100%;
+  place-items: center;
+  container-type: size;
+  padding-block: 4.5rem calc(9rem + env(safe-area-inset-bottom));
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.viewer-frame {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--ratio));
+  aspect-ratio: var(--ratio);
+  background: var(--color-ardoise) center / 100% 100% no-repeat;
+  transform-origin: 0 0;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.viewer-ui {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: auto 1fr auto / 1fr auto;
+  gap: 0 1.25rem;
+  padding: 0.75rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.viewer-ui > * { pointer-events: auto; }
+.viewer-count { align-self: center; justify-self: start; color: var(--color-brume); }
+.viewer-close { justify-self: end; }
+.viewer-caption { grid-area: 3 / 1; align-self: start; min-height: 6.5rem; max-width: 34rem; }
+.viewer-steps { grid-area: 3 / 2; align-self: start; display: flex; gap: 0.5rem; }
+.viewer-button {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid rgb(243 245 245 / 0.3);
+  border-radius: var(--radius-control);
+  background: var(--color-laque);
+  transition: background-color 200ms var(--ease-route), border-color 200ms var(--ease-route), color 200ms var(--ease-route), transform 150ms var(--ease-route);
+}
+.viewer-button:active { transform: scale(0.96); }
+.viewer-button[aria-disabled="true"] { color: rgb(243 245 245 / 0.35); border-color: rgb(243 245 245 / 0.14); cursor: default; transform: none; }
+@media (hover: hover) { .viewer-button:not([aria-disabled="true"]):hover { border-color: var(--color-neige); background: var(--color-ardoise); } }
+
+/* Écran très étroit ou page agrandie : la légende prend toute la largeur, les flèches montent. */
+@media (max-width: 24rem) and (orientation: portrait) {
+  .viewer-ui { grid-template-columns: 1fr auto auto; gap: 0 0.5rem; }
+  .viewer-steps { grid-area: 1 / 2; }
+  .viewer-close { grid-area: 1 / 3; }
+  .viewer-caption { grid-column: 1 / -1; }
+}
+
+/* Écran large, ou téléphone couché : la photo prend toute la hauteur, le texte va dans la marge. */
+@media (min-width: 64rem), (orientation: landscape) and (max-height: 500px) {
+  .viewer { --margin: clamp(11.5rem, 21vw, 22rem); }
+  .viewer-slide { padding: 0 var(--margin); }
+  .viewer-ui {
+    grid-template: auto 1fr auto / calc(var(--margin) - 2.5rem) 1fr;
+    padding: 1.25rem max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+  }
+  .viewer-caption { align-self: end; min-height: 0; }
+  .viewer-steps { align-self: end; justify-self: end; }
+}
+@media (min-width: 64rem) {
+  .viewer-ui { padding: 2rem; }
+}

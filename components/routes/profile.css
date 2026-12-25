@@ -2,6 +2,11 @@
 @keyframes profile-labels { from { opacity: 0; } }
 .profile-labels { animation: profile-labels 300ms var(--ease-route) 420ms backwards; }
 
+/* Un liseré de fond détache les noms des graduations et des crêtes qui passent derrière. */
+.profile-label {
+  text-shadow: 0 0 2px var(--color-laque), 0 0 2px var(--color-laque), 0 0 3px var(--color-laque), 0 0 4px var(--color-laque), 0 0 6px var(--color-laque), 0 0 6px var(--color-laque);
+}
+
 .profile-tabs { scrollbar-width: none; }
 .profile-tabs::-webkit-scrollbar { display: none; }
 

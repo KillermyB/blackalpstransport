@@ -21,7 +21,7 @@ export function Cover() {
           entourée <br className="lg:hidden" />
           de voitures
         </h1>
-        <p className="display-md mt-7 max-w-[25ch] text-pretty text-neige/90 sm:max-w-[34ch] lg:mt-0 lg:w-[30%] lg:max-w-none">
+        <p className="display-md mt-7 max-w-[25ch] text-pretty text-neige/90 sm:max-w-[34ch] lg:mt-0 lg:w-[34%] xl:w-[30%] lg:max-xl:text-[1.25rem] lg:max-w-none">
           Je m’appelle Emi. En 2026, j’ai repris l’entreprise de transport de mon père et je lui ai donné un nouveau&nbsp;nom&nbsp;: <span className="xs:whitespace-nowrap">Black Alps Transport.</span>
         </p>
       </div>

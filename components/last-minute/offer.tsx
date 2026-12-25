@@ -10,7 +10,7 @@ const parts: { term: string; text: ReactNode }[] = [
     term: "Véhicule",
     text: (
       <>
-        Il est entièrement privé et prend de 1 à 16&nbsp;passagers, selon <Link href="/flotte" className="text-neige underline decoration-neige/40 underline-offset-4 transition-colors duration-200 hover:decoration-neige">le&nbsp;modèle</Link>.
+        Le trajet est privé. Le nombre de places dépend du <Link href="/flotte" className="text-neige underline decoration-neige/40 underline-offset-4 transition-colors duration-200 hover:decoration-neige">modèle</Link>.
       </>
     ),
   },

@@ -17,7 +17,10 @@ const tints: { id: Tint; label: string; core: Rgb; halo: Rgb }[] = [
 const CEILING = 0.4;
 const PHOTO_RATIO = 1448 / 1086;
 
-/** `time` : avancée de l’allumage ; `level` : 1 allumé, 0 éteint ; `blue` : 0 orangé, 1 bleu. */
+/** Part du plafond qui change de couleur en même temps, quand la vague passe de l’arrière vers l’avant. */
+const WAVE = 0.4;
+
+/** `time` : avancée de l’allumage ; `level` : 1 allumé, 0 éteint ; `blue` : 0 orangé, 1 bleu, entre les deux la vague. */
 type Light = { time: number; level: number; blue: number };
 
 function draw(canvas: HTMLCanvasElement, light: Light) {
@@ -25,21 +28,26 @@ function draw(canvas: HTMLCanvasElement, light: Light) {
   if (!ctx) return;
   const { width } = canvas;
   const height = width * PHOTO_RATIO;
-  const mix = (key: "core" | "halo") =>
-    `rgb(${tints[0][key].map((c, i) => Math.round(c + (tints[1][key][i] - c) * light.blue)).join(" ")})`;
+  const mix = (key: "core" | "halo", blue: number) =>
+    `rgb(${tints[0][key].map((c, i) => Math.round(c + (tints[1][key][i] - c) * blue)).join(" ")})`;
   const layers = [
-    { color: mix("halo"), size: 3.4, alpha: 0.09 },
-    { color: mix("halo"), size: 2.4, alpha: 0.14 },
-    { color: mix("halo"), size: 1.6, alpha: 0.36 },
-    { color: mix("core"), size: 0.85, alpha: 1 },
-  ];
+    { key: "halo", size: 3.4, alpha: 0.09 },
+    { key: "halo", size: 2.4, alpha: 0.14 },
+    { key: "halo", size: 1.6, alpha: 0.36 },
+    { key: "core", size: 0.85, alpha: 1 },
+  ] as const;
+  const waving = light.blue > 0 && light.blue < 1;
   ctx.clearRect(0, 0, width, canvas.height);
   for (const layer of layers) {
-    ctx.fillStyle = layer.color;
+    ctx.fillStyle = mix(layer.key, light.blue);
     for (const s of stars) {
       const on = Math.min(1, Math.max(0, (light.time - s.delay) / STAR_FADE)) * light.level;
       if (!on) continue;
       ctx.globalAlpha = on * layer.alpha * (0.35 + 0.65 * s.power);
+      if (waving) {
+        const rank = s.delay / (LIGHT_UP - STAR_FADE);
+        ctx.fillStyle = mix(layer.key, Math.min(1, Math.max(0, (light.blue * (1 + WAVE) - rank) / WAVE)));
+      }
       ctx.beginPath();
       ctx.arc(s.x * width, s.y * height, width * (0.0007 + 0.0021 * s.power) * layer.size, 0, 7);
       ctx.fill();
@@ -91,7 +99,7 @@ export function StarryCeiling({ className = "" }: { className?: string }) {
       last = now;
       // À l'allumage chaque point a sa propre montée ; un rallumage en cours d'extinction reprend où il en est.
       l.level = l.time ? towards(l.level, goal.level, dt / 350) : goal.level;
-      l.blue = towards(l.blue, goal.blue, dt / 500);
+      l.blue = towards(l.blue, goal.blue, dt / 900);
       if (on) l.time = Math.min(LIGHT_UP, l.time + dt);
       draw(el, l);
       if (l.level !== goal.level || l.blue !== goal.blue || (on && l.time < LIGHT_UP)) frame = requestAnimationFrame(tick);
@@ -99,6 +107,21 @@ export function StarryCeiling({ className = "" }: { className?: string }) {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [on, tint]);
+
+  // « /flotte#plafond » : le lien qui propose d'allumer le plafond l'allume vraiment, une fois arrivé dessus.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const follow = () => {
+      clearTimeout(timer);
+      if (location.hash === "#plafond") timer = setTimeout(() => setOn(true), 900);
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("hashchange", follow);
+    };
+  }, []);
 
   const turn = (next: boolean) => {
     setOn(next);
@@ -108,7 +131,7 @@ export function StarryCeiling({ className = "" }: { className?: string }) {
   };
 
   return (
-    <div ref={root} className={`sky ${className}`} data-on={on || undefined} data-tint={tint}>
+    <div ref={root} id="plafond" className={`sky ${className}`} data-on={on || undefined} data-tint={tint}>
       <div className="sky-frame">
         <div className="sky-photo">
           <Photo name="v-ciel-etoile" focus="50% 0%" quality={82} sizes="(max-width: 1023px) 100vw, 62vw" className="h-full w-full" />
@@ -118,7 +141,7 @@ export function StarryCeiling({ className = "" }: { className?: string }) {
         </div>
       </div>
       <div className="sky-bar">
-        <button type="button" aria-pressed={on} onClick={() => turn(!on)} className="sky-switch">
+        <button type="button" role="switch" aria-checked={on} onClick={() => turn(!on)} className="sky-switch">
           <span aria-hidden className="sky-track"><span className="sky-thumb" /></span>
           <span>Allumer le <span className="whitespace-nowrap">plafond étoilé</span></span>
         </button>

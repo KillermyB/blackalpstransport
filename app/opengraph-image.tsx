@@ -5,5 +5,5 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/jpeg";
 
 export default function Image() {
-  return shareImage({ title: ["Chauffeur privé", "en Valais"], photo: "v-hiver", y: 0.6 });
+  return shareImage({ title: ["Chauffeur", "privé", "en Valais"], photo: "v-hiver", y: 0.6 });
 }

@@ -18,9 +18,12 @@ export function Stations() {
       <div className="wrap section-y">
         <div data-reveal className="grid gap-x-12 gap-y-5 lg:grid-cols-12 lg:items-end">
           <h2 id="stations" className="display-xl lg:col-span-7">De la plaine aux stations</h2>
-          <p className="max-w-[48ch] lg:col-span-5">
-            Les skis et les valises voyagent avec vous. Les quatre routes sont dessinées à la même échelle, depuis Granges.
-          </p>
+          <div className="lg:col-span-5">
+            <p className="max-w-[48ch]">
+              Les skis et les valises voyagent avec vous. Les quatre routes sont dessinées à la même échelle, depuis Granges.
+            </p>
+            <TextLink href="/#trajet-saas-fee" className="mt-1">Parcourir ces routes</TextLink>
+          </div>
         </div>
         <ul className="stations mt-10 lg:mt-16">
           {stations.map((s) => {

@@ -3,148 +3,137 @@
 import { ChevronDown, Menu, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { LiveLogo } from "@/components/ui/live-logo";
 import { Logo } from "@/components/ui/logo";
 import { mainNav, services, site, telHref } from "@/lib/site";
 
+const social = [
+  { href: site.instagram, label: "Instagram" },
+  { href: site.facebook, label: "Facebook" },
+];
+
+const internal = (e: MouseEvent) => (e.target as Element).closest('a[href^="/"]');
+
+/** Ouvre et ferme le menu sans JavaScript, là où le navigateur connaît ces attributs. */
+const invoke = (command: "show-modal" | "close") => ({ command, commandfor: "menu" });
+
 export function Header() {
   const pathname = usePathname();
   const [solid, setSolid] = useState(false);
-  const [servicesOpen, setServicesOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const servicesRef = useRef<HTMLDivElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const servicesRef = useRef<HTMLDetailsElement>(null);
+  const menuRef = useRef<HTMLDialogElement>(null);
+
+  const closeServices = () => servicesRef.current?.removeAttribute("open");
+  const closeMenu = () => menuRef.current?.close();
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 24);
     onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
-    if (!servicesOpen) return;
     const onDown = (e: PointerEvent) => {
-      if (!servicesRef.current?.contains(e.target as Node)) setServicesOpen(false);
+      if (!servicesRef.current?.contains(e.target as Node)) closeServices();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setServicesOpen(false);
-        servicesRef.current?.querySelector("button")?.focus();
-      }
+      if (e.key !== "Escape" || !servicesRef.current?.open) return;
+      closeServices();
+      servicesRef.current.querySelector("summary")?.focus();
     };
-    const onBack = () => setServicesOpen(false);
-    document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("popstate", onBack);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("popstate", onBack);
+    // Un lien vers la page déjà ouverte (logo, menus, pied de page) remonte en haut, ce que Next ne fait pas.
+    const onClick = (e: globalThis.MouseEvent) => {
+      const a = e.target instanceof Element && e.target.closest<HTMLAnchorElement>("a[href]");
+      if (!a || a.target || e.ctrlKey || e.metaKey || e.shiftKey || a.href !== location.href.split("#")[0]) return;
+      window.scrollTo({ top: 0 });
     };
-  }, [servicesOpen]);
-
-  useEffect(() => {
-    const d = dialogRef.current;
-    if (!d) return;
-    if (menuOpen && !d.open) d.showModal();
-    if (!menuOpen && d.open) d.close();
-    document.documentElement.style.overflow = menuOpen ? "hidden" : "";
+    const onBack = () => {
+      closeServices();
+      closeMenu();
+    };
     // Le menu plein écran n'existe pas sur ordinateur : il se ferme si la fenêtre s'élargit.
     const wide = window.matchMedia("(min-width: 64rem)");
-    const onWide = () => wide.matches && setMenuOpen(false);
-    wide.addEventListener("change", onWide);
-    const onBack = () => setMenuOpen(false);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("click", onClick);
     window.addEventListener("popstate", onBack);
+    wide.addEventListener("change", onBack);
     return () => {
+      window.removeEventListener("scroll", onScroll);
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("click", onClick);
       window.removeEventListener("popstate", onBack);
-      wide.removeEventListener("change", onWide);
-      document.documentElement.style.overflow = "";
+      wide.removeEventListener("change", onBack);
     };
-  }, [menuOpen]);
+  }, []);
 
-  const inServices = services.some((s) => s.href === pathname);
-  const linkCls = "inline-flex h-11 items-center rounded-control px-3 text-[0.9688rem] transition-opacity duration-200 hover:opacity-100";
-  const current = (href: string) => (pathname === href ? "underline decoration-lueur decoration-2 underline-offset-8" : "opacity-90");
+  const linkCls = "inline-flex h-11 items-center rounded-control px-3 text-[0.9688rem]";
+  const here = "underline decoration-lueur decoration-2 underline-offset-8";
+  const link = (href: string) => ({ href, "aria-current": pathname === href ? ("page" as const) : undefined });
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 text-neige transition-colors duration-300 forced-colors:bg-[Canvas] ${
-        solid || servicesOpen ? "bg-laque" : ""
-      }`}
+      data-solid={solid || undefined}
+      className="site-header safe-x group/header fixed inset-x-0 top-0 z-50 text-neige transition-colors duration-300 has-[details[open]]:bg-laque data-solid:bg-laque forced-colors:bg-[Canvas]"
     >
       {/* Voile neutre : le menu reste lisible sur la neige, le ciel ou une façade rouge.
           L’accueil a le sien, sur sa photo. */}
       <span
         aria-hidden
-        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-laque/85 via-laque/65 via-45% to-transparent transition-opacity duration-300 ${
-          solid || servicesOpen || pathname === "/" ? "opacity-0" : ""
+        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-laque/85 via-laque/65 via-45% to-transparent transition-opacity duration-300 group-has-[details[open]]/header:opacity-0 group-data-solid/header:opacity-0 ${
+          pathname === "/" ? "opacity-0" : ""
         }`}
       />
       <div className="wrap flex h-20 items-center justify-between gap-6">
-        <LiveLogo className="h-[58px] w-auto" linkClassName="shrink-0" />
+        <LiveLogo progress className="h-[58px] w-auto" linkClassName="shrink-0" />
 
         <nav aria-label="Navigation principale" className="hidden items-center gap-1 lg:flex">
-          <div
+          <details
             ref={servicesRef}
-            className="relative"
-            onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setServicesOpen(false)}
+            className="services-menu group relative"
+            onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && closeServices()}
           >
-            <button
-              type="button"
-              aria-expanded={servicesOpen}
-              aria-controls="menu-services"
-              onClick={() => setServicesOpen((v) => !v)}
-              className={`${linkCls} gap-1.5 ${inServices ? "underline decoration-lueur decoration-2 underline-offset-8" : "opacity-90"}`}
+            <summary
+              aria-current={services.some((s) => s.href === pathname) || undefined}
+              className={`${linkCls} cursor-pointer list-none gap-1.5 [&::-webkit-details-marker]:hidden`}
             >
-              Services
-              <ChevronDown aria-hidden size={16} strokeWidth={1.5} className={`transition-transform duration-200 ${servicesOpen ? "rotate-180" : ""}`} />
-            </button>
-            <div
-              id="menu-services"
-              className={`absolute left-0 top-full w-[26rem] origin-top-left rounded-card border border-neige/10 bg-roche p-2 transition-[opacity,transform,visibility] duration-200 ease-route ${
-                servicesOpen ? "visible opacity-100" : "invisible -translate-y-1 opacity-0"
-              }`}
-            >
-              <ul>
-                {services.map((s) => (
-                  <li key={s.href}>
-                    <Link
-                      href={s.href}
-                      onClick={() => setServicesOpen(false)}
-                      aria-current={pathname === s.href ? "page" : undefined}
-                      className="block rounded-control px-4 py-3 transition-colors duration-150 hover:bg-neige/8"
-                    >
-                      <span className="block font-medium leading-snug">{s.label}</span>
-                      <span className="block text-[0.9063rem] leading-snug text-brume">{s.short}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+              <span className="nav-label">Services</span>
+              <ChevronDown aria-hidden size={16} strokeWidth={1.5} className="transition-[rotate,translate] duration-200 group-open:rotate-180 group-[:not([open])]:group-has-[summary:hover]:translate-y-0.5" />
+            </summary>
+            <ul onClick={closeServices} className="absolute left-0 top-[calc(100%+1.125rem)] w-[26rem] rounded-b-card border border-t-0 border-neige/10 bg-roche p-2">
+              {services.map((s) => (
+                <li key={s.href}>
+                  <Link {...link(s.href)} className="group/service block rounded-control px-4 py-3 transition-colors duration-150 hover:bg-neige/8">
+                    <span className="nav-label font-medium leading-snug">{s.label}</span>
+                    <span className="mt-0.5 block text-[0.9375rem] leading-snug text-brume">{s.short}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
           {mainNav.map((n) => (
-            <Link key={n.href} href={n.href} aria-current={pathname === n.href ? "page" : undefined} className={`${linkCls} ${current(n.href)}`}>
-              {n.label}
+            <Link key={n.href} {...link(n.href)} className={linkCls}>
+              <span className="nav-label">{n.label}</span>
             </Link>
           ))}
         </nav>
 
         <div className="flex items-center gap-2">
-          <a href={telHref} className="nums hidden h-11 items-center gap-2 px-3 text-[0.9688rem] opacity-90 hover:opacity-100 sm:inline-flex">
+          <a href={telHref} className="nums hidden h-11 items-center gap-2 px-3 text-[0.9688rem] sm:inline-flex">
             <Phone aria-hidden size={16} strokeWidth={1.5} />
-            {site.phone}
+            <span className="nav-label"><span className="sr-only">Appeler le </span>{site.phone}</span>
           </a>
           <ButtonLink href="/reservation" variant="snow" className="max-sm:hidden">
             Réserver
           </ButtonLink>
           <button
             type="button"
-            onClick={() => setMenuOpen(true)}
+            {...invoke("show-modal")}
+            // Le navigateur qui connaît `command` ouvre le menu lui-même.
+            onClick={() => !("command" in HTMLButtonElement.prototype) && !menuRef.current?.open && menuRef.current?.showModal()}
             aria-label="Ouvrir le menu"
-            className="-mr-2 inline-flex size-12 items-center justify-center rounded-control lg:hidden"
+            aria-haspopup="dialog"
+            className="-mr-3 inline-flex size-12 items-center justify-center rounded-control lg:hidden"
           >
             <Menu aria-hidden size={24} strokeWidth={1.5} />
           </button>
@@ -152,48 +141,57 @@ export function Header() {
       </div>
 
       <dialog
-        ref={dialogRef}
+        id="menu"
+        ref={menuRef}
         aria-label="Menu"
-        onClose={() => setMenuOpen(false)}
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-laque text-neige backdrop:bg-laque"
+        onClick={(e) => internal(e) && closeMenu()}
+        className="site-menu safe-x m-0 h-dvh max-h-none w-full max-w-none overscroll-contain bg-laque text-neige backdrop:bg-transparent"
       >
-        <div className="wrap flex h-20 items-center justify-between">
-          <Logo className="h-[58px] w-auto" />
-          <button
-            type="button"
-            onClick={() => setMenuOpen(false)}
-            aria-label="Fermer le menu"
-            className="-mr-2 inline-flex size-12 items-center justify-center rounded-control"
-          >
-            <X aria-hidden size={24} strokeWidth={1.5} />
-          </button>
-        </div>
-        <nav aria-label="Menu mobile" className="wrap pb-10 pt-4">
-          <ul className="border-t border-neige/12">
-            {[...services, ...mainNav].map((n) => (
-              <li key={n.href} className="border-b border-neige/12">
-                <Link
-                  href={n.href}
-                  onClick={() => setMenuOpen(false)}
-                  aria-current={pathname === n.href ? "page" : undefined}
-                  className="display-md flex min-h-15 items-center py-3"
-                >
-                  {n.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-8 grid gap-3">
-            <ButtonLink href="/reservation" variant="snow" onClick={() => setMenuOpen(false)}>Réserver un trajet</ButtonLink>
-            <ButtonLink href={telHref} variant="ghost" className="nums">
-              <Phone aria-hidden size={18} strokeWidth={1.5} /> {site.phone}
-            </ButtonLink>
+        <div className="flex min-h-full flex-col">
+          <div className="sticky top-0 z-10 bg-laque">
+            <div className="wrap flex h-20 items-center justify-between short:h-17">
+              <Logo className="h-[58px] w-auto" />
+              <button
+                type="button"
+                {...invoke("close")}
+                onClick={() => menuRef.current?.open && !("command" in HTMLButtonElement.prototype) && closeMenu()}
+                aria-label="Fermer le menu"
+                className="-mr-3 inline-flex size-12 items-center justify-center rounded-control"
+              >
+                <X aria-hidden size={24} strokeWidth={1.5} />
+              </button>
+            </div>
           </div>
-          <p className="mt-6 flex flex-wrap gap-x-6">
-            <a className="inline-flex min-h-11 items-center text-neige/80" href={site.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>
-            <a className="inline-flex min-h-11 items-center text-neige/80" href={site.facebook} target="_blank" rel="noopener noreferrer">Facebook</a>
-          </p>
-        </nav>
+          <div className="wrap flex grow flex-col gap-y-8 short:gap-y-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 short:pt-0">
+            <nav aria-label="Menu mobile" className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
+              <ul className="border-t border-neige/12">
+                {services.map((n) => (
+                  <li key={n.href} className="border-b border-neige/12">
+                    <Link {...link(n.href)} className={`display-md flex min-h-14 items-center py-2.5 short:min-h-12 short:py-1.5 ${pathname === n.href ? here : ""}`}>{n.label}</Link>
+                  </li>
+                ))}
+              </ul>
+              <ul className="grid grid-cols-2 content-start gap-x-6 sm:border-t sm:border-neige/12 sm:pt-1.5">
+                {mainNav.map((n) => (
+                  <li key={n.href}>
+                    <Link {...link(n.href)} className={`flex min-h-12 items-center text-[1.125rem] ${pathname === n.href ? here : ""}`}>{n.label}</Link>
+                  </li>
+                ))}
+                {social.map((n) => (
+                  <li key={n.href}>
+                    <a href={n.href} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[1.125rem] text-brume">{n.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="mt-auto grid gap-3 sm:mt-0 sm:grid-cols-2 sm:gap-x-10">
+              <ButtonLink href={telHref} variant="ghost" className="nums">
+                <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">Appeler le </span>{site.phone}
+              </ButtonLink>
+              <ButtonLink href="/reservation" variant="snow">Réserver un trajet</ButtonLink>
+            </div>
+          </div>
+        </div>
       </dialog>
     </header>
   );

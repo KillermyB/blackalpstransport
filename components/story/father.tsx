@@ -15,14 +15,14 @@ export function Father() {
             className="aspect-square lg:aspect-[1/0.92]"
           />
           <figcaption className="small bleed-text pt-3 text-granit">
-            Classe&nbsp;V parmi les feuilles d’automne.
+            La Classe&nbsp;V, jusqu’à 7&nbsp;passagers.
           </figcaption>
         </figure>
         <div className="flex flex-col bleed-text gap-8 py-16 lg:col-span-5 lg:justify-between lg:pb-9 lg:pl-[clamp(2.5rem,5vw,6rem)]! lg:pt-20">
           <h2 id="pere-titre" className="display-lg max-w-[13ch] lg:text-[clamp(2.5rem,4.1vw,4.25rem)]">Mon père a plus de vingt ans de métier</h2>
           <div data-reveal className="max-w-[38ch]">
             <p>
-              Il travaillait déjà dans le transport quand il s’est mis à son compte, en 2014. Au fil des années, il a
+              Il travaillait déjà dans le transport avant d’avoir sa propre entreprise. Au fil des années, il a
               renouvelé la flotte avec des véhicules haut de gamme.
             </p>
             <p className="mt-4">

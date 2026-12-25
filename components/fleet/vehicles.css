@@ -2,8 +2,7 @@
 .strip, .van, .edge-pad { --edge: max(clamp(1.25rem, 4vw, 4rem), calc((100vw - 88rem) / 2 + clamp(1.25rem, 4vw, 4rem))); }
 .edge-pad { padding-inline: var(--edge) 1.25rem; }
 .strip { display: flex; gap: 0.75rem; padding-inline: var(--edge); }
-.strip:focus-visible { outline-offset: -4px; }
-@media (max-width: 767px) {
+@media (max-width: 47.99rem) {
   .strip {
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -15,7 +14,7 @@
   .strip-item { flex: none; width: 74vw; max-width: 20rem; aspect-ratio: 3 / 4; scroll-snap-align: start; }
 }
 /* Chaque photo garde son format : toutes à la même hauteur, la largeur suit. */
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   .strip { gap: 1rem; }
   .strip-item { flex: var(--ratio) 1 0; aspect-ratio: var(--ratio); min-width: 0; }
 }
@@ -33,10 +32,10 @@
 .van-face { grid-column: 1 / -1; aspect-ratio: 1; }
 .van-pair { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: inherit; }
 
-@media (min-width: 640px) and (max-width: 1023px) {
+@media (min-width: 40rem) and (max-width: 63.99rem) {
   .van-snow, .van-face { aspect-ratio: 4 / 3; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .van { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
   .van-open { grid-column: 6 / -1; grid-row: 1; margin-inline: 0 calc(var(--edge) * -1); }
   .van-open .sky-bar { padding: 0.75rem var(--edge) 0.75rem 0; }
@@ -44,4 +43,15 @@
   .van-snow { grid-column: 1 / 6; grid-row: 2 / 4; aspect-ratio: auto; }
   .van-pair { grid-column: 6 / -1; grid-row: 2; }
   .van-face { grid-column: 6 / -1; grid-row: 3; aspect-ratio: 3 / 2; }
+}
+
+/* Nombre de places dans la comparaison. */
+.fleet-seats {
+  display: block;
+  margin-left: -0.05em;
+  font-size: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+  font-stretch: 125%;
+  font-weight: 340;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
 }

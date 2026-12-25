@@ -22,7 +22,7 @@ export function Lift({ step }: { step: 0 | 1 | 2 }) {
       {step === 0 && (
         <>
           <Ghost y={FLOOR} />
-          <path d="M246,196 V252 M234,240 L246,253 L258,240" />
+          <path className="lift-arrow" d="M246,196 V252 M234,240 L246,253 L258,240" />
           <g className="lift-move" style={from("0, -108px")}><Platform y={GROUND} /></g>
           <Rider x={76} y={GROUND} />
         </>
@@ -30,14 +30,14 @@ export function Lift({ step }: { step: 0 | 1 | 2 }) {
       {step === 1 && (
         <>
           <Platform y={GROUND} />
-          <path d="M38,226 H126 M113,214 L127,226 L113,238" />
+          <path className="lift-arrow" d="M38,226 H126 M113,214 L127,226 L113,238" />
           <g className="lift-move" style={from("-160px, 0")}><Rider x={236} y={GROUND - 7} /></g>
         </>
       )}
       {step === 2 && (
         <>
           <Ghost y={GROUND} />
-          <path d="M246,256 V200 M234,212 L246,199 L258,212" />
+          <path className="lift-arrow" d="M246,256 V200 M234,212 L246,199 L258,212" />
           <g className="lift-move" style={from("0, 108px")}><Platform y={FLOOR} /><Rider x={236} y={FLOOR - 7} /></g>
         </>
       )}

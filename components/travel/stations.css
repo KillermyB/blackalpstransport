@@ -15,13 +15,18 @@
   padding-top: 0.75rem;
 }
 .station-more { width: 100%; }
-@media (min-width: 640px) {
+@media (min-width: 40rem) {
   .stations { grid-template-columns: 1fr 1fr; gap: 2.75rem 2rem; }
   .station-climb { height: 6.5rem; }
   .station-text { display: block; padding-top: 1rem; }
   .station-figures { margin-top: 0.25rem; }
 }
-@media (min-width: 1100px) {
+@media (min-width: 68.75rem) {
   .stations { grid-template-columns: repeat(4, 1fr); gap: 1.75rem; }
   .station-climb { height: 13rem; }
+  /* Les quatre liens sur une même ligne, quelle que soit la longueur des notes. */
+  .station, .station-text { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+  .station-climb { flex-shrink: 0; }
+  .station-text { flex: 1; align-self: stretch; justify-content: flex-start; }
+  .station-text > a { margin-top: auto; }
 }

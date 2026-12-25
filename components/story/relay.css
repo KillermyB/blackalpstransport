@@ -1,0 +1,105 @@
+/* Le logo en grand : 1 unité du tracé vaut --u. La crête sépare le jour de la montagne, le nom est dessous.
+   Sans JavaScript, tout est à l'arrivée ; avec, la lumière attend sur le sommet de 2014 (156 ; 47). */
+.relay { overflow: clip; background: var(--color-neige); padding-top: clamp(4.5rem, 7vw, 6.5rem); color: var(--color-encre); }
+.relay-logo { --x: 500.8; --y: 0; --p: 1; container-type: inline-size; }
+.js .relay-logo { --x: 155.9; --y: 47.4; --p: 0; }
+.relay-logo > * { --u: calc(100cqw / 663.4); position: relative; }
+
+.relay-head { position: relative; z-index: 1; }
+.relay-hint { display: none; margin-top: 0.75rem; color: var(--color-granit); }
+.js .relay-hint { display: block; }
+
+.relay-crest { margin-top: calc(17cqw + 2.5rem); height: calc(150 * var(--u)); }
+.relay-crest > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.relay-lit, .relay-whole { fill: none; stroke: var(--color-lueur); stroke-width: 4; stroke-linejoin: round; }
+.relay-lit { clip-path: inset(-2rem calc(100% - var(--x) * var(--u)) -2rem calc(155.9 * var(--u))); }
+/* À l'arrivée, la lumière gagne toute la crête. */
+.relay-whole { clip-path: inset(-2rem calc(162.6 * var(--u)) -2rem calc(155.9 * var(--u))); opacity: 0; }
+[data-done] .relay-whole { clip-path: inset(-2rem 0 -2rem 0); opacity: 1; transition: clip-path 900ms var(--ease-route); }
+
+/* Le curseur natif, transparent, tient toute la hauteur de la crête ; son bouton suit la lumière. */
+.relay-range {
+  --thumb: 3rem;
+  position: absolute;
+  z-index: 2;
+  top: -1.5rem;
+  left: calc(155.9 * var(--u) - var(--thumb) / 2);
+  width: calc(344.9 * var(--u) + var(--thumb));
+  height: calc(100% + 1.5rem);
+  margin: 0;
+  appearance: none;
+  background: none;
+  outline: none;
+  cursor: pointer;
+  touch-action: pan-y;
+  display: none;
+}
+.js .relay-range { display: block; }
+.relay-range::-webkit-slider-runnable-track { height: 100%; background: none; }
+.relay-range::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: 100%; background: transparent; cursor: grab; }
+.relay-range::-moz-range-track { height: 100%; background: none; }
+.relay-range::-moz-range-thumb { width: var(--thumb); height: 100%; border: 0; border-radius: 0; background: transparent; cursor: grab; }
+.relay-range:active, .relay-range:active::-webkit-slider-thumb { cursor: grabbing; }
+
+.relay-light {
+  position: absolute;
+  z-index: 1;
+  top: -0.875rem;
+  left: -0.875rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0.4375rem solid var(--color-laque);
+  border-radius: 50%;
+  background: var(--color-lueur);
+  box-shadow: 0 0 0 2px var(--color-neige);
+  transform: translate(calc(var(--x) * var(--u)), calc(var(--y) * var(--u)));
+  pointer-events: none;
+}
+.relay-range:focus-visible + .relay-light { outline: 3px solid var(--color-lueur-fonce); outline-offset: 4px; }
+.relay-year {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  left: 50%;
+  translate: -50%;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 200ms var(--ease-route);
+}
+.relay-year[data-on] { opacity: 1; }
+
+/* Le nom : son contour attend, la lumière le remplit. */
+.relay-name { color: var(--color-neige); }
+.relay-name svg { display: block; width: 100%; height: auto; overflow: visible; }
+.relay-name-wait { fill: none; stroke: rgb(243 245 245 / 0.42); clip-path: inset(-2px -2px -2px calc(var(--p) * 100%)); }
+.relay-name-wait path { vector-effect: non-scaling-stroke; }
+.relay-name-in { position: absolute; inset: 0; fill: currentColor; clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0); }
+
+.relay-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; padding-block: 2rem 1rem; color: rgb(243 245 245 / 0.85); }
+.relay-dates > li > p { max-width: 30ch; }
+/* Chaque année est debout sur son sommet ; la seconde, plus large, prend sa couleur à l'arrivée. */
+.relay-figure {
+  position: absolute;
+  bottom: calc(100% + 290 * var(--u) + 1.5rem);
+  left: calc(155.9 * var(--u));
+  translate: -50%;
+  font-size: 17cqw;
+  font-weight: 340;
+  line-height: 0.74;
+  letter-spacing: -0.035em;
+  font-variant-numeric: lining-nums;
+  color: var(--color-encre);
+}
+.relay-2014 { font-stretch: 80%; margin-bottom: calc(-47.4 * var(--u)); }
+.relay-2026 { left: calc(500.8 * var(--u)); font-stretch: 125%; color: color-mix(in srgb, var(--color-encre) calc(var(--p) * 100%), #7c878d); }
+
+@media (min-width: 48rem) {
+  .relay-crest { margin-top: calc(11cqw + 2rem); }
+  .relay-figure { font-size: 14cqw; bottom: calc(100% + 290 * var(--u) + 1.6cqw + 0.75rem); }
+  .relay-dates { grid-template-columns: 57cqw 1fr; gap: 0; padding-block: 2.5rem 1.5rem; }
+}
+/* La date de 2026 monte à côté du titre. */
+@media (min-width: 64rem) {
+  .relay-crest { margin-top: 7.5cqw; }
+}

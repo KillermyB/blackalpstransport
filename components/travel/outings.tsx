@@ -6,8 +6,8 @@ import { Photo } from "@/components/ui/photo";
 import "./outings.css";
 
 const groups = [
-  { size: "1 à 3", vehicle: "Classe S", query: "vehicule=classe-s" },
-  { size: "4 à 7", vehicle: "Classe V", query: "vehicule=classe-v&passagers=4" },
+  { size: "1 à 3", vehicle: "Classe\u00A0S", query: "vehicule=classe-s" },
+  { size: "4 à 7", vehicle: "Classe\u00A0V", query: "vehicule=classe-v&passagers=4" },
   { size: "8 à 16", vehicle: "Sprinter", query: "vehicule=sprinter&passagers=8" },
 ];
 
@@ -38,11 +38,11 @@ export function Outings() {
         <ul className="outings-sizes nums">
           {groups.map((g) => (
             <li key={g.size}>
-              <Link href={`/reservation?type=mise-a-disposition&${g.query}`} className="outings-size">
+              <Link href={`/reservation?type=mise-a-disposition&${g.query}`} className="outings-size trace-row group">
                 <span className="outings-number">{g.size}</span>
                 <span className="flex items-center justify-between gap-3">
                   <span>personnes en {g.vehicle}</span>
-                  <ArrowRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0" />
+                  <ArrowRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0 transition-transform duration-200 ease-route group-hover:translate-x-1" />
                 </span>
               </Link>
             </li>

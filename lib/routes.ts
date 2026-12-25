@@ -41,7 +41,7 @@ const granges: RoutePoint = { km: 0, alt: origin.alt, label: origin.name };
 export const destinations: Destination[] = [
   {
     id: "zermatt", name: "Zermatt", aliases: ["tasch", "taesch"], km: 65, minutes: 70,
-    note: "La route s’arrête à Täsch pour les voitures. Une navette ferroviaire rejoint Zermatt en 12 minutes.",
+    note: "La route s’arrête à Täsch pour les voitures. Une navette ferroviaire rejoint Zermatt en 12\u00A0minutes.",
     onward: "puis train",
     profile: [
       granges, { km: 17, alt: 633 }, { km: 36, alt: 658, label: "Viège" }, { km: 44, alt: 800, label: "Stalden" },
