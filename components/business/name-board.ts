@@ -41,6 +41,24 @@ export function boardLines(name: string): string[] {
   return cutNear(/ /g, 0) ?? cutNear(/-(?=.)/g, 1) ?? [text];
 }
 
+/** Où tombe un curseur du champ dans les lignes du panneau : le numéro de la ligne et la place dans celle-ci. */
+export function caretOnBoard(raw: string, at: number): { line: number; at: number } {
+  const text = cleanName(raw);
+  const lines = boardLines(raw);
+  // Le début du champ, nettoyé comme le tout ; le blanc final compte, il précède la lettre suivante.
+  const typed = raw.slice(0, at).replace(/^\s+/, "").replace(/[\p{Cc}«»\s]+/gu, " ").length;
+  const n = Math.min(typed, text.length);
+  if (lines.length < 2 || n <= lines[0].length) return { line: 0, at: Math.min(n, lines[0].length) };
+  return { line: 1, at: Math.max(0, n - (text.length - lines[1].length)) };
+}
+/** L'inverse : la place dans le champ d'une lettre touchée sur le panneau. */
+export function caretInField(raw: string, line: number, at: number): number {
+  const text = cleanName(raw);
+  const lines = boardLines(raw);
+  const n = line ? text.length - lines[1].length + at : at;
+  return Math.min(raw.length, n + (raw.length - raw.trimStart().length));
+}
+
 const inline = ({ name, second }: Sign) => [cleanName(name), cleanName(second)].filter(Boolean).join(", ");
 
 /**

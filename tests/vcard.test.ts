@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { granges, legs, trips } from "@/components/contact/map-data";
+import { flight, frame, pointAt, readLine } from "@/components/contact/map-camera";
+import { legs, trips, world } from "@/components/contact/map-data";
 import { isDark, SIZE } from "@/components/contact/qr";
 import { companyCard, fold } from "@/components/contact/vcard";
 import { destinations } from "@/lib/routes";
@@ -62,23 +63,40 @@ function readCode(): string {
 describe("page contact", () => {
   it("le QR code appelle le numéro du site", () => assert.equal(readCode(), telHref));
 
-  it("chaque destination a son tracé, sans coupure, de Granges au point d'arrivée", () => {
-    const ends = (d: string) => {
-      const [start, ...steps] = d.slice(1).split("l").flatMap((part, i) => {
-        const n = part.match(/-?\d+/g)!.map(Number);
-        return i ? n.flatMap((v, k) => (k % 2 ? [[n[k - 1], v]] : [])) : [n];
-      });
-      return { start, end: steps.reduce((p, s) => [p[0] + s[0], p[1] + s[1]], start) };
-    };
+  it("chaque destination a son tracé, sans coupure, de Granges à l'arrivée", () => {
     assert.deepEqual(Object.keys(trips).sort(), destinations.map((d) => d.id).sort());
-    for (const [id, { at, via }] of Object.entries(trips)) {
-      let here: number[] = granges;
-      for (const leg of via) {
-        const { start, end } = ends(legs[leg]);
-        assert.deepEqual(start, here, `${id}, ${leg}`);
-        here = end;
+    const start = readLine([legs[trips.zermatt.via[0]]]).points[0];
+    for (const [id, { via, stops }] of Object.entries(trips)) {
+      const parts = via.map((leg) => readLine([legs[leg]]).points);
+      assert.deepEqual(parts[0][0], start, id);
+      parts.slice(1).forEach((p, i) => assert.deepEqual(p[0], parts[i].at(-1), `${id}, ${via[i + 1]}`));
+      const line = readLine(via.map((leg) => legs[leg]));
+      for (const [x, y] of line.points) assert.ok(x > 0 && y > 0 && x < world.width && y < world.height, id);
+      // La longueur dessinée correspond aux kilomètres annoncés (13,1 m par unité au centre du Valais).
+      const d = destinations.find((x) => x.id === id)!;
+      assert.ok(Math.abs((line.total * 13.1) / 1000 / d.km - 1) < 0.12, `${id} ${(line.total * 13.1) / 1000}`);
+      let before = 0;
+      for (const s of stops) {
+        assert.ok(s.at > before && s.at < 1, `${id}, ${s.name}`);
+        before = s.at;
+        const [x, y] = pointAt(line, line.total * s.at);
+        assert.ok(Math.hypot(x - s.x, y - s.y) < 60, `${id}, ${s.name}`);
+        assert.ok(d.profile.some((p) => p.label === s.name), `${id}, ${s.name}`);
       }
-      assert.deepEqual(here, at, id);
     }
+  });
+
+  it("la caméra part et arrive juste, et cadre dans la place libre", () => {
+    const a = { x: 100, y: 200, k: 0.05 };
+    for (const b of [{ x: 9000, y: 7000, k: 0.3 }, { x: 100, y: 200, k: 0.3 }]) {
+      const { at } = flight(a, b, 1000);
+      for (const [t, v] of [[0, a], [1, b]] as const)
+        for (const key of ["x", "y", "k"] as const) assert.ok(Math.abs(at(t)[key] / v[key] - 1) < 1e-6, `${key} ${t}`);
+    }
+    const room = { left: 400, top: 100, right: 50, bottom: 50, width: 1400, height: 800 };
+    const v = frame({ x0: 1000, y0: 1000, x1: 3000, y1: 2000 }, room, 10);
+    const left = 700 + (1000 - v.x) * v.k;
+    const right = 700 + (3000 - v.x) * v.k;
+    assert.ok(left >= 399.9 && right <= 1350.1 && Math.abs(left - 400 - (1350 - right)) < 0.1);
   });
 });

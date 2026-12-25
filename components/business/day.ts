@@ -30,5 +30,7 @@ export const hoursOf = ({ start, end }: Day) => Math.ceil((end - start) / 60);
 
 export const steps = Array.from({ length: (LAST - FIRST) / STEP + 1 }, (_, i) => FIRST + i * STEP);
 
-export const returnHref = ({ start }: Day) => `/reservation?type=aller-retour&heure=${clock(start)}`;
+/** Minuit tombe le lendemain : cette heure de retour se choisit avec son jour, dans la réservation. */
+export const returnHref = ({ start, end }: Day) =>
+  `/reservation?type=aller-retour&heure=${clock(start)}${end < LAST ? `&retourHeure=${clock(end)}` : ""}`;
 export const charterHref = (day: Day) => `/reservation?type=mise-a-disposition&heure=${clock(day.start)}&dureeHeures=${hoursOf(day)}`;
