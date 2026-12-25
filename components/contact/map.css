@@ -1,70 +1,119 @@
-/* Carte des trajets. Même marge que `wrap`, pour du texte posé dans une grille qui va jusqu'au bord. */
-.gmap-edge { padding-inline: calc(max(0px, (100vw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); }
+/* Carte des trajets. Sur grand écran le relief occupe toute la section, la liste est posée dessus ;
+   ailleurs, la carte prend la largeur de l'écran entre la bande de choix et la note. */
+.gmap { position: relative; isolation: isolate; overflow: clip; scroll-margin-top: 5rem; }
+.gmap-stage { position: relative; height: min(118vw, 62svh, 36rem); min-height: 18rem; grid-area: map; overflow: hidden; }
+.gmap-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gmap-layer { position: absolute; inset: 0; cursor: grab; touch-action: pan-y pinch-zoom; user-select: none; }
+.gmap-layer:active { cursor: grabbing; }
 
-/* Sur téléphone, le plan est plus large que l'écran et l'est du pays sort du cadre : Granges reste lisible au centre. */
-.gmap-sheet { overflow: clip; margin-block: 1.5rem 0.5rem; }
-.gmap-plan { position: relative; isolation: isolate; width: 158%; margin-left: 0; background: var(--color-neige); }
-@media (min-width: 40rem) { .gmap-plan { width: 112%; } }
+/* Un nom : un point sans taille, posé par le script, et son texte d'un côté ou de l'autre. */
+.gmap-pin {
+  --r: 5px;
+  position: absolute; left: 0; top: 0; width: 0; height: 0; font-size: 0.9375rem; line-height: 1.2; font-weight: 500; white-space: nowrap;
+  opacity: 0; visibility: hidden; transition: opacity 250ms var(--ease-route), visibility 250ms;
+}
+.gmap-pin[data-ready]:not([data-out]) { opacity: 1; visibility: visible; }
+.gmap-pin::before { content: ""; position: absolute; inset: calc(-1 * var(--r)); border-radius: 50%; background: var(--color-neige); box-shadow: 0 0 0 3px var(--color-laque); transition: background-color 200ms, scale 200ms var(--ease-route); }
+.gmap-pin > span {
+  position: absolute; padding: 0.375rem 0.25rem;
+  text-shadow: 0 0 2px var(--color-laque), 0 0 2px var(--color-laque), 0 0 3px var(--color-laque), 0 0 4px var(--color-laque), 0 0 6px var(--color-laque), 0 0 8px var(--color-laque);
+}
+.gmap-pin b { margin-left: 0.4em; font-weight: 400; color: var(--color-brume); }
+.gmap-e:not([data-flip]) > span, .gmap-w[data-flip] > span { left: 0.625rem; top: 0; translate: 0 -50%; }
+.gmap-w:not([data-flip]) > span, .gmap-e[data-flip] > span { right: 0.625rem; top: 0; translate: 0 -50%; }
+.gmap-n > span { bottom: 0.4rem; left: var(--dx, 0px); translate: -50% 0; }
+.gmap-s > span { top: 0.4rem; left: var(--dx, 0px); translate: -50% 0; }
+.gmap-ne:not([data-flip]) > span, .gmap-nw[data-flip] > span { bottom: 0.1rem; left: 0.25rem; }
+.gmap-nw:not([data-flip]) > span, .gmap-ne[data-flip] > span { bottom: 0.1rem; right: 0.25rem; }
+.gmap-sw > span { top: 0.1rem; right: 0.1rem; }
+
+.gmap-goal { cursor: pointer; }
+/* La zone à toucher, plus large que le point. */
+.gmap-goal::after { content: ""; position: absolute; inset: -1rem; border-radius: 50%; }
+.gmap-goal b { display: none; }
+.gmap-goal[data-on] { z-index: 2; }
+.gmap-goal[data-on]::before { background: var(--color-lueur); scale: 1.3; }
+.gmap-goal[data-on] b { display: inline; }
+.gmap-home { --r: 7px; z-index: 3; color: var(--color-lueur); pointer-events: none; }
+.gmap-home::before { background: var(--color-lueur); }
+/* Un trajet choisi : les lieux traversés apparaissent, les autres arrivées ne gardent qu'un point. */
+.gmap-stop { --r: 3.5px; font-weight: 400; pointer-events: none; }
+.gmap-stop:not([data-on]) { display: none; }
+.gmap-stop[data-mute] > span { visibility: hidden; }
+.gmap-layer[data-chosen] .gmap-goal:not([data-on])::before { background: var(--color-granit); }
+.gmap-layer[data-chosen] .gmap-goal:not([data-on]) > span { visibility: hidden; }
+.gmap-layer[data-peek]:not([data-chosen]) .gmap-goal:not([data-on]) > span { opacity: 0.5; }
+/* Une arrivée posée sur la route choisie ferait croire à une étape. */
+.gmap-layer[data-chosen] .gmap-goal[data-near] { display: none; }
+.gmap-stage[data-far] .gmap-layer:not([data-chosen]) .gmap-goal:is([data-trip="sion-aeroport"], [data-trip="crans-montana"]):not([data-on]) { display: none; }
+.gmap-goal > span { transition: opacity 200ms; }
+
+.gmap-zoom { position: absolute; display: none; border-radius: var(--radius-control); overflow: hidden; background: rgb(11 13 15 / 0.82); border: 1px solid rgb(243 245 245 / 0.22); }
+.gmap-zoom button { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; color: var(--color-neige); transition: background-color 200ms, color 200ms; }
+.gmap-zoom button + button { border-top: 1px solid rgb(243 245 245 / 0.16); }
+.gmap-zoom button:active { background: var(--color-lueur); color: var(--color-laque); }
+
+.gmap-choice { min-width: 0; }
+.gmap-row { position: relative; display: flex; cursor: pointer; white-space: nowrap; color: rgb(243 245 245 / 0.84); transition: color 200ms; }
+.gmap-row input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; opacity: 0; cursor: pointer; }
+.gmap-row:has(:checked) { color: var(--color-neige); }
+.gmap-row:has(:focus-visible) { outline: 2px solid var(--color-neige); outline-offset: -2px; border-radius: 4px; }
+.gmap-time { color: var(--color-brume); }
+
+.gmap-notes { display: grid; color: rgb(243 245 245 / 0.8); }
+.gmap-notes > p { grid-area: 1 / 1; max-width: 42ch; visibility: hidden; opacity: 0; }
+.gmap-notes > p[data-on] { visibility: visible; opacity: 1; transition: opacity 300ms var(--ease-route) 100ms; }
+.gmap-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-top: 1.25rem; }
+.gmap-back { min-height: 2.75rem; font-weight: 500; text-decoration: underline; text-decoration-color: rgb(243 245 245 / 0.35); text-underline-offset: 6px; transition: text-decoration-color 200ms; }
+.gmap-credit { font-size: 0.8125rem; line-height: 1.45; color: var(--color-brume); }
+.gmap-credit a { text-decoration: underline; text-underline-offset: 3px; }
+
+.gmap-plain { padding-bottom: 4rem; }
+.gmap-plain a { display: flex; min-height: 3rem; align-items: center; justify-content: space-between; border-bottom: 1px solid rgb(243 245 245 / 0.15); }
+.gmap-plain span { color: var(--color-brume); }
+
+@media (max-width: 63.99rem) {
+  .gmap { display: grid; grid-template: "title" "list" "map" "panel" "credit" / minmax(0, 1fr); padding-block: 3.5rem 3rem; }
+  .gmap-text, .gmap-aside { display: contents; }
+  .gmap h2, .gmap-panel, .gmap-credit { padding-inline: clamp(1.25rem, 4vw, 4rem); }
+  .gmap h2 { grid-area: title; }
+  .gmap-choice { grid-area: list; margin-top: 1rem; }
+  .gmap-panel { grid-area: panel; padding-top: 1.5rem; }
+  .gmap-credit { grid-area: credit; margin-top: 2rem; }
+  .gmap-list { position: relative; display: flex; gap: 1.5rem; overflow-x: auto; overscroll-behavior-x: contain; padding-inline: clamp(1.25rem, 4vw, 4rem); scrollbar-width: none; }
+  .gmap-list::-webkit-scrollbar { display: none; }
+  .gmap-row { min-height: 3.25rem; align-items: center; gap: 0.5rem; border-bottom: 2px solid transparent; }
+  .gmap-row:has(:checked) { border-color: var(--color-lueur); }
+  .gmap-pin { font-size: 0.875rem; }
+  /* Trop serrés autour de Granges pour un petit plan : ces noms n'apparaissent que choisis. */
+  .gmap-goal:is([data-trip="sion-aeroport"], [data-trip="crans-montana"], [data-trip="saas-fee"]):not([data-on]) { display: none; }
+}
+
 @media (min-width: 64rem) {
-  .gmap-edge { padding-right: 2.5rem; }
-  .gmap-sheet { margin-block: 0; overflow: visible; }
-  .gmap-plan { width: 98%; max-width: 72rem; margin-left: 0; }
+  .gmap-stage { position: absolute; inset: 0; height: auto; }
+  /* Derrière la liste, le relief s'assombrit : le texte se lit sur toutes les montagnes. */
+  .gmap-stage::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: calc(max(0px, (100vw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem) + 30rem); background: linear-gradient(90deg, var(--color-laque) 50%, rgb(11 13 15 / 0.8) 78%, transparent); pointer-events: none; }
+  .gmap-layer { z-index: 0; }
+  .gmap-text { position: relative; z-index: 1; display: flex; min-height: max(47rem, min(100svh - 5rem, 58rem)); flex-direction: column; justify-content: center; padding-block: 3.5rem; pointer-events: none; }
+  .gmap-text :is(.gmap-choice, .gmap-panel) { pointer-events: auto; }
+  .gmap-aside { width: 23rem; }
+  .gmap h2 { font-size: 2.375rem; }
+  .gmap-list { margin-top: 1.5rem; border-top: 1px solid rgb(243 245 245 / 0.18); }
+  .gmap-row { min-height: 2.5rem; align-items: center; justify-content: space-between; border-bottom: 1px solid rgb(243 245 245 / 0.18); }
+  .gmap-row::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--color-lueur); transform: scaleX(0); transform-origin: left; transition: transform 350ms var(--ease-route); }
+  .gmap-row > span:first-of-type { transition: translate 250ms var(--ease-route); }
+  .gmap-row:has(:checked)::after { transform: none; }
+  .gmap-row:has(:checked) .gmap-time { color: var(--color-lueur); }
+  .gmap-panel { margin-top: 1.25rem; }
+  .gmap-credit { position: absolute; z-index: 1; right: calc(clamp(1.25rem, 4vw, 4rem) + 4rem); bottom: 1.25rem; max-width: 27rem; text-align: right; font-size: 0.75rem; text-shadow: 0 0 3px var(--color-laque), 0 0 5px var(--color-laque); }
+  .gmap-zoom { display: grid; right: clamp(1.25rem, 4vw, 4rem); bottom: 1.25rem; z-index: 2; }
 }
-/* Tant que l'on parcourt la liste, la carte reste sous les yeux. */
-@media (min-width: 64rem) and (min-height: 44rem) { .gmap-sheet { position: sticky; top: 5.5rem; align-self: start; } }
-
-.gmap-water { fill: #c5ced1; }
-.gmap-river { stroke: #5f7079; stroke-width: 5; }
-.gmap-road { stroke: #8b979d; stroke-width: 3; }
-.gmap-road-vs { stroke: var(--color-neige); stroke-width: 3.5; }
-
-/* Le trajet s'allume depuis Granges, comme des phares : un cercle s'ouvre, puis tout s'éteint sur place. */
-.gmap-lit { stroke-width: 9; opacity: 0; clip-path: circle(0% at var(--home)) view-box; transition: opacity 220ms var(--ease-route), clip-path 0ms 220ms; }
-
-.gmap-name, .gmap-home { position: absolute; width: 0; height: 0; font-size: 0.9375rem; line-height: 1.2; white-space: nowrap; --on: 0; --rest: 1; }
-.gmap-name::before, .gmap-home::before {
-  content: ""; position: absolute; inset: -4px; border-radius: 50%;
-  background: var(--color-neige); box-shadow: 0 0 0 1.5px var(--color-laque);
+@media (hover: hover) and (pointer: fine) {
+  .gmap-row:hover { color: var(--color-neige); }
+  .gmap-row:hover::after { transform: none; }
+  .gmap-row:hover > span:first-of-type { translate: 0.375rem 0; }
+  .gmap-zoom button:hover { background: var(--color-lueur); color: var(--color-laque); }
+  .gmap-goal:hover::before { background: var(--color-lueur); scale: 1.3; }
+  .gmap-back:hover { text-decoration-color: currentColor; }
 }
-.gmap-home::before { inset: -7px; background: var(--color-lueur); box-shadow: none; }
-.gmap-name > span, .gmap-home > span { position: absolute; padding: 0.5rem; font-weight: 500; }
-/* Un nom peut chevaucher le bord du Valais : la différence l'écrit en clair sur le noir et en noir sur le clair. */
-.gmap-name > span { color: var(--color-neige); mix-blend-mode: difference; opacity: max(var(--on), var(--rest)); transition: opacity 200ms var(--ease-route); }
-.gmap-name b { display: none; margin-left: 0.4em; font-weight: 500; }
-.gmap-right > span { left: 0.25rem; top: 50%; translate: 0 -50%; }
-.gmap-left > span { right: 0.25rem; top: 50%; translate: 0 -50%; }
-.gmap-up > span { bottom: 0.1rem; left: -1.25rem; }
-.gmap-down > span { top: 0.1rem; left: -1.75rem; }
-.gmap-low > span { top: 0; left: -0.75rem; }
-.gmap-name[data-to="crans-montana"] > span { left: auto; right: -0.75rem; bottom: 0.35rem; }
-@media (min-width: 80rem) { .gmap-name[data-to="zermatt"] > span { left: auto; right: 0; top: -1.6rem; } }
-.gmap-home > span { left: 0.35rem; top: -0.1rem; color: var(--color-lueur); }
-
-@media (max-width: 79.99rem) {
-  .gmap-name[data-to="geneve-aeroport"] > span { top: 0.5rem; left: -1.9rem; translate: none; }
-  .gmap-name[data-to="zermatt"] > span { top: 0.75rem; }
-}
-@media (min-width: 80rem) {
-  .gmap-name[data-to="saas-fee"] > span { left: 1.1rem; }
-  /* La durée de Verbier s'écrit à la place du nom de Zermatt. */
-  .gmap:has([data-to="verbier"]:is(:hover, :focus-visible)) .gmap-name[data-to="zermatt"] { --rest: 0; }
-}
-
-/* Quand un trajet est allumé, les autres noms s'effacent un peu. */
-.gmap:has([data-to]:is(:hover, :focus-visible)) .gmap-name { --rest: 0.45; }
-
-@media (max-width: 39.99rem) { .gmap-name[data-to="zurich-aeroport"] > span { left: auto; right: 0.25rem; } }
-/* Trop serrés pour les petits plans : ils n'apparaissent qu'allumés. */
-@media (max-width: 79.99rem) {
-  .gmap-home > span { left: -1.25rem; top: 0.2rem; }
-  .gmap-name:is([data-to="sion-aeroport"], [data-to="crans-montana"], [data-to="saas-fee"]) > span { --rest: 0; }
-}
-
-.gmap-list { border-top: 1px solid rgb(16 20 22 / 0.2); }
-.gmap-row {
-  position: relative;
-  display: flex; min-height: 3rem; align-items: center; justify-content: space-between; gap: 0.25rem 1rem;
-  border-bottom: 1px solid rgb(16 20 22 / 0.2);
-}
-.gmap-row::before { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--color-lueur-fonce); transform: scaleX(0); transform-origin: left; transition: transform 350ms var(--ease-route); }
-.gmap-row:not([data-to]):hover::before { transform: none; }
+@media (forced-colors: active) { .gmap-row:has(:checked) > span:first-of-type { text-decoration: underline; } .gmap-pin::before { background: CanvasText; } }
