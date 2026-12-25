@@ -75,5 +75,6 @@ test("la journée reste entre 2 et 14 heures, l'heure changée est respectée", 
       assert.equal(back.type, "aller-retour");
       assert.equal(Number(stay.heure.slice(0, 2)) * 60 + Number(stay.heure.slice(3)), d.start);
       assert.equal(back.heure, stay.heure);
+      assert.equal(back.retourHeure, d.end === LAST ? "" : `${String(Math.floor(d.end / 60)).padStart(2, "0")}:${String(d.end % 60).padStart(2, "0")}`);
     }
 });
