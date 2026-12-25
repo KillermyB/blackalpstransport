@@ -68,7 +68,7 @@ export function Header() {
   }, []);
 
   const linkCls = "inline-flex h-11 items-center rounded-control px-3 text-[0.9688rem]";
-  const here = "underline decoration-lueur decoration-2 underline-offset-8";
+  const here = "underline decoration-neige decoration-2 underline-offset-8";
   const link = (href: string) => ({ href, "aria-current": pathname === href ? ("page" as const) : undefined });
 
   return (

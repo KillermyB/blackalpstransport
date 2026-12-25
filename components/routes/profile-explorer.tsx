@@ -195,7 +195,7 @@ export function ProfileExplorer() {
                   key={x.id}
                   onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(x.id)}
                   onPointerLeave={() => setPeek(null)}
-                  className="group relative flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-4 whitespace-nowrap border-b-2 border-transparent text-brume transition-colors duration-200 ease-route hover:text-neige has-checked:border-lueur forced-colors:has-checked:underline has-checked:text-neige has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-neige lg:border-b lg:border-neige/15 lg:has-checked:border-neige/15 lg:has-focus-visible:outline-offset-2"
+                  className="group relative flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-4 whitespace-nowrap border-b-2 border-transparent text-brume transition-colors duration-200 ease-route hover:text-neige has-checked:border-neige forced-colors:has-checked:underline has-checked:text-neige has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-neige lg:border-b lg:border-neige/15 lg:has-checked:border-neige/15 lg:has-focus-visible:outline-offset-2"
                 >
                   <input
                     type="radio"
@@ -207,7 +207,7 @@ export function ProfileExplorer() {
                     className="absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none opacity-0"
                   />
                   <span className="flex items-center gap-3">
-                    <span aria-hidden="true" className="hidden size-2 rounded-full bg-neige/20 transition-colors duration-200 group-has-checked:bg-lueur lg:block" />
+                    <span aria-hidden="true" className="hidden size-2 rounded-full bg-neige/20 transition-colors duration-200 group-has-checked:bg-neige lg:block" />
                     {x.name}
                   </span>
                   <span aria-hidden="true" className="nums small hidden lg:block">{formatDuration(x.minutes)}</span>

@@ -18,9 +18,10 @@ const SCALE = 2;
 const W = 600;
 /** Marge du texte dans le message : la route commence et finit sur la même ligne. */
 const X = 32;
-const LAQUE = "#0b0d0f";
-const NEIGE = "#f3f5f5";
-const LUEUR = "#f4a261";
+const LAQUE = "#0a0a0a";
+const NEIGE = "#ffffff";
+/** La route suit la limite entre le noir et la couleur du message : un gris moyen se lit des deux côtés, en clair comme en sombre. */
+const ROUTE = "#8f8f8f";
 
 /** Un seul mot quand c'est possible : il est écrit en très grand. `aller` et `retour` : hauteur de la ligne d'écriture, pour que la montagne morde sur le mot sans le cacher. */
 const words: Record<string, { text: string; size: number; aller: number; retour: number }> = {
@@ -100,7 +101,7 @@ async function main() {
           <Logo width={132} x={X} y={28} />
           <div style={{ position: "absolute", left: (X - word.size * 0.05) * SCALE, top: ((back ? word.retour : word.aller) - word.size * 0.9) * SCALE, display: "flex", fontSize: word.size * SCALE, lineHeight: 1, letterSpacing: "-0.035em", whiteSpace: "nowrap" }}>{word.text}</div>
         </>,
-        `<path d="${path(points)}" fill="none" stroke="${LUEUR}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="7" fill="${LUEUR}"/>`,
+        `<path d="${path(points)}" fill="none" stroke="${ROUTE}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="7" fill="${ROUTE}"/>`,
       );
     }
   }

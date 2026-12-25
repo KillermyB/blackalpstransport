@@ -33,7 +33,7 @@ function Label({ l, here }: { l: PlacedLabel; here: boolean }) {
         <span className="absolute w-px bg-neige/35" style={{ left: `${l.x}%`, bottom: `${pct(l.alt)}%`, height: l.lift - 3 }} />
       )}
       <span
-        className={`absolute whitespace-nowrap text-[0.9375rem] leading-[19px] transition-colors duration-200 ${shift} ${l.role === "origin" ? "" : "profile-label"} ${here ? "text-lueur" : "text-neige"}`}
+        className={`absolute whitespace-nowrap text-[0.9375rem] leading-[19px] transition-colors duration-200 ${shift} ${l.role === "origin" ? "" : "profile-label"} ${here ? "text-neige" : "text-neige/75"}`}
         style={{ left: `${l.x}%`, bottom: `calc(${pct(l.alt)}% + ${l.lift}px)` }}
       >
         {l.text}
@@ -181,7 +181,7 @@ export function ProfileChart({ d, alts, f, now, changed, peek, chartRef, onMove,
           {/* La route déjà faite */}
           <div className="absolute inset-0" style={{ clipPath: `inset(-20px ${(100 - f * 100).toFixed(2)}% -20px -20px)` }}>
             <svg viewBox={`0 0 ${VIEW_W} ${ALT_MAX}`} preserveAspectRatio="none" className="h-full w-full overflow-visible">
-              <path d={line} fill="none" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="stroke-lueur" />
+              <path d={line} fill="none" strokeWidth="4" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="stroke-neige" />
             </svg>
           </div>
           <div key={d.id} className={changed ? "profile-labels" : ""}>
@@ -189,7 +189,7 @@ export function ProfileChart({ d, alts, f, now, changed, peek, chartRef, onMove,
           </div>
         </div>
 
-        <span aria-hidden="true" className="absolute bottom-0 w-px -translate-x-1/2 bg-lueur/55" style={{ left: `${f * 100}%`, height: bottom }} />
+        <span aria-hidden="true" className="absolute bottom-0 w-px -translate-x-1/2 bg-neige/55" style={{ left: `${f * 100}%`, height: bottom }} />
         <span className="profile-handle absolute size-5 -translate-x-1/2 translate-y-1/2" style={{ left: `${f * 100}%`, bottom }}>
           <input
             ref={slider}

@@ -41,7 +41,7 @@ export function Fleet() {
       <article className="fleet-night bg-laque text-neige">
         <h2 id="flotte-titre" className="fleet-heading display-lg">Notre flotte Mercedes, de la berline au minibus</h2>
         <h3 className="fleet-van"><span className="sr-only">Mercedes </span>Classe V</h3>
-        <Photo name="v-ciel-etoile" focus="50% 0%" quality={82} sizes="100vw" className="fleet-sky" />
+        <Photo name="v-ciel-etoile" focus="50% 0%" quality={82} imgClassName="grayscale" sizes="100vw" className="fleet-sky" />
         <div className="fleet-van-text">
           <p className="lead max-w-[24ch]">{typo(van.tagline)}</p>
           <p className="max-w-[42ch] text-neige/80">

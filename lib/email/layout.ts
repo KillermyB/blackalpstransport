@@ -43,11 +43,11 @@ const multiline = (s: string) => escapeHtml(s).replace(/\n/g, "<br>").replace(/\
 
 /* ---------- Styles ---------- */
 
-const NEIGE = "#f3f5f5";
-const ENCRE = "#101416";
-const GRANIT = "#536067";
-const TRAIT = "#ccd3d5";
-const LAQUE = "#0b0d0f";
+const NEIGE = "#ffffff";
+const ENCRE = "#0f0f0f";
+const GRANIT = "#5c5c5c";
+const TRAIT = "#d2d2d2";
+const LAQUE = "#0a0a0a";
 const FONT = "font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;";
 const TEXT = `${FONT}font-size:17px;line-height:26px;color:${ENCRE};`;
 const SMALL = `${FONT}font-size:15px;line-height:22px;color:${GRANIT};`;
@@ -71,18 +71,18 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 .act a{display:block!important}
 }
 @media (prefers-color-scheme:dark){
-.bg{background-color:#14181b!important}
-.t{color:#f3f5f5!important}
-.m{color:#a7b0b5!important}
-.r{border-color:#39424a!important}
-.b{background-color:#f3f5f5!important}
-.bt{color:#0b0d0f!important}
-.o{border-color:#a7b0b5!important}
+.bg{background-color:#141414!important}
+.t{color:#ffffff!important}
+.m{color:#b0b0b0!important}
+.r{border-color:#424242!important}
+.b{background-color:#ffffff!important}
+.bt{color:#0a0a0a!important}
+.o{border-color:#b0b0b0!important}
 }
-[data-ogsc] .t{color:#f3f5f5!important}
-[data-ogsc] .m{color:#a7b0b5!important}
-[data-ogsc] .bt{color:#0b0d0f!important}
-[data-ogsb] .b{background-color:#f3f5f5!important}
+[data-ogsc] .t{color:#ffffff!important}
+[data-ogsc] .m{color:#b0b0b0!important}
+[data-ogsc] .bt{color:#0a0a0a!important}
+[data-ogsb] .b{background-color:#ffffff!important}
 `.trim();
 
 /* ---------- Blocs ---------- */

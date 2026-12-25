@@ -6,7 +6,7 @@
   line-height: 0.96;
   letter-spacing: -0.035em;
 }
-.cover-shade { background: linear-gradient(to top, var(--color-laque), rgb(11 13 15 / 0.74) 24%, rgb(11 13 15 / 0) 50%); }
+.cover-shade { background: linear-gradient(to top, var(--color-laque), rgb(10 10 10 / 0.74) 24%, rgb(10 10 10 / 0) 50%); }
 /* Emi va de 42 % à 71 % de la hauteur de la photo : on place son visage à `--clear` du haut du cadre
    et on agrandit la photo juste assez pour remplir le bas, quel que soit l'écran. */
 .cover-photo {
@@ -28,7 +28,7 @@
 @media (max-width: 63.99rem) and (max-height: 32rem) and (orientation: landscape) {
   .cover-title { font-size: 4.25rem; }
   .cover-title br { display: none; }
-  .cover-shade { background: linear-gradient(to top, var(--color-laque), rgb(11 13 15 / 0.7) 40%, rgb(11 13 15 / 0.5) 62%, transparent 82%); }
+  .cover-shade { background: linear-gradient(to top, var(--color-laque), rgb(10 10 10 / 0.7) 40%, rgb(10 10 10 / 0.5) 62%, transparent 82%); }
   .cover-photo { --clear: 6.5rem; height: 24rem; }
 }
 
@@ -39,6 +39,6 @@
 @media (min-width: 64rem) {
   .cover { height: clamp(40rem, 100svh, 66rem); }
   .cover-title { font-size: min(8.2vw, 7.4rem); }
-  .cover-shade { background: linear-gradient(to top, rgb(11 13 15 / 0.9), rgb(11 13 15 / 0.66) 26%, rgb(11 13 15 / 0) 46%); }
+  .cover-shade { background: linear-gradient(to top, rgb(10 10 10 / 0.9), rgb(10 10 10 / 0.66) 26%, rgb(10 10 10 / 0) 46%); }
   .cover-photo { --clear: 6.75rem; height: auto; }
 }

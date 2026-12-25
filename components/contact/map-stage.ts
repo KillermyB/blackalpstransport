@@ -1,9 +1,8 @@
 import { boxOf, flight, frame, hold, pointAt, readLine, type Box, type Line, type Room, type View } from "./map-camera";
 import { legs, suisse, train, trips, valais, valaisFrame, world } from "./map-data";
 
-const LAQUE = "#0b0d0f";
-const LUEUR = "#f4a261";
-const NEIGE = "#f3f5f5";
+const LAQUE = "#0a0a0a";
+const NEIGE = "#ffffff";
 
 export const roads = new Map<string, Line>(Object.entries(trips).map(([id, t]) => [id, readLine(t.via.map((leg) => legs[leg]))]));
 const rail = readLine([train]);
@@ -236,16 +235,16 @@ export class MapStage {
     const quiet = Boolean(this.selected || this.hovered);
     if (this.opened) {
       stroke(paths.all, LAQUE, 4.5, 0.7, shown);
-      stroke(paths.all, quiet ? "#8b959a" : NEIGE, quiet ? 1.25 : 1.75, 1, shown);
+      stroke(paths.all, quiet ? "#7a7a7a" : NEIGE, quiet ? 1.25 : 1.75, 1, shown);
     }
-    const trail = (id: string, part: number, head: boolean, color = LUEUR) => {
+    const trail = (id: string, part: number, head: boolean, width = 4.5) => {
       const line = roads.get(id)!;
       const path = paths.roads.get(id)!;
       const dash = part < 1 ? [line.total * part, line.total * 2] : [];
       if (part <= 0) return;
-      stroke(path, LAQUE, 8, 0.75, dash);
-      stroke(path, color, 3.5, 1, dash);
-      if (id === "zermatt" && part === 1) stroke(paths.rail, color, 3, 1, [0.01, 7 * px]);
+      stroke(path, LAQUE, width + 5, 0.8, dash);
+      stroke(path, NEIGE, width, 1, dash);
+      if (id === "zermatt" && part === 1) stroke(paths.rail, NEIGE, width - 0.5, 1, [0.01, 7 * px]);
       if (!head || part >= 1) return;
       const [x, y] = pointAt(line, line.total * part);
       ctx.beginPath();
@@ -254,7 +253,7 @@ export class MapStage {
       ctx.fill();
     };
     if (this.selected) trail(this.selected, this.driven, true);
-    if (this.hovered && this.hovered !== this.selected) trail(this.hovered, this.lit, false, this.selected ? NEIGE : LUEUR);
+    if (this.hovered && this.hovered !== this.selected) trail(this.hovered, this.lit, false, this.selected ? 2.5 : 4.5);
 
     // Vue de loin, les noms autour de Granges se toucheraient.
     this.canvas.parentElement!.toggleAttribute("data-far", view.k < 0.045);

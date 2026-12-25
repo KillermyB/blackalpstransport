@@ -12,22 +12,21 @@ import { dayOf, distance, hoursOf, mapsHref, momentOf, people, timeOf } from "./
 function ridgeOf(trip?: TripMail) {
   const leg = trip?.trajets[0];
   const route = leg?.arrivee ? knownRoute(leg.depart, leg.arrivee) : undefined;
-  if (!leg || !route) return { line: RIDGE_LINE, known: false };
+  if (!leg || !route) return RIDGE_LINE;
   const alts = sample(route).filter((_, i) => i % 6 === 0);
   if (knownRoute("", leg.arrivee) !== route) alts.reverse();
   const low = Math.min(...alts);
   const span = Math.max(700, Math.max(...alts) - low);
   const points = alts.map((a, i) => `${((i / (alts.length - 1)) * 1200).toFixed(0)},${(196 - ((a - low) / span) * 186).toFixed(0)}`);
-  return { line: `M${points.join(" L")}`, known: true };
+  return `M${points.join(" L")}`;
 }
 
 /** Limite entre le noir et la neige : le relief de ce trajet-là. */
 export function RideRidge({ trip, className = "" }: { trip?: TripMail; className?: string }) {
-  const { line, known } = ridgeOf(trip);
+  const line = ridgeOf(trip);
   return (
     <svg viewBox="0 0 1200 224" preserveAspectRatio="none" aria-hidden="true" fill="none" className={`-mb-px block h-12 w-full sm:h-24 lg:h-36 ${className}`}>
       <path d={`${line} L1200,226 L0,226 Z`} fill="var(--color-neige)" />
-      {known && <path key={line} d={line} pathLength={1} stroke="var(--color-lueur)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
     </svg>
   );
 }

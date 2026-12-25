@@ -14,12 +14,11 @@
 }
 /* L'habitacle passe du jour au soir quand le plafond s'allume. */
 .sky-dusk {
-  background: rgb(104 95 94);
+  background: rgb(97 97 97);
   mix-blend-mode: multiply;
   opacity: 0;
-  transition: opacity 500ms var(--ease-route), background-color 500ms var(--ease-route);
+  transition: opacity 500ms var(--ease-route);
 }
-.sky[data-tint="bleu"] .sky-dusk { background: rgb(84 88 116); }
 .sky[data-on] .sky-dusk { opacity: 1; transition-duration: 1200ms; }
 .sky-stars { position: absolute; inset: 0 0 auto; width: 100%; height: 40%; pointer-events: none; }
 
@@ -34,7 +33,7 @@
   width: 3.25rem;
   height: 1.875rem;
   padding: 0.1875rem;
-  border: 1px solid rgb(243 245 245 / 0.5);
+  border: 1px solid rgb(255 255 255 / 0.5);
   border-radius: 999px;
   transition: background-color 200ms var(--ease-route), border-color 200ms var(--ease-route);
 }
@@ -51,23 +50,5 @@
 .sky-switch:active .sky-track { border-color: var(--color-neige); }
 @media (hover: hover) { .sky-switch:hover .sky-track { border-color: var(--color-neige); } }
 
-.sky-tints { display: flex; flex: none; }
-.sky-tint {
-  display: inline-flex;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.875rem;
-  cursor: pointer;
-  color: var(--color-brume);
-  transition: color 200ms var(--ease-route);
-}
-.sky-dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; outline: 1px solid transparent; outline-offset: 4px; transition: outline-color 200ms var(--ease-route); }
-.sky-tint:has(:checked) { color: var(--color-neige); }
-.sky-tint:has(:checked) .sky-dot { outline-color: var(--color-neige); }
-.sky-tint:has(:focus-visible) { outline: 2px solid var(--color-lueur); outline-offset: 2px; border-radius: 4px; }
-@media (hover: hover) { .sky-tint:hover { color: var(--color-neige); } }
-@media (min-width: 40rem) { .sky-tints { gap: 1rem; margin-right: -0.5rem; } .sky-tint { padding-inline: 0.5rem; } }
 @media (min-width: 40rem) and (max-width: 63.99rem) { .sky-frame { aspect-ratio: 4 / 3; } }
 @media (min-width: 64rem) { .sky-frame { aspect-ratio: 1.12; } }

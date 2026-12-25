@@ -19,7 +19,7 @@
   inset: auto 0 -1px;
   z-index: 2;
   height: 46%;
-  background: linear-gradient(to top, var(--color-laque) 4%, rgb(11 13 15 / 0.72) 34%, transparent);
+  background: linear-gradient(to top, var(--color-laque) 4%, rgb(10 10 10 / 0.72) 34%, transparent);
 }
 
 .stage-name {
@@ -63,7 +63,7 @@
   align-items: center;
   justify-content: center;
   height: 3rem;
-  border-top: 1px solid rgb(243 245 245 / 0.22);
+  border-top: 1px solid rgb(255 255 255 / 0.22);
   color: var(--color-brume);
   cursor: pointer;
   font-stretch: 120%;
@@ -85,9 +85,9 @@
   .stage-digit:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .stage-check:not(:has(:checked)) .stage-box > * { visibility: hidden; }
 }
-.stage-digit:has(:focus-visible) { outline: 2px solid var(--color-lueur); outline-offset: 3px; z-index: 1; }
+.stage-digit:has(:focus-visible) { outline: 2px solid var(--color-neige); outline-offset: 3px; z-index: 1; }
 @media (hover: hover) {
-  .stage-digit:not([data-off], :has(:checked)):hover { background: rgb(243 245 245 / 0.1); color: var(--color-neige); }
+  .stage-digit:not([data-off], :has(:checked)):hover { background: rgb(255 255 255 / 0.1); color: var(--color-neige); }
 }
 
 .stage-check { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.75rem; cursor: pointer; }
@@ -96,13 +96,13 @@
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  border: 1px solid rgb(243 245 245 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.55);
   border-radius: 5px;
   color: transparent;
   transition: background-color 200ms var(--ease-route), color 200ms var(--ease-route);
 }
 .stage-check:has(:checked) .stage-box { background: var(--color-neige); border-color: var(--color-neige); color: var(--color-laque); }
-.stage-check:has(:focus-visible) { outline: 2px solid var(--color-lueur); outline-offset: 4px; border-radius: 4px; }
+.stage-check:has(:focus-visible) { outline: 2px solid var(--color-neige); outline-offset: 4px; border-radius: 4px; }
 
 @media (min-width: 40rem) {
   .stage-name { margin-top: -5rem; }

@@ -4,8 +4,8 @@
 .outings-side { width: 58%; aspect-ratio: 3 / 4; margin: -5rem var(--edge) 0 auto; outline: 8px solid var(--color-laque); }
 .outings-text { padding: 2.5rem var(--edge) 3.5rem; }
 
-.outings-sizes { border-block: 1px solid rgb(243 245 245 / 0.16); }
-.outings-sizes li + li { border-top: 1px solid rgb(243 245 245 / 0.16); }
+.outings-sizes { border-block: 1px solid rgb(255 255 255 / 0.16); }
+.outings-sizes li + li { border-top: 1px solid rgb(255 255 255 / 0.16); }
 .outings-size {
   display: grid;
   grid-template-columns: 7rem 1fr;
@@ -15,7 +15,7 @@
   transition: background-color 200ms var(--ease-route);
 }
 .outings-number { font-stretch: 125%; font-weight: 320; font-size: 2rem; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; }
-@media (hover: hover) { .outings-size:hover { background: rgb(243 245 245 / 0.06); } }
+@media (hover: hover) { .outings-size:hover { background: rgb(255 255 255 / 0.06); } }
 
 @media (min-width: 48rem) {
   .outings { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; padding-left: var(--edge); }
@@ -25,7 +25,7 @@
   .outings-text { grid-column: 6 / 12; grid-row: 3; padding: 3rem 0 0; }
   .outings + * { padding-top: clamp(4rem, 7vw, 6.5rem); }
   .outings-sizes { display: grid; grid-template-columns: repeat(3, 1fr); }
-  .outings-sizes li + li { border-top: 0; border-left: 1px solid rgb(243 245 245 / 0.16); }
+  .outings-sizes li + li { border-top: 0; border-left: 1px solid rgb(255 255 255 / 0.16); }
   .outings-size { grid-template-columns: 1fr; padding: 1.75rem 1.5rem; }
   .outings-sizes li:first-child .outings-size { padding-left: 0; }
   .outings-number { font-size: clamp(2.5rem, 5.2vw, 5rem); letter-spacing: -0.04em; }

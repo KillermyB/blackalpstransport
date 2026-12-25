@@ -1,18 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  /* Laque, roche et neige : les noirs de la carrosserie, les gris du Valais en hiver */
-  --color-laque: #0b0d0f;
-  --color-roche: #14181b;
-  --color-ardoise: #21272b;
-  --color-neige: #f3f5f5;
-  --color-givre: #e3e8e9;
-  --color-encre: #101416;
-  --color-brume: #a7b0b5;
-  --color-granit: #536067;
-  /* Lueur : la forêt d'automne et les phares. Rare : une action ou un tracé. */
-  --color-lueur: #f4a261;
-  --color-lueur-fonce: #9c4a12;
+  /* Noir et blanc, et des gris neutres entre les deux : la carrosserie et la neige. Aucune couleur d'accent :
+     une action, un tracé ou un choix se voit à l'inversion, à l'épaisseur du trait ou au plein. */
+  --color-laque: #0a0a0a;
+  --color-roche: #141414;
+  --color-ardoise: #242424;
+  --color-neige: #ffffff;
+  --color-givre: #ebebeb;
+  --color-encre: #0f0f0f;
+  --color-brume: #b0b0b0;
+  --color-granit: #5c5c5c;
+  /* Seule couleur du site : une erreur de saisie. */
   --color-erreur: #b3261e;
   --color-erreur-clair: #ffb4a9;
 
@@ -49,7 +48,7 @@
   h1, h2, h3, h4 { text-wrap: balance; }
   p, li, dd { text-wrap: pretty; }
   figcaption { text-wrap: balance; }
-  ::selection { background: var(--color-lueur); color: var(--color-laque); }
+  ::selection { background: var(--trace); color: var(--trace-ink); }
   :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
   button, a, input, select, textarea, summary { -webkit-tap-highlight-color: transparent; }
   button { cursor: pointer; }
@@ -152,7 +151,7 @@ html:has(.site-menu[open]) { overflow: hidden; }
 @keyframes loader-name { from { opacity: 0; transform: translateY(10px); } }
 @keyframes loader-out { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
 
-/* Boutons : au survol, la couleur traverse le bouton, coupée en biais comme la pente de la crête. */
+/* Boutons : au survol, le noir et le blanc s'inversent, coupés en biais comme la pente de la crête. */
 .btn { position: relative; isolation: isolate; overflow: hidden; }
 .btn::before {
   content: "";
@@ -164,10 +163,10 @@ html:has(.site-menu[open]) { overflow: hidden; }
   transition: transform 460ms var(--ease-route);
 }
 
-/* La couleur du trait dépend du fond : la lueur sur la laque, sa version foncée sur la neige. */
-:root { --trace: var(--color-lueur-fonce); }
-:is(.bg-laque, .bg-roche, .text-neige) { --trace: var(--color-lueur); }
-:is(.bg-neige, .bg-givre, .text-encre) { --trace: var(--color-lueur-fonce); }
+/* Le trait est à l'opposé du fond : blanc sur la laque, noir sur la neige. */
+:root { --trace: var(--color-encre); --trace-ink: var(--color-neige); }
+:is(.bg-laque, .bg-roche, .text-neige) { --trace: var(--color-neige); --trace-ink: var(--color-laque); }
+:is(.bg-neige, .bg-givre, .text-encre) { --trace: var(--color-encre); --trace-ink: var(--color-neige); }
 
 /* Une ligne de liste cliquable : le trait de route parcourt son filet, le titre avance d'un pas. */
 .trace-row { position: relative; }
@@ -190,7 +189,7 @@ html:has(.site-menu[open]) { overflow: hidden; }
   position: absolute;
   inset: auto 0 -0.3em;
   height: 2px;
-  background: var(--color-lueur);
+  background: currentColor;
   transform: scaleX(0);
   transform-origin: right;
   transition: transform 360ms var(--ease-route);
@@ -203,7 +202,7 @@ html:has(.site-menu[open]) { overflow: hidden; }
   :is(a, button, summary):hover > .nav-label::after { transform: none; transform-origin: left; }
   .trace-row:hover::after { transform: none; transform-origin: left; }
   .trace-row:hover > :first-child { translate: 0.5rem 0; }
-  /* Tout lien souligné prend la couleur de la route. */
+  /* Le trait d'un lien souligné s'épaissit et devient plein. */
   :is(a, button).underline:hover, a:hover > .underline { text-decoration-color: var(--trace); text-decoration-thickness: 2px; }
 
   /* Les pictogrammes disent ce que fait le lien : la flèche part, le téléphone sonne. */

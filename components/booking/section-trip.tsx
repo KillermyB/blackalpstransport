@@ -34,7 +34,7 @@ export function SectionTrip({ draft: d, errors, onChange }: Props) {
                 type="radio" name="type" value={t} checked={d.type === t} onChange={() => onChange({ type: t })}
                 className="peer absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
               />
-              <span className="flex min-h-12 items-center border-b-2 border-transparent text-neige/75 transition-colors duration-150 peer-checked:border-lueur peer-checked:font-medium peer-checked:text-neige peer-hover:text-neige peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-neige">
+              <span className="flex min-h-12 items-center border-b-2 border-transparent text-neige/75 transition-colors duration-150 peer-checked:border-neige peer-checked:font-medium peer-checked:text-neige peer-hover:text-neige peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-neige">
                 {tripTypeLabels[t]}
               </span>
             </label>

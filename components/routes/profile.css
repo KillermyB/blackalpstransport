@@ -34,7 +34,7 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--color-lueur);
+  background: var(--color-neige);
   box-shadow: 0 0 0 5px var(--color-laque);
   transition: transform 200ms var(--ease-route);
 }
