@@ -34,7 +34,7 @@ const ranges = fleet
 const START = 4;
 const first = vehicleFor(START, false);
 
-type Group = { count: number; wheelchair: boolean };
+type Group = { count: number; wheelchair: boolean; before?: number };
 
 /** « /flotte?personnes=9 » ou « ?personnes=2&fauteuil=1 » ; une valeur hors bornes est ramenée dedans. */
 function readGroup(search: string): Group {
@@ -170,7 +170,8 @@ export function Stage() {
                 type="checkbox"
                 autoComplete="off"
                 checked={wheelchair}
-                onChange={() => choose({ wheelchair: !wheelchair, count: wheelchair ? count : Math.min(count, adaptedMax) })}
+                // Décocher rend le nombre choisi avant, s’il avait fallu le réduire.
+                onChange={() => choose(wheelchair ? { wheelchair: false, count: chosen?.before ?? count } : { wheelchair: true, count: Math.min(count, adaptedMax), before: count })}
                 className="sr-only"
               />
               <span aria-hidden className="stage-box"><Check size={16} strokeWidth={2.25} /></span>

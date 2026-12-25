@@ -193,7 +193,7 @@ export function ProfileExplorer() {
                   key={x.id}
                   onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(x.id)}
                   onPointerLeave={() => setPeek(null)}
-                  className="group relative flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-4 whitespace-nowrap border-b-2 border-transparent text-brume transition-colors duration-200 ease-route hover:text-neige has-checked:border-lueur has-checked:text-neige has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-neige lg:border-b lg:border-neige/15 lg:has-checked:border-neige/15 lg:has-focus-visible:outline-offset-2"
+                  className="group relative flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-4 whitespace-nowrap border-b-2 border-transparent text-brume transition-colors duration-200 ease-route hover:text-neige has-checked:border-lueur forced-colors:has-checked:underline has-checked:text-neige has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-neige lg:border-b lg:border-neige/15 lg:has-checked:border-neige/15 lg:has-focus-visible:outline-offset-2"
                 >
                   <input
                     type="radio"

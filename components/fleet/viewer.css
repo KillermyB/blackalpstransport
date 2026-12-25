@@ -23,6 +23,9 @@
   transition: background-color 200ms var(--ease-route), color 200ms var(--ease-route);
 }
 @media (hover: hover) { .zoom:hover .zoom-mark { background: var(--color-neige); color: var(--color-laque); } }
+/* La photo s'approche dans son cadre, sans en sortir. */
+.zoom img { transition: scale 700ms var(--ease-route); }
+@media (hover: hover) and (pointer: fine) { .zoom:hover img { scale: 1.035; } }
 .zoom:active .zoom-mark { background: var(--color-neige); color: var(--color-laque); }
 /* Pendant que la photo est ouverte, sa place reste vide dans la page. */
 .zoom[data-away] > :not(.sr-only) { visibility: hidden; }
@@ -112,7 +115,7 @@
 }
 
 /* Écran large, ou téléphone couché : la photo prend toute la hauteur, le texte va dans la marge. */
-@media (min-width: 1024px), (orientation: landscape) and (max-height: 500px) {
+@media (min-width: 64rem), (orientation: landscape) and (max-height: 500px) {
   .viewer { --margin: clamp(11.5rem, 21vw, 22rem); }
   .viewer-slide { padding: 0 var(--margin); }
   .viewer-ui {
@@ -122,6 +125,6 @@
   .viewer-caption { align-self: end; min-height: 0; }
   .viewer-steps { align-self: end; justify-self: end; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .viewer-ui { padding: 2rem; }
 }

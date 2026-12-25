@@ -5,12 +5,12 @@ import { Photo } from "@/components/ui/photo";
 import { vehicleById, type VehicleId } from "@/lib/fleet";
 import "./fleet.css";
 
-function Actions({ id, dark = false, more, className = "" }: { id: VehicleId; dark?: boolean; more?: string; className?: string }) {
+function Actions({ id, dark = false, more, detail = id, className = "" }: { id: VehicleId; dark?: boolean; more?: string; detail?: string; className?: string }) {
   return (
     <div className={`flex flex-wrap items-center gap-x-6 gap-y-2 max-sm:gap-x-4 ${className}`}>
       <ButtonLink href={bookingHref(id)} variant={dark ? "snow" : "black"} className="max-sm:px-4">Réserver {withArticle[id]}</ButtonLink>
       <Link
-        href={`/flotte#${id}`}
+        href={`/flotte#${detail}`}
         className={`inline-flex min-h-11 items-center underline underline-offset-4 transition-colors duration-200 ${
           dark ? "decoration-neige/40 hover:decoration-neige" : "decoration-encre/30 hover:decoration-encre"
         }`}
@@ -47,7 +47,7 @@ export function Fleet() {
           <p className="max-w-[42ch] text-neige/80">
             {typo(van.description)} <span className="whitespace-nowrap font-medium text-neige">{typo(van.capacity)}.</span>
           </p>
-          <Actions id="classe-v" dark more="Allumer le plafond étoilé" />
+          <Actions id="classe-v" dark more="Allumer le plafond étoilé" detail="plafond" />
         </div>
       </article>
 

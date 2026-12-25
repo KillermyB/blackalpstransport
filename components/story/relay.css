@@ -94,12 +94,12 @@
 .relay-2014 { font-stretch: 80%; margin-bottom: calc(-47.4 * var(--u)); }
 .relay-2026 { left: calc(500.8 * var(--u)); font-stretch: 125%; color: color-mix(in srgb, var(--color-encre) calc(var(--p) * 100%), #7c878d); }
 
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   .relay-crest { margin-top: calc(11cqw + 2rem); }
   .relay-figure { font-size: 14cqw; bottom: calc(100% + 290 * var(--u) + 1.6cqw + 0.75rem); }
   .relay-dates { grid-template-columns: 57cqw 1fr; gap: 0; padding-block: 2.5rem 1.5rem; }
 }
 /* La date de 2026 monte à côté du titre. */
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .relay-crest { margin-top: 7.5cqw; }
 }

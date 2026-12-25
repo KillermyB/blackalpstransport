@@ -18,6 +18,7 @@ const data = {
       legalName: site.legalName,
       description: "Entreprise familiale de transport avec chauffeur, à Granges en Valais.",
       url: site.url,
+      logo: `${site.url}/icon-512.png`,
       image: `${site.url}/opengraph-image`,
       telephone: site.phoneIntl,
       email: site.email,

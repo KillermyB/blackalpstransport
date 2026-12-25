@@ -30,7 +30,7 @@ export function DestinationLine({ children }: { children?: ReactNode }) {
           </>
         )}
       </p>
-      <div className="mt-6 grid gap-x-12 gap-y-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+      <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <PlaceCombobox
           id="partir-de" name="depart" label="En partant de" placeholder="Adresse ou ville" optional className="place-line"
           value={depart} other={arrivee} onValue={setDepart}

@@ -23,7 +23,7 @@ export function Compare() {
               </p>
               <div className="lg:pt-5">
                 <h3 className="display-md">
-                  <a href={`#${v.id}`} className="underline decoration-transparent underline-offset-[6px] transition-colors duration-200 hover:decoration-current">
+                  <a href={`#${v.id}`} className="underline decoration-transparent underline-offset-[6px] transition-colors duration-200 hover:decoration-(--trace)">
                     {v.name}
                   </a>
                 </h3>

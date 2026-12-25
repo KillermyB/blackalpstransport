@@ -25,7 +25,7 @@
 }
 
 /* Téléphone couché : le titre reste sous l'en-tête et sous le visage d'Emi. */
-@media (max-width: 1023px) and (max-height: 32rem) and (orientation: landscape) {
+@media (max-width: 63.99rem) and (max-height: 32rem) and (orientation: landscape) {
   .cover-title { font-size: 4.25rem; }
   .cover-title br { display: none; }
   .cover-shade { background: linear-gradient(to top, var(--color-laque), rgb(11 13 15 / 0.7) 40%, rgb(11 13 15 / 0.5) 62%, transparent 82%); }
@@ -36,7 +36,7 @@
 .bleed-frame { container-type: inline-size; }
 .bleed-text { padding-inline: calc(max(0px, (100cqw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); }
 
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .cover { height: clamp(40rem, 100svh, 66rem); }
   .cover-title { font-size: min(8.2vw, 7.4rem); }
   .cover-shade { background: linear-gradient(to top, rgb(11 13 15 / 0.9), rgb(11 13 15 / 0.66) 26%, rgb(11 13 15 / 0) 46%); }

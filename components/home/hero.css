@@ -33,8 +33,8 @@
   --car: polygon(26% 32%, 40% 30%, 55% 33%, 80% 47%, 81% 58%, 60% 67%, 44% 66%, 17% 54%, 18% 40%);
 }
 /* Phares de s-lac, l'avant de la voiture vers la droite : le plus proche, puis le plus loin. */
-.une-light-1 { --x: 49.6%; --y: 58.4%; --w: 6.4%; --r: -8deg; }
-.une-light-2 { --x: 76.6%; --y: 52.4%; --w: 5%; --r: -8deg; }
+.une-light-1 { --x: 50%; --y: 58.4%; --w: 8.6%; --r: 8deg; }
+.une-light-2 { --x: 77%; --y: 53.6%; --w: 4.6%; --r: 30deg; }
 .une-plate {
   position: absolute;
   top: var(--top);
@@ -190,15 +190,14 @@
     --h: max(163.26cqw, 100cqh);
     --top: calc((100cqh - var(--h)) * 0.6);
     --left: calc((100cqw - var(--h) * var(--ratio)) * 0.52);
-    /* s-route : la voiture vue de l'arrière, donc des feux rouges. Places estimées depuis le toit ;
-       passer --feux à « block » après les avoir calées sur la photo. */
-    --feux: none;
+    /* s-route : la voiture vue de l'arrière, donc des feux rouges. */
+    --feux: block;
     --lampe: #f0463c;
     --verre: #8c1a14;
     --car: polygon(33% 39%, 72% 39%, 80% 48%, 80% 63%, 25% 63%, 25% 48%);
   }
-  .une-light-1 { --x: 33%; --y: 48.7%; --w: 12%; --r: -4deg; }
-  .une-light-2 { --x: 71.5%; --y: 48.7%; --w: 12%; --r: 4deg; }
+  .une-light-1 { --x: 32.6%; --y: 52.3%; --w: 13%; --r: 0deg; }
+  .une-light-2 { --x: 72%; --y: 52.3%; --w: 13%; --r: 0deg; }
   .une-behind {
     clip-path: polygon(
       0 0, 100% 0, 100% 40.8%, 72.2% 40.8%,

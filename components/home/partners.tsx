@@ -17,7 +17,7 @@ export function Partners() {
                 rel="noopener noreferrer"
                 className="group block min-h-11"
               >
-                <span className="display-md block text-balance underline decoration-encre/25 decoration-1 underline-offset-[0.2em] transition-colors duration-200 group-hover:decoration-encre group-active:decoration-encre">
+                <span className="display-md block text-balance underline decoration-encre/25 decoration-1 underline-offset-[0.2em] transition-colors duration-200 group-hover:decoration-(--trace) group-active:decoration-encre">
                   {p.name}
                 </span>
                 <span className="mt-1.5 block text-granit">{p.detail}<span className="sr-only"> (nouvel onglet)</span></span>

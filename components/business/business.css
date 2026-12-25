@@ -17,12 +17,12 @@
 .day-title { display: block; font-stretch: 125%; font-weight: 340; letter-spacing: -0.035em; font-size: min(9vw, 5.5rem); line-height: 1.02; }
 .day-title-end { display: block; }
 
-@media (min-width: 640px) {
+@media (min-width: 40rem) {
   .biz-title { padding-top: clamp(5.75rem, 13svh, 9rem); }
   .biz-hero-actions { display: flex; justify-content: center; }
 }
 /* Écran large : la photo garde son format de portrait, le noir l'encadre. */
-@media (min-width: 640px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 40rem) and (min-aspect-ratio: 1/1) {
   .biz-hero-photo { inset: 0 20vw; height: 100%; }
   .biz-hero-shade {
     background:
@@ -32,12 +32,12 @@
   .biz-title-start { font-size: clamp(1.25rem, 2.3vw, 2.5rem); }
   .biz-title-main { font-size: min(9vw, max(14.4svh, 4.5rem), 9rem); }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .day-title { font-size: min(6.2vw, 5.5rem); }
   .day-title-end { padding-left: 16.6%; }
 }
 /* Le texte dans la marge de gauche, les actions dans celle de droite, sur les marges de l'en-tête. */
-@media (min-width: 1280px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 80rem) and (min-aspect-ratio: 1/1) {
   .biz-hero-photo { inset-inline: max(22vw, 50vw - 25.5rem); }
   .biz-hero-shade { background: linear-gradient(rgb(11 13 15 / 0.5), rgb(11 13 15 / 0.28) 42%, transparent 54%), linear-gradient(to top, rgb(11 13 15 / 0.7), transparent 22%); }
   .biz-hero-foot { display: flex; align-items: end; justify-content: space-between; padding-bottom: 3rem; text-align: left; }
@@ -45,7 +45,7 @@
   .biz-hero-actions { display: grid; margin-top: 0; }
 }
 /* La photo ne s'élargit plus : le titre s'arrête avant l'étoile. */
-@media (min-width: 1600px) and (min-aspect-ratio: 1/1) {
+@media (min-width: 100rem) and (min-aspect-ratio: 1/1) {
   .biz-title { padding-top: clamp(5.75rem, 11svh, 7rem); }
   .biz-title-main { font-size: min(15svh, 7.75rem); }
 }
@@ -96,7 +96,7 @@
   width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; pointer-events: auto; cursor: ew-resize;
   background: radial-gradient(circle, var(--color-laque) 0.2rem, var(--color-lueur) 0.25rem 0.8125rem, transparent 0.875rem);
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .day { grid-template-rows: 6rem 4rem 6rem; }
   .day-grip { top: calc(6rem + 0.625rem); }
   .day-formula { display: grid; grid-template-columns: 5fr 7fr; column-gap: 2rem; align-items: baseline; }
@@ -177,7 +177,7 @@
 .sheet-sign .sign-logo { width: 22%; }
 .sheet-sign .sign-room { align-items: center; }
 
-@media (min-width: 640px) {
+@media (min-width: 40rem) {
   .guests-frame { aspect-ratio: 4 / 3; }
   .sign-form { margin-top: -8rem; }
   .sign-card { aspect-ratio: 16 / 8.6; max-width: 40rem; }
@@ -185,7 +185,7 @@
   .sign-field-place { grid-column: 1 / -1; max-width: 22rem; }
   .sign-actions { grid-column: 1 / -1; display: flex; }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .guests { padding-top: 0; }
   .guests-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto auto; }
   .guests-text { grid-area: 1 / 1 / 2 / 8; padding-top: clamp(4.5rem, 8vw, 7.5rem); padding-right: 3rem; }
@@ -217,16 +217,17 @@
 .seat { display: grid; grid-template-columns: 8.5rem 1fr; align-items: center; padding-block: 1.25rem; border-bottom: 1px solid rgb(16 20 22 / 0.15); }
 .seat-figure { font-size: 6rem; font-weight: 340; line-height: 0.8; letter-spacing: -0.045em; font-variant-numeric: lining-nums; }
 .seat-label { display: flex; align-items: center; justify-content: space-between; gap: 1rem; line-height: 1.45; }
-@media (min-width: 640px) {
+@media (min-width: 40rem) {
   .cabin-frame { aspect-ratio: 1; }
   .cabin-spread { display: grid; grid-template-columns: 3fr 2fr; }
   .cabin-main { grid-column: 1 / -1; }
   .cabin-detail { width: auto; margin: 3.25rem clamp(1.25rem, 4vw, 4rem) 4.5rem 0; }
   .seats { display: grid; grid-template-columns: 3fr 4fr 6fr; column-gap: clamp(1.5rem, 4vw, 4rem); border: 0; }
   .seat { grid-template-columns: 1fr; row-gap: 1.75rem; padding: 1.75rem 0 0; border: 0; border-top: 1px solid var(--color-encre); }
+  .seat.trace-row::after { inset: -1px 0 auto; }
   .seat-figure { font-size: clamp(8rem, 15vw, 14rem); }
 }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .cabin-spread { grid-template-columns: repeat(12, minmax(0, 1fr)); padding-bottom: clamp(5rem, 8vw, 7.5rem); }
   .cabin-main { grid-area: 1 / 1 / 3 / 8; margin-top: calc(-1 * min(4.5vw, 5rem)); }
   .cabin-text h2 { font-size: min(4.7vw, 4.75rem); }

@@ -24,7 +24,7 @@ export function CtaBand({
     <section data-own-actions className="bg-laque text-neige">
       <div className="wrap section-y">
         <div data-reveal>
-          <div className="grid gap-x-12 gap-y-6 lg:grid-cols-12 lg:items-end">
+          <div className="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-12 lg:items-end">
             <h2 className="display-xl max-w-[16ch] lg:col-span-7">{title ?? "Dites-nous où vous allez"}</h2>
             <div className="lg:col-span-5 xl:col-start-8">
               <p className="lead max-w-[44ch] text-neige/80">{text}</p>

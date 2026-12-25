@@ -25,7 +25,7 @@
 /* Coupure : une crevasse de ciel dans la montagne. */
 .road-gap { position: absolute; top: 0; bottom: 6%; background: var(--color-laque); clip-path: polygon(0 0, 100% 0, 92% 66%, 68% 78%, 52% 100%, 40% 84%, 14% 73%); }
 
-@media (min-width: 640px) {
+@media (min-width: 40rem) {
   .road-title { font-size: min(8.6vw, 7.75rem); white-space: nowrap; }
   .road-title > span { display: inline; }
   .road-view { margin-top: 0; }

@@ -61,4 +61,4 @@ export function RoadEnd({ title, text, road: state, children }: Props) {
 
 /** Une ligne de la liste des issues : le lien en grand, sa précision à droite. */
 export const exitRow =
-  "group display-md flex min-h-16 w-full items-center justify-between gap-6 border-b border-encre/20 py-3 text-left transition-colors duration-200 hover:border-encre [&>svg]:shrink-0";
+  "trace-row group display-md flex min-h-16 w-full items-center justify-between gap-6 border-b border-encre/20 py-3 text-left [&>svg]:shrink-0";

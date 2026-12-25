@@ -38,11 +38,11 @@ export function Outings() {
         <ul className="outings-sizes nums">
           {groups.map((g) => (
             <li key={g.size}>
-              <Link href={`/reservation?type=mise-a-disposition&${g.query}`} className="outings-size">
+              <Link href={`/reservation?type=mise-a-disposition&${g.query}`} className="outings-size trace-row group">
                 <span className="outings-number">{g.size}</span>
                 <span className="flex items-center justify-between gap-3">
                   <span>personnes en {g.vehicle}</span>
-                  <ArrowRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0" />
+                  <ArrowRight aria-hidden size={20} strokeWidth={1.5} className="shrink-0 transition-transform duration-200 ease-route group-hover:translate-x-1" />
                 </span>
               </Link>
             </li>

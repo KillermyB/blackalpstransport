@@ -11,7 +11,7 @@
 .access-peak { height: clamp(3.5rem, 12vw, 6rem); }
 .access-time { font-stretch: 125%; font-weight: 340; font-size: min(11.2vw, 6rem); line-height: 0.98; letter-spacing: -0.035em; }
 
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .access-cover { min-height: clamp(40rem, 100svh, 62rem); }
   .access-title { font-size: min(7vw, 12svh, 6.5rem); }
   .access-peak { height: min(6vw, 10svh); }
@@ -27,7 +27,7 @@
 /* « Revoir » : tout revient au départ d'un coup, puis les gestes reprennent dans l'ordre. */
 .js .lift-back [data-reveal] .lift-move { transform: translate(var(--from)); transition: none; }
 .js .lift-back [data-reveal] .lift-arrow { opacity: 0; transition: none; }
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .lift-step { --reveal-delay: var(--turn); }
   .lift-step:not(:last-child) svg { box-shadow: 1px 0 rgb(243 245 245 / 0.22); }
   .lift-step:first-child p { padding-left: calc(max(0px, (100vw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); }
@@ -82,7 +82,7 @@
 .answer-line:hover { border-color: var(--color-encre); }
 .answer-line:focus-visible { outline: 3px solid var(--color-encre); outline-offset: 3px; border-radius: var(--radius-control); }
 
-@media (min-width: 1024px) and (min-height: 46rem) {
+@media (min-width: 64rem) and (min-height: 46rem) {
   .notes-sheet { position: sticky; top: 6.5rem; }
 }
 

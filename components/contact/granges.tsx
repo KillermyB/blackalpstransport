@@ -9,7 +9,7 @@ const edge = "px-[calc(max(0px,(100vw-88rem)/2)+clamp(1.25rem,4vw,4rem))]";
 export function Granges() {
   return (
     <section className="bg-neige">
-      <div className="grid lg:grid-cols-[1fr_66vw] lg:grid-rows-[1fr_auto]">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,66vw)] lg:grid-rows-[1fr_auto]">
         <figure className="contents">
           <Photo
             name="v-montagnes"

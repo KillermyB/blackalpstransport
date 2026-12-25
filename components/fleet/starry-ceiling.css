@@ -68,6 +68,6 @@
 .sky-tint:has(:checked) .sky-dot { outline-color: var(--color-neige); }
 .sky-tint:has(:focus-visible) { outline: 2px solid var(--color-lueur); outline-offset: 2px; border-radius: 4px; }
 @media (hover: hover) { .sky-tint:hover { color: var(--color-neige); } }
-@media (min-width: 640px) { .sky-tints { gap: 1rem; margin-right: -0.5rem; } .sky-tint { padding-inline: 0.5rem; } }
-@media (min-width: 640px) and (max-width: 1023px) { .sky-frame { aspect-ratio: 4 / 3; } }
-@media (min-width: 1024px) { .sky-frame { aspect-ratio: 1.12; } }
+@media (min-width: 40rem) { .sky-tints { gap: 1rem; margin-right: -0.5rem; } .sky-tint { padding-inline: 0.5rem; } }
+@media (min-width: 40rem) and (max-width: 63.99rem) { .sky-frame { aspect-ratio: 4 / 3; } }
+@media (min-width: 64rem) { .sky-frame { aspect-ratio: 1.12; } }

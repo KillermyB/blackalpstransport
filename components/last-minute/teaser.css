@@ -28,7 +28,7 @@
   .lmt:hover .lmt-go { text-decoration-color: currentColor; }
   .lmt:hover .lmt-go svg { transform: translateX(4px); }
 }
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   .lmt-sky { right: -10vw; width: 80vw; }
   .lmt-body { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 2rem; padding-block: clamp(3rem, 5vw, 4.5rem); }
   .lmt-name { font-size: clamp(4.5rem, 10vw, 9rem); }

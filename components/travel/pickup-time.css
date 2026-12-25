@@ -72,10 +72,10 @@
 .pickup-end { display: grid; gap: 1.5rem; margin-top: 1.25rem; }
 .pickup-actions { display: grid; gap: 0.5rem; }
 
-@media (min-width: 640px) {
+@media (min-width: 40rem) {
   .pickup-end { grid-template-columns: 1fr auto; align-items: end; gap: 3rem; margin-top: 2.5rem; }
 }
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   .pickup-fields { grid-template-columns: 1.1fr 1fr 1fr 1.25fr; gap: 1.5rem; margin-top: 2.5rem; }
   .pickup-airport, .pickup-margin { grid-column: auto; }
   .pickup-answer { margin-top: clamp(3rem, 5vw, 4.5rem); }

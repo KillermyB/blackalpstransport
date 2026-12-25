@@ -91,7 +91,7 @@
 @utility nums { font-variant-numeric: tabular-nums; }
 
 /* La barre d'action du téléphone ne doit pas cacher l'élément qui a le focus */
-@media (max-width: 639px) {
+@media (max-width: 39.99rem) {
   html { scroll-padding-bottom: 6rem; }
 }
 
@@ -164,6 +164,25 @@ html:has(.site-menu[open]) { overflow: hidden; }
   transition: transform 460ms var(--ease-route);
 }
 
+/* La couleur du trait dépend du fond : la lueur sur la laque, sa version foncée sur la neige. */
+:root { --trace: var(--color-lueur-fonce); }
+:is(.bg-laque, .bg-roche, .text-neige) { --trace: var(--color-lueur); }
+:is(.bg-neige, .bg-givre, .text-encre) { --trace: var(--color-lueur-fonce); }
+
+/* Une ligne de liste cliquable : le trait de route parcourt son filet, le titre avance d'un pas. */
+.trace-row { position: relative; }
+.trace-row::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--trace);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 520ms var(--ease-route);
+}
+.trace-row > :first-child { transition: translate 320ms var(--ease-route); }
+
 /* Liens du menu et du pied de page : un trait de route se dessine de gauche à droite. Il reste sous la page ouverte. */
 .nav-label { position: relative; display: inline-block; }
 .nav-label::after {
@@ -182,6 +201,10 @@ html:has(.site-menu[open]) { overflow: hidden; }
   .btn:hover { color: var(--btn-ink); }
   .btn:hover::before { transform: skewX(-28deg); }
   :is(a, button, summary):hover > .nav-label::after { transform: none; transform-origin: left; }
+  .trace-row:hover::after { transform: none; transform-origin: left; }
+  .trace-row:hover > :first-child { translate: 0.5rem 0; }
+  /* Tout lien souligné prend la couleur de la route. */
+  :is(a, button).underline:hover, a:hover > .underline { text-decoration-color: var(--trace); text-decoration-thickness: 2px; }
 
   /* Les pictogrammes disent ce que fait le lien : la flèche part, le téléphone sonne. */
   :is(a, button) > .lucide { transition: translate 260ms var(--ease-route), rotate 260ms var(--ease-route); }
@@ -192,6 +215,11 @@ html:has(.site-menu[open]) { overflow: hidden; }
   :is(a, button):hover > .lucide-phone { animation: ring 520ms ease-in-out; }
 }
 @keyframes ring { 20% { rotate: -14deg; } 45% { rotate: 11deg; } 70% { rotate: -7deg; } 88% { rotate: 3deg; } }
+
+/* Sans JavaScript, l'en-tête ne sait pas s'il est sur une section claire : il garde son fond. */
+html:not(.js) .site-header { background: var(--color-laque); }
+/* Page agrandie à 400 % ou téléphone couché : un en-tête fixe prendrait le tiers de l'écran. */
+@media (max-height: 22rem) { .site-header { position: absolute; } }
 
 /* Logo au survol : la lumière arrive avec le point et s'éteint sur place (components/ui/live-logo.tsx). */
 .live-logo-light { opacity: 0; transition: opacity 420ms var(--ease-route); }

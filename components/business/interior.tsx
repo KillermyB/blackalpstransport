@@ -37,7 +37,7 @@ export function Interior() {
         <ul className="seats" data-reveal>
           {sizes.map((s) => (
             <li key={s.id}>
-              <Link href={`/reservation?vehicule=${s.id}`} className="seat group">
+              <Link href={`/reservation?vehicule=${s.id}`} className="seat trace-row group">
                 <span className="seat-figure" style={{ fontStretch: s.width }}>
                   <span className="sr-only">Jusqu’à </span>{s.max}
                 </span>

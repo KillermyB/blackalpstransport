@@ -55,7 +55,7 @@ html:not(.js) .seasons-js { display: none; }
 .seasons:has([value="hiver"]:checked) [data-season="hiver"] { display: block; visibility: visible; opacity: 1; }
 .seasons-text { transition: opacity 260ms var(--ease-route); }
 
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .seasons {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);

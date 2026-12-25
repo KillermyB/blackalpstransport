@@ -25,7 +25,7 @@
 }
 .story-dates dd { margin-top: 0.5rem; max-width: 34ch; }
 
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
   .story { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; padding-left: var(--edge); }
   .story-quote { grid-column: 1 / -1; padding-inline: 0; font-size: min(7.2vw, 6.4rem); }
   .story-line { white-space: nowrap; }
