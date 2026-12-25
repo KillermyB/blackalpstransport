@@ -52,6 +52,8 @@ const nextConfig: NextConfig = {
       ...to("/", "/home", "/index.html"),
       ...to("/reservation", "/reserver", "/booking"),
       ...to("/privacy", "/confidentialite", "/protection-des-donnees"),
+      // Les essais de page d'accueil, envoyés pour choisir : la une retenue est l'accueil.
+      { source: "/variantes/:id*", destination: "/", permanent: false },
       // Adresses courtes à mettre sur une carte ou une story. Temporaires : le compte peut changer.
       { source: "/instagram", destination: site.instagram, permanent: false },
       { source: "/facebook", destination: site.facebook, permanent: false },

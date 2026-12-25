@@ -1,0 +1,54 @@
+import type { VehicleId } from "@/lib/fleet";
+import type { TripType } from "@/lib/booking/config";
+
+/** Contrat commun aux e-mails : modèles, envoi et page de réponse de l'entreprise. */
+
+export type MailLeg = {
+  sens: "aller" | "retour";
+  /** Instants ISO en UTC ; toujours affichés à l'heure suisse. */
+  debut: string;
+  fin: string;
+  depart: string;
+  /** Vide pour une mise à disposition */
+  arrivee: string;
+};
+
+export type TripMail = {
+  reference: string;
+  type: TripType;
+  trajets: MailLeg[];
+  vehicule: VehicleId;
+  passagers: number;
+  fauteuils: number;
+  bagages: string;
+  vol: string;
+  nom: string;
+  email: string;
+  telephone: string;
+  message: string;
+};
+
+export type ContactMail = { nom: string; email: string; telephone: string; message: string };
+
+export type Email = { subject: string; html: string; text: string };
+
+/** Corps de POST /api/demande. Le jeton vient du lien reçu par l'entreprise, après le # de l'adresse. */
+export type RequestAction = "lire" | "confirmer" | "refuser" | "annuler";
+export type RequestBody = { jeton: string; action: RequestAction; note?: string };
+
+export type RequestState = "attente" | "confirme" | "refuse" | "annule";
+export type RequestResponse =
+  | {
+      ok: true;
+      etat: RequestState;
+      trip: TripMail;
+      /** Après une action : l'e-mail au client est-il parti ? */
+      emailClient?: boolean;
+      /** Rappel programmé la veille (ISO), ou null s'il n'y en a pas. */
+      rappel?: string | null;
+      /** L'agenda Google a-t-il été mis à jour ? null quand il n'est pas relié. */
+      agenda?: boolean | null;
+      /** Après une confirmation : jeton qui permet encore d'annuler. */
+      jeton?: string;
+    }
+  | { ok: false; code: "invalid" | "expired" | "not_configured" | "rate_limited" | "error"; message: string };

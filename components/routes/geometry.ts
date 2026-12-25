@@ -94,7 +94,10 @@ export function placeLabels(d: Destination, { width, height, top }: LabelSize): 
   const taken: Box[] = ALT_TICKS.map((a) => ({ l: 0, r: 54, b: a * perMeter, t: a * perMeter + 22 }));
 
   if (first.label) {
-    const lift = -(GAP + LABEL_H);
+    // Sous la ligne, même quand elle descend aussitôt, sans sortir par le bas.
+    let ground = first.alt;
+    for (let px = 0; px <= 74; px += 4) ground = Math.min(ground, altitudeAt(d.profile, (px / width) * d.km));
+    const lift = Math.round(Math.max(1, ground * perMeter - GAP - LABEL_H) - first.alt * perMeter);
     placed.push({ text: first.label, alt: first.alt, x: 0, align: "start", lift, role: "origin" });
   }
 

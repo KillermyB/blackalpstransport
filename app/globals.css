@@ -127,6 +127,10 @@
 @keyframes loader-name { from { opacity: 0; transform: translateY(10px); } }
 @keyframes loader-out { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
 
+/* Logo au survol : la lumière arrive avec le point et s'éteint sur place (components/ui/live-logo.tsx). */
+.live-logo-light { opacity: 0; transition: opacity 420ms var(--ease-route); }
+[data-on] > .live-logo-light { opacity: 1; transition-duration: 120ms; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {

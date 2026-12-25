@@ -6,9 +6,9 @@ const base =
 
 const variants = {
   /** Action principale sur fond sombre */
-  snow: "bg-neige text-laque hover:bg-white",
+  snow: "bg-neige text-laque hover:bg-white focus-visible:outline-neige",
   /** Action principale sur fond clair */
-  black: "bg-laque text-neige hover:bg-ardoise",
+  black: "bg-laque text-neige hover:bg-ardoise focus-visible:outline-encre",
   /** Action secondaire sur fond sombre */
   ghost: "border border-neige/30 text-neige hover:border-neige/60 hover:bg-neige/8",
   /** Action secondaire sur fond clair */

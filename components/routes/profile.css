@@ -4,3 +4,34 @@
 
 .profile-tabs { scrollbar-width: none; }
 .profile-tabs::-webkit-scrollbar { display: none; }
+
+/* L'altimètre. Les chiffres s'élargissent avec la place disponible. */
+.profile-place { font-size: clamp(1.0625rem, 0.95rem + 0.9cqw, 1.5rem); line-height: 1.35; font-stretch: 112%; }
+/* Sur téléphone, deux lignes sont toujours réservées : les longs noms ne poussent pas le profil sous le doigt. */
+@container (max-width: 34rem) {
+  .profile-place { display: flex; align-items: flex-end; min-height: 2.7em; }
+}
+.profile-alt {
+  margin-top: 0.125rem;
+  font-size: clamp(5rem, 3.25rem + 7.7cqw, 9rem);
+  font-stretch: 118%;
+  font-weight: 300;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  margin-left: -0.045em;
+  white-space: nowrap;
+}
+.profile-unit { font-size: 0.36em; letter-spacing: -0.02em; color: var(--color-brume); }
+
+/* Le point que l'on déplace. Il grossit un peu quand on le tient. */
+.profile-handle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--color-lueur);
+  box-shadow: 0 0 0 5px var(--color-laque);
+  transition: transform 200ms var(--ease-route);
+}
+.profile-handle:has(:focus-visible) { outline: 2px solid var(--color-neige); outline-offset: 7px; border-radius: 50%; }
+:active > * > .profile-handle::before { transform: scale(1.25); }

@@ -4,8 +4,8 @@ import { ChevronDown, Menu, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { lightVariants } from "@/components/variants/list";
 import { ButtonLink } from "@/components/ui/button";
+import { LiveLogo } from "@/components/ui/live-logo";
 import { Logo } from "@/components/ui/logo";
 import { mainNav, services, site, telHref } from "@/lib/site";
 
@@ -35,11 +35,14 @@ export function Header() {
         servicesRef.current?.querySelector("button")?.focus();
       }
     };
+    const onBack = () => setServicesOpen(false);
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("popstate", onBack);
     return () => {
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("popstate", onBack);
     };
   }, [servicesOpen]);
 
@@ -53,35 +56,35 @@ export function Header() {
     const wide = window.matchMedia("(min-width: 64rem)");
     const onWide = () => wide.matches && setMenuOpen(false);
     wide.addEventListener("change", onWide);
+    const onBack = () => setMenuOpen(false);
+    window.addEventListener("popstate", onBack);
     return () => {
+      window.removeEventListener("popstate", onBack);
       wide.removeEventListener("change", onWide);
       document.documentElement.style.overflow = "";
     };
   }, [menuOpen]);
 
-  const light = lightVariants.includes(pathname) && !solid && !servicesOpen;
   const inServices = services.some((s) => s.href === pathname);
   const linkCls = "inline-flex h-11 items-center rounded-control px-3 text-[0.9688rem] transition-opacity duration-200 hover:opacity-100";
   const current = (href: string) => (pathname === href ? "underline decoration-lueur decoration-2 underline-offset-8" : "opacity-90");
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${light ? "text-encre" : "text-neige"} ${
+      className={`fixed inset-x-0 top-0 z-50 text-neige transition-colors duration-300 ${
         solid || servicesOpen ? "bg-laque" : ""
       }`}
     >
       {/* Voile neutre : le menu reste lisible sur la neige, le ciel ou une façade rouge.
-          L’accueil a le sien, sur les photos des saisons. */}
+          L’accueil a le sien, sur sa photo. */}
       <span
         aria-hidden
         className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-laque/85 via-laque/65 via-45% to-transparent transition-opacity duration-300 ${
-          solid || servicesOpen || light || pathname === "/" || pathname === "/variantes/0" ? "opacity-0" : ""
+          solid || servicesOpen || pathname === "/" ? "opacity-0" : ""
         }`}
       />
       <div className="wrap flex h-20 items-center justify-between gap-6">
-        <Link href="/" className="shrink-0" aria-label="Black Alps Transport, accueil">
-          <Logo className="h-[58px] w-auto" />
-        </Link>
+        <LiveLogo className="h-[58px] w-auto" linkClassName="shrink-0" />
 
         <nav aria-label="Navigation principale" className="hidden items-center gap-1 lg:flex">
           <div
@@ -134,7 +137,7 @@ export function Header() {
             <Phone aria-hidden size={16} strokeWidth={1.5} />
             {site.phone}
           </a>
-          <ButtonLink href="/reservation" variant={light ? "black" : "snow"} className="max-sm:hidden">
+          <ButtonLink href="/reservation" variant="snow" className="max-sm:hidden">
             Réserver
           </ButtonLink>
           <button

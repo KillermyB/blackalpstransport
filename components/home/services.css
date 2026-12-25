@@ -23,6 +23,7 @@
 }
 .svc-short { display: block; margin-top: 0.75rem; color: var(--color-granit); }
 .svc-arrow { display: inline-block; margin-left: 0.5rem; vertical-align: -0.25em; color: var(--color-encre); transition: transform 200ms var(--ease-route); }
+.svc:active .svc-title { text-decoration-color: currentColor; }
 @media (hover: hover) {
   .svc:hover .svc-title { text-decoration-color: currentColor; }
   .svc:hover .svc-arrow { transform: translateX(4px); }

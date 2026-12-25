@@ -1,0 +1,126 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, type PointerEvent } from "react";
+import { litPath, pointsOf, raise, toPath, yAt } from "./logo-motion";
+import { logoPaths } from "./logo";
+
+/** Raideur et frein des ressorts : le point suit le curseur, la crête suit le point. */
+const FOLLOW = { k: 130, c: 21 };
+const RAISE = { k: 170, c: 17 };
+
+/**
+ * Le logo qui mène à l'accueil. Au survol, un point parcourt la crête jusqu'au curseur, comme
+ * la voiture sur le profil des trajets : la route faite s'éclaire et le sommet voisin se lève.
+ * Au clavier et au doigt, le point fait le tour complet. Sans mouvement : la crête s'éclaire.
+ */
+export function LiveLogo({ size = "small", className = "", linkClassName = "" }: { size?: keyof typeof logoPaths; className?: string; linkClassName?: string }) {
+  const p = logoPaths[size];
+  const svg = useRef<SVGSVGElement>(null);
+  const ridge = useRef<SVGPathElement>(null);
+  const lit = useRef<SVGPathElement>(null);
+  const dot = useRef<SVGCircleElement>(null);
+  const motion = useRef({ frame: 0, last: 0, x: 0, vx: 0, a: 0, va: 0, targetX: 0, targetA: 0, on: false });
+
+  useEffect(() => {
+    const m = motion.current;
+    return () => cancelAnimationFrame(m.frame);
+  }, []);
+
+  const points = pointsOf(p.ridge);
+  const end = points[points.length - 1].x;
+
+  const draw = () => {
+    const m = motion.current;
+    const raised = raise(points, m.x, m.a);
+    ridge.current?.setAttribute("d", toPath(raised));
+    lit.current?.setAttribute("d", litPath(raised, m.x));
+    dot.current?.setAttribute("cx", m.x.toFixed(1));
+    dot.current?.setAttribute("cy", yAt(raised, m.x).toFixed(1));
+  };
+
+  const step = (now: number) => {
+    const m = motion.current;
+    // Un onglet revenu au premier plan ne fait pas sauter le ressort.
+    const dt = Math.min(0.032, (now - m.last) / 1000);
+    m.last = now;
+    for (let i = 0; i < 2; i++) {
+      const h = dt / 2;
+      m.vx += (FOLLOW.k * (m.targetX - m.x) - FOLLOW.c * m.vx) * h;
+      m.x = Math.min(end, Math.max(0, m.x + m.vx * h));
+      m.va += (RAISE.k * (m.targetA - m.a) - RAISE.c * m.va) * h;
+      m.a += m.va * h;
+    }
+    draw();
+    const still = Math.abs(m.targetX - m.x) + Math.abs(m.vx) / 20 < 0.5 && Math.abs(m.targetA - m.a) + Math.abs(m.va) / 20 < 0.005;
+    if (still) {
+      m.x = m.targetX;
+      m.a = m.targetA;
+      draw();
+      m.frame = 0;
+    } else m.frame = requestAnimationFrame(step);
+  };
+
+  const go = (x: number, a: number) => {
+    const m = motion.current;
+    m.targetX = x;
+    m.targetA = a;
+    if (!m.frame) {
+      m.last = performance.now();
+      m.frame = requestAnimationFrame(step);
+    }
+  };
+
+  const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const show = (on: boolean) => {
+    motion.current.on = on;
+    svg.current?.toggleAttribute("data-on", on);
+  };
+  const enter = () => {
+    const m = motion.current;
+    if (!m.on) Object.assign(m, { x: calm() ? end : 0, vx: 0 });
+    show(true);
+    if (calm()) Object.assign(m, { targetX: end });
+    draw();
+  };
+  const cursor = (e: PointerEvent) => {
+    const box = svg.current!.getBoundingClientRect();
+    const [left, , width] = p.viewBox.split(" ").map(Number);
+    return Math.min(end, Math.max(0, left + ((e.clientX - box.left) / box.width) * width));
+  };
+  const tour = () => {
+    enter();
+    if (!calm()) go(end, 0);
+  };
+  const leave = () => {
+    show(false);
+    if (!calm()) go(motion.current.targetX, 0);
+  };
+
+  return (
+    <Link
+      href="/"
+      aria-label="Black Alps Transport, accueil"
+      className={`live-logo block w-fit ${linkClassName}`}
+      onPointerEnter={(e) => (e.pointerType === "mouse" ? enter() : tour())}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse" || calm()) return;
+        if (!motion.current.on) enter();
+        go(cursor(e), 1);
+      }}
+      onPointerLeave={leave}
+      onFocus={(e) => e.currentTarget.matches(":focus-visible") && tour()}
+      onBlur={leave}
+    >
+      <svg ref={svg} viewBox={p.viewBox} className={className} fill="currentColor" overflow="visible" aria-hidden="true">
+        <path ref={ridge} d={p.ridge} fill="none" stroke="currentColor" strokeWidth={p.stroke} strokeMiterlimit={8} />
+        <g className="live-logo-light">
+          <path ref={lit} d="" fill="none" stroke="var(--color-lueur)" strokeWidth={p.stroke} strokeMiterlimit={8} />
+          <circle ref={dot} r={p.stroke * 1.7} fill="var(--color-lueur)" />
+        </g>
+        <path d={p.name} />
+        <path d={p.transport} />
+      </svg>
+    </Link>
+  );
+}

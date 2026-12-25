@@ -1,5 +1,7 @@
+import { Contact } from "lucide-react";
 import type { ReactNode } from "react";
-import { ButtonLink } from "@/components/ui/button";
+import { cardHref } from "@/components/contact/vcard";
+import { buttonClass, ButtonLink } from "@/components/ui/button";
 import { mailHref, site, telHref, whatsappHref } from "@/lib/site";
 
 /** « 079 268 » et « 02 03 » : deux lignes sur téléphone, une seule ensuite. */
@@ -34,6 +36,11 @@ export function ContactOpening() {
             <span className="whitespace-nowrap">{rest.join(" ")}</span>
           </a>
         </div>
+
+        {/* Une vraie fiche : sur un téléphone, elle s'ouvre dans les contacts. */}
+        <a href={cardHref} className={buttonClass("ghost", "mt-6 max-sm:w-full sm:mt-8")}>
+          <Contact aria-hidden size={18} strokeWidth={1.5} /> Enregistrer le contact
+        </a>
 
         <dl className="mt-7 border-t border-neige/25 sm:mt-8 sm:grid sm:grid-cols-2 sm:gap-x-12 lg:flex lg:justify-between lg:gap-x-8">
           <Way label="WhatsApp" href={whatsappHref()} external>Écrire au même numéro</Way>

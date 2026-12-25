@@ -6,49 +6,56 @@ import { site, telHref } from "@/lib/site";
 
 /**
  * L'inverse de l'accueil : la crête du logo est une montagne de neige sous un ciel noir.
- * Le ciel porte le menu, la page claire commence à la crête.
+ * Sur ordinateur, la photo de la plateforme tient toute la hauteur, à droite.
  */
 export function AccessHero({ booking }: { booking: string }) {
   return (
-    <section className="overflow-hidden bg-neige">
-      <div aria-hidden className="bg-laque pt-[7rem] text-neige lg:pt-[7.75rem]">
-        <svg viewBox="0 0 1200 220" preserveAspectRatio="none" className="-mb-px block h-14 w-full sm:h-20 lg:h-24">
+    <section className="access-cover relative flex flex-col overflow-hidden bg-neige">
+      <div aria-hidden className="bg-laque pt-28 text-neige">
+        <svg viewBox="0 0 1200 220" preserveAspectRatio="none" className="access-peak -mb-px block w-full lg:w-[62%]">
           <path d={`${RIDGE_LINE} L1200,221 L0,221 Z`} fill="currentColor" />
         </svg>
       </div>
 
-      <div className="wrap pt-5 lg:pt-4">
-        <h1 className="display-xl max-w-[26ch] lg:max-w-none lg:whitespace-nowrap lg:text-[min(4.25vw,3.8rem)]">Montez à bord sans quitter votre fauteuil</h1>
-        <div className="mt-5 grid gap-x-16 gap-y-10 lg:mt-9 lg:grid-cols-[5fr_7fr]">
+      <div className="wrap flex grow flex-col pt-5 lg:pb-10 lg:pt-5">
+        <h1 className="access-title -ml-[0.04em]">
+          <span className="block">Montez à bord </span>
+          <span className="block">sans quitter </span>
+          <span className="block">votre fauteuil</span>
+        </h1>
+        <div className="mt-6 grid gap-x-12 gap-y-6 lg:mt-auto lg:w-[54%] lg:pt-6 xl:grid-cols-[1fr_auto]">
+          <p className="max-w-[34ch] text-encre/85">
+            Transport de personnes à mobilité réduite (PMR) et de seniors en Valais, dans un véhicule équipé d’une plateforme pour
+            fauteuil roulant.
+          </p>
           <div>
-            <p className="max-w-[40ch] text-encre/85">
-              Transport de personnes à mobilité réduite (PMR) et de seniors en Valais, dans un véhicule équipé d’une plateforme pour
-              fauteuil roulant.
-            </p>
-            <h2 className="mt-7 font-medium">Pour réserver</h2>
+            <h2 className="sr-only">Pour réserver</h2>
             <a
               href={telHref}
-              className="nums mt-1 flex min-h-14 w-fit items-center whitespace-nowrap text-[clamp(2.125rem,1.7rem+1.9vw,3.25rem)] font-[400] leading-none tracking-[-0.02em] underline decoration-encre/40 decoration-1 underline-offset-[0.18em] transition-colors duration-200 ease-route [font-stretch:115%] hover:decoration-encre"
+              className="nums -mt-2 flex min-h-14 w-fit items-center whitespace-nowrap text-[clamp(2.125rem,1.7rem+1.9vw,2.875rem)] font-[400] leading-none tracking-[-0.02em] underline decoration-encre/40 decoration-1 underline-offset-[0.18em] transition-colors duration-200 ease-route [font-stretch:115%] hover:decoration-encre"
             >
-              {site.phone}
+              <span className="sr-only">Appeler le </span>{site.phone}
             </a>
-            <ButtonLink href={booking} variant="black" className="mt-5 min-h-16 px-8 text-[1.1875rem]! max-sm:w-full">
+            <ButtonLink href={booking} variant="black" className="mt-3 min-h-16 w-full px-6 text-[1.1875rem]!">
               <CalendarDays aria-hidden size={20} strokeWidth={1.5} /> Réserver en ligne
             </ButtonLink>
-            <p className="mt-4 max-w-[36ch] text-[1.0625rem] text-granit max-sm:hidden">
-              Le Sprinter adapté est déjà sélectionné. Vous indiquez le trajet, l’heure et le nombre de fauteuils.
-            </p>
           </div>
-          <Photo
-            name="pmr-rampe"
-            priority
-            quality={82}
-            sizes="(max-width: 1023px) 100vw, 62vw"
-            className="aspect-[4/5] max-lg:-mx-[clamp(1.25rem,4vw,4rem)] sm:aspect-[5/4] lg:-mr-[calc(max(0px,(100vw-88rem)/2)+clamp(1.25rem,4vw,4rem))] lg:aspect-auto lg:min-h-[44rem] lg:rounded-l-card"
-            focus="50% 66%"
-          />
         </div>
       </div>
+
+      <figure className="mt-10 lg:absolute lg:inset-y-0 lg:right-0 lg:mt-0 lg:w-[38%]">
+        <Photo
+          name="pmr-rampe"
+          priority
+          quality={82}
+          sizes="(max-width: 1023px) 100vw, 46vw"
+          className="aspect-[4/5] sm:aspect-[5/4] lg:aspect-auto lg:h-full"
+          focus="38% 60%"
+        />
+        <figcaption className="small wrap mt-3 pb-6 text-granit lg:sr-only">
+          Sprinter adapté, portes arrière ouvertes et plateforme abaissée.
+        </figcaption>
+      </figure>
     </section>
   );
 }

@@ -6,20 +6,32 @@
   padding: clamp(4rem, 7vw, 6.75rem) var(--edge) clamp(2.25rem, 4.5vw, 4.5rem);
   font-stretch: 125%;
   font-weight: 320;
-  font-size: min(10.4vw, 7rem);
+  font-size: min(11vw, 7rem);
   line-height: 1.04;
   letter-spacing: -0.04em;
 }
 .story-line { display: block; }
-.story-text { display: grid; gap: 1rem; padding: 2rem var(--edge) 4rem; max-width: 40rem; }
+.story-text { display: grid; gap: 1.5rem; padding: 2rem var(--edge) 4rem; max-width: 40rem; }
 .story-frame { aspect-ratio: 4 / 5; }
+/* Deux dates, une par génération */
+.story-dates { display: grid; gap: 1.5rem; }
+.story-year {
+  font-stretch: 125%;
+  font-weight: 320;
+  font-size: clamp(3.25rem, 1.75rem + 3.4vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  margin-left: -0.04em;
+}
+.story-dates dd { margin-top: 0.5rem; max-width: 34ch; }
 
 @media (min-width: 768px) {
   .story { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; padding-left: var(--edge); }
   .story-quote { grid-column: 1 / -1; padding-inline: 0; font-size: min(7.2vw, 6.4rem); }
   .story-line { white-space: nowrap; }
   .story-line + .story-line { padding-right: var(--edge); text-align: right; }
+  /* La photo descend toujours jusqu'au bas de la section, même quand le texte est plus long. */
   .story-photo { grid-column: 5 / -1; grid-row: 2; }
-  .story-frame { aspect-ratio: 7 / 5; max-height: 46rem; width: 100%; }
+  .story-frame { aspect-ratio: auto; height: 100%; min-height: min(47vw, 46rem); }
   .story-text { grid-column: 1 / 5; grid-row: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 0 0 clamp(2.5rem, 4.5vw, 4.5rem); }
 }

@@ -40,6 +40,11 @@ const failure = {
 const compose = (v: Values) =>
   `${v.message.trim()}\n\n${v.nom.trim()}\n${v.telephone.trim()}\n${v.email.trim()}`;
 
+const readForm = (form: HTMLFormElement) => {
+  const data = new FormData(form);
+  return Object.fromEntries(names.map((n) => [n, String(data.get(n) ?? "")])) as Values;
+};
+
 const isName = (key: unknown): key is Name => names.includes(key as Name);
 
 /** Les règles de validation se chargent dès que l'on touche au formulaire, pas avec la page. */
@@ -51,9 +56,24 @@ export function ContactForm() {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const formRef = useRef<HTMLFormElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
+  const again = useRef(false);
+
+  // Ce qui a été écrit avant le chargement du script entre dans l'état : sinon la première frappe suivante l'effacerait.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (!formRef.current) return;
+      const typed = readForm(formRef.current);
+      if (names.some((n) => typed[n])) setValues(typed);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     if (status.kind === "sent" || status.kind === "failed") resultRef.current?.focus();
+    if (status.kind === "idle" && again.current) {
+      again.current = false;
+      formRef.current?.querySelector("input")?.focus();
+    }
   }, [status]);
 
   const set = (name: Name, value: string) => {
@@ -135,7 +155,7 @@ export function ContactForm() {
             téléphone. En cas d’urgence, appelez-nous au{" "}
             <a href={telHref} className="nums whitespace-nowrap underline underline-offset-4">{site.phone}</a>.
           </p>
-          <Button variant="outline" className="mt-7" onClick={() => setStatus({ kind: "idle" })}>
+          <Button variant="outline" className="mt-7" onClick={() => { again.current = true; setStatus({ kind: "idle" }); }}>
             Écrire un autre message
           </Button>
         </div>

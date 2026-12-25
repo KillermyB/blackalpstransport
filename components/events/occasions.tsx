@@ -24,7 +24,7 @@ export function Occasions() {
                 <span className="max-lg:col-start-1 max-lg:row-start-1 text-[clamp(1.5rem,0.85rem+2.75vw,3.5rem)] font-[340] leading-[1.08] tracking-[-0.022em] [font-stretch:125%] text-balance">
                   {o.title}
                 </span>
-                <span className="text-brume transition-colors duration-200 group-hover:text-neige max-lg:col-start-1 max-lg:row-start-2">{o.text}</span>
+                <span className="text-balance text-brume transition-colors duration-200 group-hover:text-neige max-lg:col-start-1 max-lg:row-start-2">{o.text}</span>
                 <ArrowRight aria-hidden size={20} strokeWidth={1.5} className="transition-transform duration-200 ease-route group-hover:translate-x-1 max-lg:col-start-2 max-lg:row-start-1" />
               </Link>
             </li>

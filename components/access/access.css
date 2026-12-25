@@ -1,0 +1,81 @@
+/* Page la plus lisible du site : le texte courant y est plus grand qu'ailleurs. */
+.access { font-size: 1.1875rem; line-height: 1.6; }
+
+.access-title {
+  font-stretch: 125%;
+  font-weight: 340;
+  font-size: min(11.3vw, 6rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+.access-peak { height: clamp(3.5rem, 12vw, 6rem); }
+.access-time { font-stretch: 125%; font-weight: 340; font-size: min(11.2vw, 6rem); line-height: 0.98; letter-spacing: -0.035em; }
+
+@media (min-width: 1024px) {
+  .access-cover { min-height: clamp(40rem, 100svh, 62rem); }
+  .access-title { font-size: min(7vw, 12svh, 6.5rem); }
+  .access-peak { height: min(6vw, 10svh); }
+  .access-time { font-size: min(5.5vw, 6.5rem); }
+}
+
+/* Montée à bord : chaque dessin rejoue son geste une fois, puis reste en place. */
+.lift-move { transition: transform 1300ms cubic-bezier(0.45, 0, 0.2, 1); transition-delay: calc(var(--reveal-delay, 0ms) + 250ms); }
+.js [data-reveal=""] .lift-move, .js [data-reveal="true"] .lift-move { transform: translate(var(--from)); }
+@media (min-width: 1024px) {
+  .lift-step { --reveal-delay: var(--turn); }
+  .lift-step:not(:last-child) svg { border-right: 1px solid rgb(243 245 245 / 0.22); }
+  .lift-step:first-child p { padding-left: calc(max(0px, (100vw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); }
+}
+
+/* Réponses : de grandes cases, l'état choisi se voit aussi sans couleur. */
+.answer {
+  display: flex;
+  min-height: 4rem;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.125rem;
+  border: 1px solid rgb(16 20 22 / 0.5);
+  border-radius: var(--radius-control);
+  background: var(--color-neige);
+  line-height: 1.3;
+  cursor: pointer;
+  transition: border-color 150ms var(--ease-route), background-color 150ms var(--ease-route);
+}
+.answer input {
+  appearance: none;
+  flex: none;
+  width: 1.625rem;
+  height: 1.625rem;
+  margin: 0;
+  border: 2px solid var(--color-granit);
+  border-radius: 50%;
+  outline: none;
+  cursor: pointer;
+}
+.answer input[type="checkbox"] { border-radius: 5px; }
+.answer input[type="radio"]:checked { border: 8px solid var(--color-encre); }
+.answer input[type="checkbox"]:checked {
+  border-color: var(--color-encre);
+  background: var(--color-encre) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%23f3f5f5' stroke-width='2.5'%3E%3Cpath d='m5 11.5 4 4 8-9'/%3E%3C/svg%3E") center / 100%;
+  forced-color-adjust: none;
+}
+.answer:has(:checked) { border-color: var(--color-encre); box-shadow: inset 0 0 0 1px var(--color-encre); }
+.answer:has(:focus-visible) { outline: 3px solid var(--color-encre); outline-offset: 3px; }
+@media (hover: hover) { .answer:hover { border-color: var(--color-encre); } }
+
+.answer-line {
+  display: block;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.875rem 1.125rem;
+  border: 1px solid rgb(16 20 22 / 0.55);
+  border-radius: var(--radius-control);
+  background: var(--color-neige);
+  color: var(--color-encre);
+}
+.answer-line:hover { border-color: var(--color-encre); }
+.answer-line:focus-visible { outline: 3px solid var(--color-encre); outline-offset: 3px; border-radius: var(--radius-control); }
+
+@media (min-width: 1024px) and (min-height: 46rem) {
+  .notes-sheet { position: sticky; top: 6.5rem; }
+}

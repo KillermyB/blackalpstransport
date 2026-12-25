@@ -56,8 +56,8 @@ export function Fleet() {
       <div className="fleet-day bg-neige">
         <article className="fleet-s">
           <figure className="fleet-s-main">
-            <Photo name="s-lac" focus="50% 60%" quality={82} sizes="(max-width: 767px) 100vw, 66vw" className="fleet-s-lake" />
-            <figcaption className={caption}>Sur une route de vigne, lac et montagnes en fond.</figcaption>
+            <Photo name="s-porte-ouverte" focus="50% 58%" quality={82} sizes="(max-width: 767px) 100vw, 66vw" className="fleet-s-lake" />
+            <figcaption className={caption}>La Classe S, porte arrière ouverte, montagnes en fond.</figcaption>
           </figure>
           <Intro id="classe-s" className="fleet-s-intro" />
           <Actions id="classe-s" className="fleet-s-actions" />

@@ -9,7 +9,7 @@ const stops = [
   { hour: "17\u00A0h\u00A030", you: "Retour", driving: true },
 ];
 
-const bar = "day-bar flex p-2.5 text-[0.9375rem] leading-tight lg:items-center lg:px-4 lg:text-[1rem]";
+const bar = "day-bar flex p-2.5 text-[0.9375rem] leading-tight lg:items-center lg:px-3 xl:px-4 lg:text-[1rem]";
 
 function Formula({ title, text, href, action }: { title: string; text: string; href: string; action: string }) {
   return (
@@ -28,10 +28,12 @@ export function WorkingDay() {
   return (
     <section className="bg-laque text-neige">
       <div className="wrap section-y">
-        <h2 className="display-lg max-w-[22ch]" data-reveal>La voiture repart, ou elle reste avec vous</h2>
-        <p className="mt-5 text-brume">Exemple d’une journée de rendez-vous.</p>
+        <h2 className="day-title" data-reveal>
+          La voiture repart, <span className="day-title-end">ou elle reste avec vous</span>
+        </h2>
+        <p className="mt-6 text-brume">Exemple d’une journée de rendez-vous.</p>
 
-        <div className="mt-12 lg:mt-20">
+        <div className="mt-10 lg:mt-14">
           <Formula
             title="Transfert"
             text="D’un point à un autre, à l’heure convenue."
@@ -50,8 +52,8 @@ export function WorkingDay() {
 
             <ol aria-label="Votre journée" className="day-track">
               {stops.map((s) => (
-                <li key={s.hour} className="border-t border-neige/20 pt-2 lg:border-l lg:border-t-0 lg:py-3 lg:pl-4">
-                  <p className="display-md nums whitespace-nowrap">{s.hour}</p>
+                <li key={s.hour} className="border-t border-neige/20 pt-2 lg:border-l lg:border-t-0 lg:py-3 lg:pl-3 xl:pl-4">
+                  <p className="display-md day-hour nums whitespace-nowrap">{s.hour}</p>
                   <p className="mt-0.5 text-neige/85">{s.you}</p>
                 </li>
               ))}

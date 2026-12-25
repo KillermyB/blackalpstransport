@@ -20,8 +20,8 @@ export function Services() {
   return (
     <section aria-labelledby="services-titre" className="services overflow-x-clip bg-neige">
       <div className="wrap py-[clamp(4rem,7vw,6.75rem)]">
-        <h2 id="services-titre" data-reveal className="display-md max-w-[24ch] text-granit">
-          Nos services de transport avec chauffeur
+        <h2 id="services-titre" data-reveal className="display-md max-w-[30ch] text-granit">
+          Nos services de&nbsp;transport avec&nbsp;chauffeur
         </h2>
         <ul className="svc-list">
           {services.map((s) => (

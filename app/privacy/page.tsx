@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage, type LegalSection } from "@/components/story/legal";
 import { mailHref, site, telHref } from "@/lib/site";
 
@@ -116,7 +117,7 @@ const sections: LegalSection[] = [
   },
   {
     id: "cookies",
-    title: "Cookies et mesure d’audience",
+    title: "Cookies et mémoire du navigateur",
     body: (
       <>
         <p>
@@ -124,9 +125,16 @@ const sections: LegalSection[] = [
           demande votre accord.
         </p>
         <p>
-          Quand vous commencez une réservation, votre saisie est gardée dans la mémoire de session de votre navigateur,
-          pour que vous ne la perdiez pas en changeant de page. Elle reste sur votre appareil et disparaît quand vous
-          fermez l’onglet. Le site y note aussi que l’animation d’ouverture a été vue, pour ne pas la rejouer.
+          Quand vous préparez une réservation, le trajet, les dates, les heures, le nombre de passagers et de fauteuils
+          roulants, le véhicule, les bagages et le numéro de vol sont gardés dans la mémoire de session de votre
+          navigateur, pour que vous ne les perdiez pas en changeant de page. Après l’envoi, elle garde le récapitulatif de
+          la demande et sa référence. Votre nom, votre e-mail, votre téléphone et votre message n’y sont jamais inscrits.
+        </p>
+        <p>
+          Cette mémoire reste sur votre appareil et s’efface quand vous fermez l’onglet. Le site y note aussi que
+          l’animation d’ouverture a été vue, pour ne pas la rejouer. Les messages que vous préparez sur les pages{" "}
+          <Link href="/last-minute">Last minute</Link> et <Link href="/transport-handicap-et-seniors">Handicap et seniors</Link>{" "}
+          n’y sont pas gardés.
         </p>
       </>
     ),
@@ -137,7 +145,7 @@ const sections: LegalSection[] = [
     body: (
       <p>
         Le site contient des liens vers WhatsApp, Instagram, Facebook et Google Maps. Rien n’est transmis à ces services
-        tant que vous n’ouvrez pas le lien. Ensuite, leurs propres règles s’appliquent. Si vous préférez ne pas utiliser
+        tant que vous n’ouvrez pas le lien. Un message WhatsApp préparé sur le site est transmis à WhatsApp quand vous l’ouvrez. Ensuite, leurs propres règles s’appliquent. Si vous préférez ne pas utiliser
         WhatsApp, le téléphone et l’e-mail restent à votre disposition.
       </p>
     ),

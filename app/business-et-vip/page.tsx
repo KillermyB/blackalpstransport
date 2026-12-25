@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { Guests } from "@/components/business/guests";
 import { BusinessHero } from "@/components/business/hero";
 import { Interior } from "@/components/business/interior";
-import { Welcome } from "@/components/business/welcome";
 import { WorkingDay } from "@/components/business/working-day";
 import { CtaBand } from "@/components/site/cta-band";
 
@@ -16,9 +16,9 @@ export default function BusinessPage() {
   return (
     <>
       <BusinessHero />
+      <Guests />
       <WorkingDay />
       <Interior />
-      <Welcome />
       <CtaBand
         title={"Réservez votre déplacement"}
         text="Indiquez la date, l’adresse et l’heure de départ. Nous vous répondons avec le prix et la confirmation."

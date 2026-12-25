@@ -1,67 +1,177 @@
-/* Le texte garde sa hauteur, les photos prennent le reste : la crête ne peut pas toucher le titre. */
-.hero { min-height: max(100svh, 40rem); --ridge: clamp(6.5rem, min(15vw, 22svh), 13.5rem); }
-.hero-photos { min-height: 17rem; container-type: inline-size; --big: 40; --small: 20; --img: 42; --lift: 0%; }
-.hero-ridge { bottom: -2px; height: var(--ridge); }
-.hero-text { padding-top: clamp(0.5rem, 1vw, 0.875rem); }
-
-.season-scrim {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 12rem;
-  background: linear-gradient(rgb(11 13 15 / 0.8), rgb(11 13 15 / 0.64) 62%, transparent);
+/*
+ * Tout est calé sur la photo : --h est sa hauteur affichée, --top son décalage, --base la ligne
+ * sur laquelle le mot est posé (en part de la hauteur de la photo). La découpe .une-behind suit
+ * le toit de la voiture dans les mêmes pourcentages : elle reste juste à toutes les tailles.
+ */
+.une {
+  position: relative;
+  height: 100svh;
+  min-height: 34rem;
+  overflow: hidden;
+  container-type: size;
 }
-
-.season {
+.une > * {
+  --pad: clamp(1.25rem, 4cqw, 4rem);
+  /* La marge de l'en-tête, jusqu'aux écrans où le mot doit s'élargir avec la photo. */
+  --m: min(max(0px, 50cqw - 44rem) + var(--pad), 5.2cqw);
+  --ratio: 1.33333;
+  --base: 0.339;
+  --size: calc((100cqw - 2 * var(--m)) / 5.15);
+  --h: max(75cqw, 100cqh + 8cqw);
+  /* Le plus bas possible, tant que la roue arrière reste au-dessus du titre ;
+     au minimum, le mot passe juste sous l'en-tête. */
+  --top: clamp(
+    100cqh - var(--h),
+    max(6.75rem + 0.73 * var(--size) - var(--base) * var(--h), 100cqh - 15.5rem - 0.625 * var(--h)),
+    0px
+  );
+  --left: calc((100cqw - var(--h) * var(--ratio)) * 0.8);
+}
+.une-plate {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+  width: calc(var(--h) * var(--ratio));
+  height: var(--h);
+  max-width: none;
+}
+.une-shade {
   position: absolute;
   inset: 0;
-  width: 100%;
-  overflow: hidden;
-  clip-path: inset(0 calc(100cqw - var(--right) + 1px) 0 calc(var(--left) + 1px));
-  transition: clip-path 1000ms var(--ease-route);
+  background:
+    linear-gradient(rgb(11 13 15 / 0.42), rgb(11 13 15 / 0.3) 36%, transparent 50%),
+    radial-gradient(48cqw 74cqh at 0 100%, rgb(11 13 15 / 0.88), rgb(11 13 15 / 0.62) 50%, transparent),
+    radial-gradient(34cqw 86cqh at 100% 100%, rgb(11 13 15 / 0.9), rgb(11 13 15 / 0.68) 55%, transparent);
 }
-.season-inner {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  width: calc(var(--img) * 1cqw);
-  transform: translateX(calc((var(--left) + var(--right)) / 2 - var(--img) * 0.5cqw));
-  transition: transform 1000ms var(--ease-route);
+
+.une-behind {
+  display: block;
+  clip-path: polygon(
+    0 0, 100% 0, 100% 34.4%, 56.2% 34.4%,
+    55.5% 33.7%, 53.4% 32.5%, 50.9% 31.7%, 47.6% 31.1%, 43.4% 30.8%, 38.4% 30.8%,
+    33.4% 31.1%, 30.1% 31.6%, 27.5% 32.6%, 25.4% 33.9%, 24.8% 34.4%, 0 34.4%
+  );
 }
-.season-label {
+.une-word {
   position: absolute;
-  top: 6.25rem;
-  left: 0;
-  transform: translateX(calc(var(--left) + 1.25rem));
-  transition: transform 1000ms var(--ease-route), opacity 300ms;
+  left: calc(var(--m) - var(--left) - 0.081em);
+  /* 0.834em : ligne de base d'Archivo dans une ligne de hauteur 1 */
+  top: calc(var(--base) * var(--h) - 0.834em);
+  height: 1em;
+  font-size: var(--size);
+  font-stretch: 125%;
+  font-weight: 400;
+  letter-spacing: -0.042em;
+  line-height: 1;
   white-space: nowrap;
+  animation: une-rise 1100ms 100ms var(--ease-route) both;
 }
-.season:focus-visible { outline: none; }
-.season:focus-visible .season-label { outline: 2px solid var(--color-neige); outline-offset: 6px; border-radius: 4px; }
+/* Le mot se lève derrière la voiture, une fois le rideau d'ouverture parti. */
+.intro .une-word { animation-delay: 1050ms; }
+@keyframes une-rise { from { transform: translateY(78%); } }
 
-.hero-ridge { animation: ridge-rise 1200ms var(--ease-route) both; }
-.hero-ridge-line { animation: ridge-draw 1800ms 200ms cubic-bezier(0.45, 0, 0.2, 1) both; }
-.hero-text { animation: hero-text 800ms 350ms var(--ease-route) both; }
-/* Après l’ouverture : le dessin de la crête attend que le rideau se lève. */
-.intro .hero-ridge { animation-delay: 1000ms; }
-.intro .hero-ridge-line { animation-delay: 1150ms; }
-.intro .hero-text { animation-delay: 950ms; }
-@keyframes ridge-rise { from { transform: translateY(36px); } }
-@keyframes ridge-draw { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
-@keyframes hero-text { from { opacity: 0; transform: translateY(14px); } }
+.une-rest {
+  position: absolute;
+  left: calc(var(--m) - 0.05em);
+  bottom: calc(2rem + 3rem + 1.5rem);
+  width: 5.2em;
+  font-size: clamp(2.5rem, 4.5cqw, 5.5rem);
+  font-stretch: 125%;
+  font-weight: 340;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+.une-action { position: absolute; left: var(--m); bottom: 2rem; }
 
-/* Ordinateurs portables peu hauts : titre plus compact, photos dégagées. */
-@media (min-width: 1024px) and (max-height: 760px) {
-  .hero-text h1 { font-size: clamp(2.75rem, 7.6svh, 3.5rem); }
-  .hero-text { padding-bottom: 1.75rem; }
-  .hero-photos { --lift: 18%; }
+.une-lines {
+  position: absolute;
+  left: 82cqw;
+  right: var(--m);
+  bottom: 1.25rem;
 }
-/* Téléphone à l'horizontale : le titre reste visible dès l'ouverture. */
-@media (max-height: 500px) {
-  .hero { min-height: 0; --ridge: 5rem; }
-  .hero-photos { min-height: 15rem; --lift: 18%; }
+.une-line { display: block; padding-block: 0.75rem; }
+.une-line-title {
+  display: block;
+  text-decoration: underline 1px rgb(243 245 245 / 0.4);
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 200ms;
+  font-size: clamp(1.25rem, 1.35cqw, 1.625rem);
+  font-weight: 500;
+  line-height: 1.3;
 }
-@media (max-width: 767px) {
-  .hero-photos { --big: 64; --small: 12; --img: 70; }
-  .season-label { opacity: 0; transform: translateX(calc(var(--left) + 1rem)); }
-  .season[aria-pressed="true"] .season-label { opacity: 1; }
+.une-line:hover .une-line-title { text-decoration-color: currentColor; }
+.une-line-text {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: clamp(0.9375rem, 0.95cqw, 1.125rem);
+  line-height: 1.35;
+  text-wrap: balance;
+  color: rgb(243 245 245 / 0.9);
+}
+
+/* Tablette ou téléphone couché : la marge ne garde que les titres. */
+@media (min-aspect-ratio: 1/1) and (max-width: 63.99rem) {
+  .une-line { padding-block: 0.625rem; }
+  .une-line-text { display: none; }
+}
+
+/* Écran en hauteur : une vraie couverture. Lettres étroites et hautes derrière le toit,
+   une annonce dans le ciel, le reste posé sur la route. */
+@media (max-aspect-ratio: 1/1) {
+  .une > * {
+    --m: var(--pad);
+    --ratio: 0.61254;
+    --base: 0.403;
+    --size: calc((100cqw - 2 * var(--m)) / 2.785);
+    --h: max(163.26cqw, 100cqh);
+    --top: calc((100cqh - var(--h)) * 0.6);
+    --left: calc((100cqw - var(--h) * var(--ratio)) * 0.52);
+  }
+  .une-behind {
+    clip-path: polygon(
+      0 0, 100% 0, 100% 40.8%, 72.2% 40.8%,
+      71.3% 40.2%, 69.4% 39.45%, 67.3% 39.15%, 63.9% 38.95%, 55.4% 38.85%, 47% 38.85%,
+      40.5% 38.95%, 35.3% 39.2%, 33.8% 39.6%, 32.3% 40.8%, 0 40.8%
+    );
+  }
+  .une-word { font-stretch: 62%; font-weight: 500; letter-spacing: -0.035em; left: calc(var(--m) - var(--left) - 0.045em); }
+
+  .une-rest {
+    bottom: 10.75rem;
+    width: auto;
+    white-space: nowrap;
+    font-size: calc((100cqw - 2 * var(--m)) / 7.42);
+    line-height: 1;
+  }
+  .une-action { left: var(--m); right: var(--m); bottom: 6.75rem; }
+  .une-action a { width: 100%; }
+
+  .une-lines { position: static; }
+  .une-lines li { position: absolute; bottom: 0.75rem; width: calc((100cqw - 2 * var(--m) - 1.25rem) / 2); }
+  .une-lines li:nth-child(1) { top: 6.75rem; bottom: auto; right: var(--m); }
+  .une-lines li:nth-child(1) .une-line-text { color: var(--color-neige); }
+  .une-lines li:nth-child(2) { left: var(--m); }
+  .une-lines li:nth-child(3) { right: var(--m); }
+  .une-line { padding-block: 0.5rem; }
+  .une-line-title { font-size: 1.125rem; }
+  .une-shade {
+    background:
+      linear-gradient(rgb(11 13 15 / 0.52), rgb(11 13 15 / 0.5) 23%, rgb(11 13 15 / 0.32) 38%, transparent 52%),
+      linear-gradient(to top, rgb(11 13 15 / 0.8), rgb(11 13 15 / 0.6) 24%, transparent 42%);
+  }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 40rem) {
+  .une-action a { width: auto; }
+}
+/* Téléphone court : l'annonce du ciel tient sur une ligne, au-dessus du mot. */
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  .une-lines li:nth-child(1) { left: var(--m); width: auto; }
+}
+/* Très petit écran : les titres seuls, sinon tout se touche. */
+@media (max-aspect-ratio: 1/1) and (max-height: 600px), (max-aspect-ratio: 1/1) and (max-width: 21.5rem) {
+  .une-line { padding-block: 0.625rem; }
+  .une-line-text { display: none; }
+  .une-lines li { bottom: 0.5rem; }
+  .une-action { bottom: 4rem; }
+  .une-rest { bottom: 7.75rem; }
 }

@@ -36,6 +36,7 @@
 .ridge-crest { height: var(--crest); }
 
 .house-line { font-stretch: 125%; font-weight: 340; font-size: min(11.2vw, 6rem); line-height: 1; letter-spacing: -0.035em; }
+@media (min-width: 640px) { .house-line { font-size: min(7vw, 6rem); } }
 
 @media (min-width: 1024px) {
   .cover { height: clamp(40rem, 100svh, 66rem); }
