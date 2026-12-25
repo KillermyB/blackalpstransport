@@ -12,8 +12,8 @@
 .biz-title { padding-top: 5.75rem; text-align: center; font-stretch: 125%; font-weight: 340; }
 .biz-title-start { display: block; font-size: clamp(1.1875rem, 5vw, 2.25rem); line-height: 1.2; letter-spacing: -0.015em; }
 .biz-title-main { display: block; margin-top: 0.06em; font-size: min(11.6vw, 11svh); line-height: 0.98; letter-spacing: -0.04em; }
-.biz-hero-foot { margin-top: auto; padding-bottom: 2.5rem; text-align: center; }
-.biz-hero-actions { display: grid; gap: 0.75rem; margin-top: 1.5rem; }
+.biz-hero-foot { margin-top: auto; padding-bottom: 2.5rem; }
+.biz-hero-actions { display: grid; gap: 0.75rem; }
 .day-title { display: block; font-stretch: 125%; font-weight: 340; letter-spacing: -0.035em; font-size: min(9vw, 5.5rem); line-height: 1.02; }
 .day-title-end { display: block; }
 
@@ -36,13 +36,12 @@
   .day-title { font-size: min(6.2vw, 5.5rem); }
   .day-title-end { padding-left: 16.6%; }
 }
-/* Le texte dans la marge de gauche, les actions dans celle de droite, sur les marges de l'en-tête. */
+/* Les actions dans la marge de droite, sur celle de l'en-tête. */
 @media (min-width: 80rem) and (min-aspect-ratio: 1/1) {
   .biz-hero-photo { inset-inline: max(22vw, 50vw - 25.5rem); }
   .biz-hero-shade { background: linear-gradient(rgb(10 10 10 / 0.5), rgb(10 10 10 / 0.28) 42%, transparent 54%), linear-gradient(to top, rgb(10 10 10 / 0.7), transparent 22%); }
-  .biz-hero-foot { display: flex; align-items: end; justify-content: space-between; padding-bottom: 3rem; text-align: left; }
-  .biz-hero-foot > p { max-width: 12.5rem; }
-  .biz-hero-actions { display: grid; margin-top: 0; }
+  .biz-hero-foot { display: flex; align-items: end; justify-content: end; padding-bottom: 3rem; }
+  .biz-hero-actions { display: grid; }
 }
 /* La photo ne s'élargit plus : le titre s'arrête avant l'étoile. */
 @media (min-width: 100rem) and (min-aspect-ratio: 1/1) {
@@ -132,8 +131,7 @@
 /* Accueil : le panneau est posé sur le bas de la photo, à hauteur de main. */
 .guests { container-type: inline-size; --edge: calc(max(0px, (100cqw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); padding-block: clamp(4.5rem, 8vw, 7.5rem); }
 .guests-text, .sign-form { padding-inline: var(--edge); }
-.guests-photo { margin-top: 2.5rem; display: flex; flex-direction: column; }
-.guests-photo figcaption { order: -1; padding: 0 clamp(1.25rem, 4vw, 4rem) 0.625rem; }
+.guests-photo { margin-top: 2.5rem; }
 .guests-frame { aspect-ratio: 1; }
 
 .sign-form { position: relative; margin-top: -4.5rem; }
@@ -227,8 +225,7 @@
   .guests { padding-top: 0; }
   .guests-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto auto; }
   .guests-text { grid-area: 1 / 1 / 2 / 8; padding-top: clamp(4.5rem, 8vw, 7.5rem); padding-right: 3rem; }
-  .guests-photo { grid-area: 1 / 8 / 3 / -1; margin-top: 0; display: block; }
-  .guests-photo figcaption { order: 0; padding: 0.75rem var(--edge) 0 0; margin-left: 40%; padding-left: 1.5rem; }
+  .guests-photo { grid-area: 1 / 8 / 3 / -1; margin-top: 0; }
   .guests-frame { aspect-ratio: 3 / 4.1; }
   .sign-form { display: contents; }
   .sign-card { grid-area: 2 / 1 / 3 / 10; z-index: 1; max-width: none; aspect-ratio: 2; margin: calc(3.5rem + max(0px, (100cqw - 90rem) * 0.3)) 0 0 var(--edge); }
@@ -244,32 +241,13 @@
   .sign-field-place { grid-column: auto; max-width: none; }
 }
 
-/* Habitacle : une grande photo à fond perdu, un détail plus bas en face. */
-.cabin { container-type: inline-size; --edge: calc(max(0px, (100cqw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); }
+/* Habitacle : une grande photo à fond perdu, le texte en face. */
 .cabin-frame { aspect-ratio: 4 / 5; }
-.cabin figcaption { padding-top: 0.75rem; }
-.cabin-main figcaption { padding-inline: var(--edge); }
-.cabin-text { padding: 3rem clamp(1.25rem, 4vw, 4rem) 0; }
-.cabin-detail { width: 62%; margin: 2.75rem clamp(1.25rem, 4vw, 4rem) 4.5rem auto; }
-.seats { margin-top: 1.5rem; border-top: 1px solid var(--color-encre); }
-.seat { display: grid; grid-template-columns: 9.75rem 1fr; align-items: center; padding-block: 1.25rem; border-bottom: 1px solid rgb(15 15 15 / 0.15); }
-.seat-figure { font-size: 6rem; font-weight: 340; line-height: 0.8; letter-spacing: -0.045em; font-variant-numeric: lining-nums; }
-.seat-label { display: flex; align-items: center; justify-content: space-between; gap: 1rem; line-height: 1.45; }
-@media (min-width: 40rem) {
-  .cabin-frame { aspect-ratio: 1; }
-  .cabin-spread { display: grid; grid-template-columns: 3fr 2fr; }
-  .cabin-main { grid-column: 1 / -1; }
-  .cabin-detail { width: auto; margin: 3.25rem clamp(1.25rem, 4vw, 4rem) 4.5rem 0; }
-  .seats { display: grid; grid-template-columns: 3fr 4fr 6fr; column-gap: clamp(1.5rem, 4vw, 4rem); border: 0; }
-  .seat { grid-template-columns: 1fr; row-gap: 1.75rem; padding: 1.75rem 0 0; border: 0; border-top: 1px solid var(--color-encre); }
-  .seat.trace-row::after { inset: -1px 0 auto; }
-  .seat-figure { font-size: clamp(8rem, 15vw, 14rem); }
-}
+.cabin-text { padding: 3rem clamp(1.25rem, 4vw, 4rem) 4.5rem; }
+@media (min-width: 40rem) { .cabin-frame { aspect-ratio: 4 / 3; } }
 @media (min-width: 64rem) {
-  .cabin-spread { grid-template-columns: repeat(12, minmax(0, 1fr)); padding-bottom: clamp(5rem, 8vw, 7.5rem); }
-  .cabin-main { grid-area: 1 / 1 / 3 / 8; margin-top: calc(-1 * min(4.5vw, 5rem)); }
+  .cabin { display: grid; grid-template-columns: 7fr 5fr; align-items: end; }
+  .cabin-frame { aspect-ratio: 1; max-height: 56rem; margin-top: calc(-1 * min(4.5vw, 5rem)); }
+  .cabin-text { padding: clamp(4.5rem, 7vw, 6.5rem) 2rem clamp(4.5rem, 7vw, 6.5rem) clamp(2rem, 4vw, 4rem); }
   .cabin-text h2 { font-size: min(4.7vw, 4.75rem); }
-  .cabin-frame { aspect-ratio: 5 / 6; }
-  .cabin-text { grid-area: 1 / 8 / 2 / -1; padding: clamp(4.5rem, 7vw, 6.5rem) 2rem 0 clamp(2rem, 4vw, 4rem); }
-  .cabin-detail { grid-area: 2 / 8 / 3 / -1; width: min(25vw, 24rem); margin: 3rem 0 0 clamp(2rem, 4vw, 4rem); align-self: end; }
 }

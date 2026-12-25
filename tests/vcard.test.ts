@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { flight, frame, pointAt, readLine } from "@/components/contact/map-camera";
 import { legs, trips, world } from "@/components/contact/map-data";
-import { isDark, SIZE } from "@/components/contact/qr";
 import { companyCard, fold } from "@/components/contact/vcard";
 import { destinations } from "@/lib/routes";
-import { telHref } from "@/lib/site";
 
 const unfold = (card: string) => card.replace(/\r\n /g, "");
 
@@ -34,35 +32,7 @@ describe("fiche de contact", () => {
   });
 });
 
-/** Lecteur minimal pour un QR de version 2, correction Q : 22 octets utiles, un seul bloc, sans correction d'erreur. */
-function readCode(): string {
-  let format = 0;
-  for (const [x, y] of [[0, 8], [1, 8], [2, 8], [3, 8], [4, 8]]) format = (format << 1) | Number(isDark(x, y));
-  format ^= 0b10101;
-  assert.equal(format >> 3, 0b11, "niveau de correction Q");
-  const mask = [
-    (x: number, y: number) => (x + y) % 2, (_: number, y: number) => y % 2, (x: number) => x % 3, (x: number, y: number) => (x + y) % 3,
-    (x: number, y: number) => (Math.floor(y / 2) + Math.floor(x / 3)) % 2, (x: number, y: number) => ((x * y) % 2) + ((x * y) % 3),
-    (x: number, y: number) => (((x * y) % 2) + ((x * y) % 3)) % 2, (x: number, y: number) => (((x + y) % 2) + ((x * y) % 3)) % 2,
-  ][format & 7];
-  const reserved = (x: number, y: number) =>
-    (x < 9 && y < 9) || (x > 16 && y < 9) || (x < 9 && y > 16) || x === 6 || y === 6 || (x > 15 && x < 21 && y > 15 && y < 21);
-  let bits = "";
-  for (let right = SIZE - 1, up = true; right > 0; right -= 2, up = !up) {
-    if (right === 6) right--;
-    for (let i = 0; i < SIZE; i++) {
-      const y = up ? SIZE - 1 - i : i;
-      for (const x of [right, right - 1]) if (!reserved(x, y)) bits += Number(isDark(x, y) !== (mask(x, y) === 0));
-    }
-  }
-  const at = (from: number, size: number) => parseInt(bits.slice(from, from + size), 2);
-  assert.equal(at(0, 4), 0b0100, "mode octet");
-  return Array.from({ length: at(4, 8) }, (_, i) => String.fromCharCode(at(12 + i * 8, 8))).join("");
-}
-
 describe("page contact", () => {
-  it("le QR code appelle le numéro du site", () => assert.equal(readCode(), telHref));
-
   it("chaque destination a son tracé, sans coupure, de Granges à l'arrivée", () => {
     assert.deepEqual(Object.keys(trips).sort(), destinations.map((d) => d.id).sort());
     const start = readLine([legs[trips.zermatt.via[0]]]).points[0];

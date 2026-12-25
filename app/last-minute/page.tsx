@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Booking } from "@/components/last-minute/booking";
 import { LastMinuteOpening } from "@/components/last-minute/opening";
-import { Offer } from "@/components/last-minute/offer";
-import { Share } from "@/components/last-minute/share";
 import { Stories } from "@/components/last-minute/stories";
 import { CtaBand } from "@/components/site/cta-band";
 
@@ -18,12 +16,10 @@ export default function LastMinutePage() {
     <>
       <LastMinuteOpening />
       <Stories />
-      <Offer />
       <Booking />
-      <Share />
       <CtaBand
         title="Un autre jour, une autre heure"
-        text="Hors de ces offres, vous choisissez votre date, votre heure et votre véhicule. Nous vérifions la disponibilité et vous donnons le prix."
+        text="Hors de ces offres, vous choisissez votre date, votre heure et votre véhicule."
       />
     </>
   );

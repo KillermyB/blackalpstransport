@@ -79,7 +79,7 @@ export function DayPlanner() {
           name="back"
           bar={<><span className="day-ride"><span>Aller</span></span><span className="day-away"><span>La voiture repart</span></span><span className="day-ride"><span>Retour</span></span></>}
           title="Aller-retour"
-          text="Une seule adresse. La voiture vous dépose, repart, puis revient vous chercher."
+          text="Pour une seule adresse."
           href={returnHref(day)}
           action="Réserver un aller-retour"
         />
@@ -87,7 +87,7 @@ export function DayPlanner() {
           name="stay"
           bar={<span className="day-with"><span>Elle reste avec vous</span></span>}
           title={<>Mise à disposition, <span aria-live="polite" className="nums whitespace-nowrap">{hours}&nbsp;heures</span></>}
-          text="Plusieurs adresses, ou une fin de journée incertaine. La voiture et le chauffeur restent avec vous."
+          text="Pour plusieurs adresses, ou une fin de journée incertaine."
           href={charterHref(day)}
           action={<span className="nums">Réserver {hours}&nbsp;heures</span>}
         />

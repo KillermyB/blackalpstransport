@@ -25,8 +25,7 @@ export function AccessHero({ booking }: { booking: string }) {
         </h1>
         <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-6 lg:mt-auto lg:w-[54%] lg:pt-6 xl:grid-cols-[1fr_auto]">
           <p className="max-w-[34ch] text-encre/85">
-            Transport de personnes à mobilité réduite (PMR) et de seniors en Valais, dans un véhicule équipé d’une plateforme pour
-            fauteuil roulant.
+            Transport de personnes à mobilité réduite (PMR) et de seniors en Valais.
           </p>
           <div>
             <h2 className="sr-only">Pour réserver</h2>
@@ -43,7 +42,7 @@ export function AccessHero({ booking }: { booking: string }) {
         </div>
       </div>
 
-      <figure className="mt-10 lg:absolute lg:inset-y-0 lg:right-0 lg:mt-0 lg:w-[38%]">
+      <div className="mt-10 lg:absolute lg:inset-y-0 lg:right-0 lg:mt-0 lg:w-[38%]">
         <Photo
           name="pmr-rampe"
           priority
@@ -52,10 +51,7 @@ export function AccessHero({ booking }: { booking: string }) {
           className="aspect-[4/5] sm:aspect-[5/4] lg:aspect-auto lg:h-full"
           focus="38% 60%"
         />
-        <figcaption className="small wrap mt-3 pb-6 text-granit lg:sr-only">
-          Sprinter adapté, portes arrière ouvertes et plateforme abaissée.
-        </figcaption>
-      </figure>
+      </div>
     </section>
   );
 }

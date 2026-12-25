@@ -26,7 +26,6 @@ export default function HandicapPage() {
       <Outings />
       <CtaBand
         title="Réservez un transport adapté"
-        text="Pour vous ou pour un proche, appelez-nous ou envoyez votre demande en ligne. Nous vérifions la disponibilité et vous donnons le prix."
         href={booking}
         action="Réserver le Sprinter adapté"
       />

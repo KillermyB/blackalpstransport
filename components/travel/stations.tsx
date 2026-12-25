@@ -1,5 +1,5 @@
 import { TextLink } from "@/components/service/text-link";
-import { ALT_MAX, VIEW_W, areaPath, describe, formatAlt, formatDuration, linePath, sample } from "@/components/routes/geometry";
+import { ALT_MAX, VIEW_W, areaPath, describe, formatDuration, linePath, sample } from "@/components/routes/geometry";
 import { destinations } from "@/lib/routes";
 import "./stations.css";
 
@@ -16,20 +16,11 @@ export function Stations() {
   return (
     <section aria-labelledby="stations" className="bg-neige">
       <div className="wrap section-y">
-        <div data-reveal className="grid gap-x-12 gap-y-5 lg:grid-cols-12 lg:items-end">
-          <h2 id="stations" className="display-xl lg:col-span-7">De la plaine aux stations</h2>
-          <div className="lg:col-span-5">
-            <p className="max-w-[48ch]">
-              Les skis et les valises voyagent avec vous. Les quatre routes sont dessinées à la même échelle, depuis Granges.
-            </p>
-            <TextLink href="/#trajet-saas-fee" className="mt-1">Parcourir ces routes</TextLink>
-          </div>
-        </div>
+        <h2 id="stations" className="display-xl" data-reveal>De la plaine aux stations</h2>
         <ul className="stations mt-10 lg:mt-16">
           {stations.map((s) => {
             const alts = sample(s);
             const end = alts[alts.length - 1];
-            const arrival = s.profile[s.profile.length - 1].label;
             return (
               <li key={s.id} className="station">
                 <div role="img" aria-label={describe(s)} className="station-climb" style={{ "--w": s.km / longest } as React.CSSProperties}>
@@ -45,9 +36,7 @@ export function Stations() {
                 </div>
                 <div className="station-text">
                   <h3 className="display-md whitespace-nowrap">{s.name}</h3>
-                  <p className="nums station-figures">{formatDuration(s.minutes)}, {s.km}&nbsp;km</p>
-                  <p className="nums station-more text-granit">Arrivée à {formatAlt(end)}{s.onward ? `, à ${arrival}` : ""}</p>
-                  <p className="station-more mt-1 text-granit sm:mt-3">{s.note}</p>
+                  <p className="nums station-figures">{formatDuration(s.minutes)}{s.onward ? `, ${s.onward}` : ""}</p>
                   <TextLink href={`/reservation?arrivee=${encodeURIComponent(s.name)}`} className="sm:mt-1">
                     Réserver<span className="sr-only"> un trajet vers {s.name}</span>
                   </TextLink>

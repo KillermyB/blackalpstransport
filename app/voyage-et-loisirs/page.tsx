@@ -3,7 +3,6 @@ import { CtaBand } from "@/components/site/cta-band";
 import { Board } from "@/components/travel/board";
 import { Outings } from "@/components/travel/outings";
 import { PickupTime } from "@/components/travel/pickup-time";
-import { Prepare } from "@/components/travel/prepare";
 import { Stations } from "@/components/travel/stations";
 
 export const metadata: Metadata = {
@@ -20,10 +19,8 @@ export default function VoyagePage() {
       <PickupTime />
       <Stations />
       <Outings />
-      <Prepare />
       <CtaBand
         title="Réservez votre transfert"
-        text="Indiquez la date, le lieu de départ et le numéro de vol. Nous vérifions la disponibilité et vous donnons le prix."
         action="Réserver un transfert"
       />
     </>

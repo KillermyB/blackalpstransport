@@ -9,15 +9,15 @@
 /* Le titre mord sur le bas de la photo. */
 .board-title { margin-top: -4.75rem; }
 
-/* Téléphone : nom et durée sur une ligne, les deux actions dessous. */
+/* Téléphone : nom, durée et flèche sur une ligne. */
 .board-table, .board-table tbody { display: block; }
 .board-table caption { display: block; }
 .board-row {
   display: grid;
   grid-template-columns: 1fr auto auto;
-  align-items: baseline;
-  gap: 0.625rem 0.75rem;
-  padding-block: 0.875rem 1rem;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.75rem;
   border-top: 1px solid rgb(255 255 255 / 0.16);
 }
 .board-table tbody { border-bottom: 1px solid rgb(255 255 255 / 0.16); }
@@ -30,8 +30,7 @@
 }
 .board-name { font-size: clamp(1.125rem, 5.8vw, 1.5rem); }
 .board-time { font-size: 1.0625rem; white-space: nowrap; }
-.board-km { color: var(--color-brume); font-size: 0.9375rem; text-align: right; white-space: nowrap; }
-.board-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+.board-km { display: none; color: var(--color-brume); font-size: 0.9375rem; text-align: right; white-space: nowrap; }
 
 @media (min-width: 48rem) {
   .board-photo { --focus: 50% 36%; }
@@ -43,8 +42,7 @@
     padding-block: 0.875rem;
   }
   .board-row > :not(.board-actions) { transition: opacity 200ms var(--ease-route); }
-  .board-actions { grid-column: auto; grid-template-columns: auto auto; }
-  .board-km { font-size: 1.0625rem; text-align: left; }
+  .board-km { display: block; font-size: 1.0625rem; text-align: left; }
   .board-time { font-size: 1.375rem; }
   .board-name { font-size: 1.5rem; white-space: nowrap; }
 }

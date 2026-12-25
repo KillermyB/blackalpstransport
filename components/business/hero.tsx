@@ -15,7 +15,6 @@ export function BusinessHero() {
         <span className="biz-title-main">déplacements <span className="block">d’affaires</span></span>
       </h1>
       <div className="wrap biz-hero-foot">
-        <p className="lead text-balance">En Valais et dans toute la Suisse, pour vous ou pour vos&nbsp;invités.</p>
         <div className="biz-hero-actions">
           <ButtonLink href="/reservation?vehicule=classe-s" variant="snow">Réserver la Classe&nbsp;S</ButtonLink>
           <ButtonLink href="/reservation?type=mise-a-disposition&vehicule=classe-s" variant="ghost">Demander une journée</ButtonLink>

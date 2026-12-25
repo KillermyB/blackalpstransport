@@ -1,9 +1,8 @@
-import { mailHref, whatsappHref } from "@/lib/site";
+import { whatsappHref } from "@/lib/site";
 
 /** Ce que le chauffeur doit savoir avant de venir. Fonctions pures : rien n'est enregistré. */
 
 export const chairs = { manuel: "Manuel", electrique: "Électrique", sans: "Sans fauteuil" } as const;
-export const seats = { fauteuil: "Dans le fauteuil", siege: "Sur un siège", voir: "À voir ensemble" } as const;
 export const companions = {
   une: "Oui, une personne", plusieurs: "Oui, plusieurs personnes", non: "Non", attendu: "Non, mais quelqu’un attend à l’arrivée",
 } as const;
@@ -12,18 +11,15 @@ export const accesses = {
 } as const;
 
 export type Answers = {
-  trajet: string;
   fauteuil: keyof typeof chairs | "";
   largeur: string;
   /** Demandé pour un fauteuil électrique seulement : il est lourd, le chauffeur doit le savoir avant. */
   poids: string;
-  place: keyof typeof seats | "";
   accompagnant: keyof typeof companions | "";
   acces: (keyof typeof accesses)[];
-  adresse: string;
 };
 
-export const noAnswers: Answers = { trajet: "", fauteuil: "", largeur: "", poids: "", place: "", accompagnant: "", acces: [], adresse: "" };
+export const noAnswers: Answers = { fauteuil: "", largeur: "", poids: "", accompagnant: "", acces: [] };
 
 const clean = (s: unknown) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
 const pick = <K extends string>(table: Record<K, string>, value: unknown): K | "" =>
@@ -32,14 +28,11 @@ const pick = <K extends string>(table: Record<K, string>, value: unknown): K | "
 /** Lit le formulaire ; un groupe de champs désactivé n'y figure pas. */
 export function readAnswers(data: FormData): Answers {
   return {
-    trajet: clean(data.get("trajet")),
     fauteuil: pick(chairs, data.get("fauteuil")),
     largeur: clean(data.get("largeur")),
     poids: clean(data.get("poids")),
-    place: pick(seats, data.get("place")),
     accompagnant: pick(companions, data.get("accompagnant")),
     acces: data.getAll("acces").flatMap((v) => pick(accesses, v) || []),
-    adresse: clean(data.get("adresse")),
   };
 }
 
@@ -56,7 +49,6 @@ export const chairWeight = (value: string) => measure(value, /^(kgs?|kilos?|kilo
 
 const words = {
   fauteuil: { manuel: "manuel", electrique: "électrique", sans: "aucun" },
-  place: { fauteuil: "reste dans le fauteuil", siege: "passe sur un siège", voir: "à voir ensemble" },
   accompagnant: { une: "une personne", plusieurs: "plusieurs personnes", non: "aucun", attendu: "aucun, quelqu’un attend à l’arrivée" },
   acces: { marches: "des marches", ascenseur: "un ascenseur", pente: "un chemin en pente", devant: "arrêt possible devant la porte" },
 } as const;
@@ -70,38 +62,21 @@ export function noteLines(a: Answers): NoteLine[] {
   const join = (...parts: string[]) => parts.filter(Boolean).join(", ");
   return [
     { label: "Fauteuil", value: join(a.fauteuil && words.fauteuil[a.fauteuil], ...size) },
-    ...(onFoot ? [] : [{ label: "En route", value: a.place && words.place[a.place] }]),
     { label: "Accompagnant", value: a.accompagnant && words.accompagnant[a.accompagnant] },
-    { label: "Accès", value: join(...a.acces.map((k) => words.acces[k]), a.adresse) },
-    { label: "Trajet", value: a.trajet },
+    { label: "Accès", value: join(...a.acces.map((k) => words.acces[k])) },
   ];
 }
 
-export const hasAnswers = (a: Answers) => noteLines(a).some((l) => l.value);
+/** Ce qui reste à écrire dans WhatsApp, une ligne chacun. */
+const trip = ["Départ", "Arrivée", "Date et heure"];
 
-/** Sans réponse, le message porte les questions, à compléter dans WhatsApp. */
+/** Sans réponse, le message porte aussi les questions, à compléter dans WhatsApp. */
 export function notesMessage(a: Answers = noAnswers): string {
   const lines = noteLines(a).filter((l) => l.value);
   const body = lines.length
-    ? lines.map((l) => `${l.label}\u00A0: ${l.value}`)
-    : [
-        "Fauteuil (manuel ou électrique, largeur, poids)",
-        "Reste dans le fauteuil pendant le trajet (oui ou non)",
-        "Accompagnant (oui ou non)",
-        "Accès (étage, marches, ascenseur)",
-        "Départ",
-        "Arrivée",
-        "Date et heure",
-      ].map((q) => `${q}\u00A0: `);
-  return [
-    "Bonjour, je souhaite réserver un transport adapté.",
-    body.join("\n"),
-    ...(lines.length ? ["Pouvez-vous me confirmer le prix et la disponibilité\u00A0? Merci."] : []),
-  ].join("\n\n");
+    ? [...lines.map((l) => `${l.label}\u00A0: ${l.value}`), ...trip.map((q) => `${q}\u00A0: `)]
+    : ["Fauteuil (manuel ou électrique, largeur, poids)", "Accompagnant (oui ou non)", "Accès (étage, marches, ascenseur)", ...trip].map((q) => `${q}\u00A0: `);
+  return `Bonjour, je souhaite réserver un transport adapté.\n\n${body.join("\n")}`;
 }
 
 export const notesHref = (a?: Answers) => whatsappHref(notesMessage(a));
-
-/** Pour qui n'a pas WhatsApp. Un corps d'e-mail veut des fins de ligne CRLF. */
-export const notesMailHref = (a?: Answers) =>
-  `${mailHref}?subject=${encodeURIComponent("Transport adapté")}&body=${encodeURIComponent(notesMessage(a).replace(/\n/g, "\r\n"))}`;
