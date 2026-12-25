@@ -23,7 +23,7 @@ const production = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 const siteUrl = production?.endsWith(".vercel.app") ? `https://${production}` : site.url;
 
 /** Marque JS actif, et décide de l'ouverture : une fois par visite, jamais sur la réservation, ni si les animations sont réduites, ni après une attente déjà longue. */
-const boot = `(function(d){var c=d.classList;c.add('js');try{if(!sessionStorage.getItem('ba-intro')&&location.pathname!=='/reservation'&&performance.now()<2500&&!matchMedia('(prefers-reduced-motion: reduce)').matches){c.add('intro');setTimeout(function(){c.remove('intro')},4000)}sessionStorage.setItem('ba-intro','1')}catch(e){}})(document.documentElement)`;
+const boot = `(function(d){var c=d.classList;c.add('js');try{if(!sessionStorage.getItem('ba-intro')&&!/^\/(reservation|demande)/.test(location.pathname)&&performance.now()<2500&&!matchMedia('(prefers-reduced-motion: reduce)').matches){c.add('intro');setTimeout(function(){c.remove('intro')},4000)}sessionStorage.setItem('ba-intro','1')}catch(e){}})(document.documentElement)`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

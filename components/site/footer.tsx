@@ -4,7 +4,7 @@ import { GrangesNow } from "@/components/sky/granges-now";
 import { LiveLogo } from "@/components/ui/live-logo";
 import { mailHref, mainNav, services, site, telHref, whatsappHref } from "@/lib/site";
 
-const row = "inline-flex min-h-11 items-center lg:pointer-fine:min-h-9";
+const row = "inline-flex min-h-11 min-w-11 items-center lg:pointer-fine:min-h-9";
 
 function Item({ href, children }: { href: string; children: ReactNode }) {
   const label = <span className="nav-label">{children}</span>;

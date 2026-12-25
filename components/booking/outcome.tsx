@@ -1,9 +1,9 @@
 "use client";
 
-import { CalendarPlus, MessageCircle, Phone } from "lucide-react";
+import { CalendarPlus, MessageCircle } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { site, telHref, whatsappHref } from "@/lib/site";
+import { whatsappHref } from "@/lib/site";
 import { whatsappMessage, type Contact, type Draft } from "./draft";
 import { PhoneLink } from "./fields";
 import { calendarFile } from "./ics";
@@ -43,28 +43,23 @@ export function Refused({ message }: { message: string }) {
   );
 }
 
-/** L'envoi en ligne n'a pas abouti : la demande part par WhatsApp ou téléphone. */
+/** Pas de réponse sûre du serveur : la demande est peut-être arrivée. La renvoyer ne crée pas de doublon. */
 export function Fallback({ draft, contact, onRetry }: { draft: Draft; contact: Contact; onRetry: () => void }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   return (
     <section aria-labelledby="b-secours" className="rounded-card bg-laque p-6 text-neige sm:p-8">
       <h3 id="b-secours" ref={title} tabIndex={-1} className="display-md scroll-mt-28 outline-none">
-        La réservation en ligne n’est pas disponible pour le moment
+        Nous n’avons pas pu confirmer l’envoi
       </h3>
       <p className="mt-4 max-w-[56ch] text-neige/85">
-        L’envoi n’a pas abouti. Envoyez votre demande par WhatsApp&nbsp;: le message est déjà rédigé avec tout ce que vous avez saisi. Vous pouvez aussi nous appeler.
+        Renvoyez votre demande&nbsp;: si elle est déjà arrivée, elle ne comptera qu’une fois. Vous pouvez aussi l’envoyer par WhatsApp, le message est déjà rédigé, ou nous appeler au <PhoneLink />.
       </p>
       <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
-        <ButtonLink href={whatsappHref(whatsappMessage(draft, contact))} variant="snow">
+        <Button variant="snow" onClick={onRetry}>Renvoyer la demande</Button>
+        <ButtonLink href={whatsappHref(whatsappMessage(draft, contact))} variant="ghost">
           <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Envoyer par WhatsApp
         </ButtonLink>
-        <ButtonLink href={telHref} variant="ghost" className="nums">
-          <Phone aria-hidden size={18} strokeWidth={1.5} /> {site.phone}
-        </ButtonLink>
-        <button type="button" onClick={onRetry} className="inline-flex min-h-12 items-center justify-center px-3 underline underline-offset-4">
-          Réessayer en ligne
-        </button>
       </div>
     </section>
   );
@@ -98,7 +93,17 @@ export function Handoff({ draft, contact, onEdit }: { draft: Draft; contact: Con
   );
 }
 
-export function Confirmation({ draft, email, reference, onRestart }: { draft: Draft; /** Inconnu quand la page a été rechargée */ email?: string; reference: string; onRestart: () => void }) {
+type ConfirmationProps = {
+  draft: Draft;
+  /** Inconnu quand la page a été rechargée */
+  email?: string;
+  /** La copie pour le client est partie */
+  emailSent: boolean;
+  reference: string;
+  onRestart: () => void;
+};
+
+export function Confirmation({ draft, email, emailSent, reference, onRestart }: ConfirmationProps) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
@@ -109,7 +114,7 @@ export function Confirmation({ draft, email, reference, onRestart }: { draft: Dr
       <div>
         <h1 ref={title} tabIndex={-1} className="display-lg max-w-[16ch] outline-none">Votre demande est bien arrivée</h1>
         <p className="lead mt-5 max-w-[46ch]">
-          Elle est inscrite dans notre agenda. Ce n’est pas encore une réservation confirmée&nbsp;: attendez notre réponse avant de compter sur ce trajet.
+          Ce n’est pas encore une réservation confirmée&nbsp;: attendez notre réponse avant de compter sur ce trajet.
         </p>
         <p className="mt-8 border-y border-encre/15 py-5">
           <span className="small block text-granit">Votre référence</span>
@@ -118,7 +123,11 @@ export function Confirmation({ draft, email, reference, onRestart }: { draft: Dr
         <h2 className="mt-10 text-[1.1875rem] font-medium">Et maintenant</h2>
         <ol className="mt-3 max-w-[54ch] divide-y divide-encre/15">
           <li className="py-4">
-            Vous recevez une copie de la demande {email ? <>à l’adresse <strong className="font-medium [overflow-wrap:anywhere]">{email}</strong></> : "par e-mail"}. Si elle n’arrive pas, regardez dans les courriers indésirables.
+            {emailSent ? (
+              <>Vous recevez une copie de la demande {email ? <>à l’adresse <strong className="font-medium [overflow-wrap:anywhere]">{email}</strong></> : "par e-mail"}. Si elle n’arrive pas, regardez dans les courriers indésirables.</>
+            ) : (
+              "Notez votre référence, la copie par e-mail n’a pas pu partir."
+            )}
           </li>
           <li className="py-4">Nous vérifions le trajet, puis nous vous répondons avec le prix et la confirmation.</li>
           <li className="py-4">

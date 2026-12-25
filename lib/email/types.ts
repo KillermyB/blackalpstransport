@@ -42,9 +42,14 @@ export type RequestResponse =
       ok: true;
       etat: RequestState;
       trip: TripMail;
+      /** La demande avait déjà reçu une réponse : rien n'a été renvoyé, etat donne la réponse en place. */
+      deja?: boolean;
       /** Après une action : l'e-mail au client est-il parti ? */
       emailClient?: boolean;
-      /** Rappel programmé la veille (ISO), ou null s'il n'y en a pas. */
+      /**
+       * Rappel programmé la veille (ISO), ou null s'il n'y en a pas. Après une annulation,
+       * une date signifie que ce rappel n'a pas pu être annulé et partira quand même.
+       */
       rappel?: string | null;
       /** L'agenda Google a-t-il été mis à jour ? null quand il n'est pas relié. */
       agenda?: boolean | null;

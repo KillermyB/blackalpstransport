@@ -50,7 +50,7 @@ const sections: LegalSection[] = [
     ),
   },
   {
-    id: "contenu",
+    id: "contenu-du-site",
     title: "Contenu du site",
     body: (
       <>

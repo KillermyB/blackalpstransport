@@ -27,7 +27,7 @@ type Submission =
   | { state: "idle" }
   | { state: "sending" }
   /** Le trajet tel qu'il est parti ; l'adresse manque si la page a été rechargée depuis */
-  | { state: "done"; reference: string; draft: Draft; email?: string }
+  | { state: "done"; reference: string; draft: Draft; emailSent: boolean; email?: string }
   /** Message ouvert dans WhatsApp */
   | { state: "handoff" }
   | { state: "failed" }
@@ -191,6 +191,12 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
 
   const isEmpty = (f: FieldName) => !String({ ...toInput(draft, contact) }[f] ?? "").trim();
 
+  const failed = () => {
+    // Un champ piège rempli tout seul par le navigateur ne doit pas bloquer aussi le second envoi.
+    setContact((prev) => ({ ...prev, ba_controle: "" }));
+    setSubmission({ state: "failed" });
+  };
+
   const send = async () => {
     setErrors({});
     setSubmission({ state: "sending" });
@@ -200,19 +206,20 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(toInput(draft, contact)),
-        signal: AbortSignal.timeout(45_000),
+        signal: AbortSignal.timeout(65_000),
       });
       reply = (await res.json()) as BookingResponse;
       if (typeof reply?.ok !== "boolean" || (reply.ok && !reply.reference)) throw new Error("réponse inattendue");
     } catch {
-      setSubmission({ state: "failed" });
+      failed();
       return;
     }
     if (reply.ok) {
+      const emailSent = reply.emailSent !== false;
       draftStorage.clear();
-      sentStorage.save({ reference: reply.reference, draft });
+      sentStorage.save({ reference: reply.reference, draft, emailSent });
       window.history.replaceState(null, "", `${window.location.pathname}?${SENT}=1`);
-      setSubmission({ state: "done", reference: reply.reference, draft, email: contact.email.trim() });
+      setSubmission({ state: "done", reference: reply.reference, draft, emailSent, email: contact.email.trim() });
       return;
     }
     setSubmission({ state: "idle" });
@@ -222,7 +229,7 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
         setSubmission({ state: "handoff" });
         return;
       case "error":
-        setSubmission({ state: "failed" });
+        failed();
         return;
       case "rate_limited":
         setSubmission({ state: "refused", message: "Plusieurs demandes viennent d’être envoyées depuis votre connexion. Patientez quelques minutes, puis réessayez, ou appelez-nous." });
@@ -291,7 +298,7 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
         <section aria-label="Votre demande" className="bg-neige text-encre">
           <div className="wrap pb-20 pt-10 lg:pb-28 lg:pt-16">
             {submission.state === "done" ? (
-              <Confirmation draft={submission.draft} email={submission.email} reference={submission.reference} onRestart={restart} />
+              <Confirmation draft={submission.draft} email={submission.email} emailSent={submission.emailSent} reference={submission.reference} onRestart={restart} />
             ) : (
               <Handoff draft={draft} contact={contact} onEdit={() => { setSubmission({ state: "idle" }); requestFocus("titre"); }} />
             )}

@@ -1,0 +1,88 @@
+import "server-only";
+import { fingerprint } from "@/lib/booking/details";
+import { isConfigured as isCalendarConfigured, sendContact } from "@/lib/booking/google";
+import { site } from "@/lib/site";
+import { requestLink } from "./link";
+import { companyAddress, sendEmail, type SendResult } from "./resend";
+import { demandeRecue, messageRecu, nouveauMessage, nouvelleDemande } from "./templates";
+import { sealToken } from "./token";
+import type { ContactMail, TripMail } from "./types";
+
+/** Un e-mail déjà parti lors d'un premier essai est un e-mail parti. */
+const isSent = (r: SendResult) => r.ok || r.error === "already_sent";
+
+const COPIES_MAX = 5;
+const COPIES_WINDOW_MS = 6 * 3_600_000;
+const MAX_KEYS = 5000;
+const copies = new Map<string, { count: number; resetAt: number }>();
+
+/**
+ * Le formulaire accepte n'importe quelle adresse : sans limite, il pourrait
+ * servir à inonder la boîte de quelqu'un. Compteur en mémoire, propre à chaque
+ * instance du serveur ; la limite par adresse IP s'y ajoute.
+ */
+function mayCopy(address: string): boolean {
+  const now = Date.now();
+  const key = address.toLowerCase();
+  const entry = copies.get(key);
+  if (entry && entry.resetAt > now) return ++entry.count <= COPIES_MAX;
+  if (copies.size >= MAX_KEYS) {
+    for (const [k, v] of copies) if (v.resetAt <= now) copies.delete(k);
+    if (copies.size >= MAX_KEYS) copies.clear();
+  }
+  copies.set(key, { count: 1, resetAt: now + COPIES_WINDOW_MS });
+  return true;
+}
+
+export type Notified = { company: boolean; client: boolean };
+
+/** Nouvelle demande : l'entreprise d'abord, c'est ce message qui compte ; la copie du client ensuite. */
+export async function notifyBooking(request: Request, trip: TripMail, print: string, agenda: boolean): Promise<Notified> {
+  const jeton = sealToken({ etat: "attente", rappels: [], cree: Date.now(), trip });
+  const key = `demande/${trip.reference}/${print.slice(0, 40)}`;
+  let company = false;
+  if (jeton) {
+    const email = nouvelleDemande(trip, { lien: requestLink(request, jeton), agenda });
+    company = isSent(await sendEmail({ to: companyAddress(), replyTo: trip.email, email }, { key: `${key}/entreprise`, label: "nouvelle demande", budgetMs: 12_000 }));
+  } else {
+    console.error("[e-mails] nouvelle demande : lien impossible à créer");
+  }
+  // La demande est déjà dans l'agenda : la boîte Gmail prend le relais pour prévenir l'entreprise.
+  if (!company && agenda) {
+    const text = `La demande ${trip.reference} est inscrite dans l’agenda. L’e-mail habituel, avec le bouton de réponse, n’a pas pu partir. Répondez au client directement.`;
+    company = (await sendContact({ nom: trip.nom, email: trip.email, telephone: trip.telephone, message: text }, 12_000)).ok;
+  }
+  if (!company && !agenda) return { company, client: false };
+
+  const client =
+    mayCopy(trip.email) &&
+    isSent(
+      await sendEmail(
+        { to: trip.email, replyTo: site.email, email: demandeRecue(trip) },
+        { key: `${key}/client`, label: "copie de la demande", budgetMs: 10_000 },
+      ),
+    );
+  return { company, client };
+}
+
+/** Message du formulaire de contact. */
+export async function notifyContact(contact: ContactMail): Promise<Notified> {
+  const key = `contact/${fingerprint(contact).slice(0, 40)}`;
+  let company = isSent(
+    await sendEmail(
+      { to: companyAddress(), replyTo: contact.email, email: nouveauMessage(contact) },
+      { key: `${key}/entreprise`, label: "message du site" },
+    ),
+  );
+  if (!company && isCalendarConfigured()) company = (await sendContact(contact)).ok;
+  if (!company) return { company, client: false };
+  const client =
+    mayCopy(contact.email) &&
+    isSent(
+      await sendEmail(
+        { to: contact.email, replyTo: site.email, email: messageRecu(contact) },
+        { key: `${key}/client`, label: "accusé de réception", budgetMs: 10_000 },
+      ),
+    );
+  return { company, client };
+}

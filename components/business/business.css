@@ -1,39 +1,53 @@
-/* Ouverture : la portière. Sur ordinateur, la photo tient les deux tiers gauches et le titre
-   déborde sur le noir ; sur téléphone, elle est au-dessus. */
-.biz-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: max(100svh, 38rem); overflow: hidden; }
-.biz-door { position: relative; z-index: -1; flex: 1 0 min(52svh, 118vw); animation: biz-open 1300ms 100ms cubic-bezier(0.3, 0, 0.1, 1) both; }
-.biz-door > :first-child { position: absolute; inset: 0; }
-.intro .biz-door { animation-delay: 1000ms; }
-/* Entrouverte dès la première image : la photo n'attend pas l'animation pour exister. */
-@keyframes biz-open { from { clip-path: inset(0 58% 0 0); } to { clip-path: inset(0); } }
-.biz-shade { position: absolute; inset: 0 0 -1px; background: linear-gradient(to top, var(--color-laque) 1%, rgb(11 13 15 / 0.7) 14%, rgb(11 13 15 / 0) 40%); }
-.biz-title { padding-inline: clamp(1.25rem, 4vw, 4rem); margin-top: -0.75rem; }
-.biz-title-start, .day-title { display: block; font-stretch: 125%; font-weight: 340; letter-spacing: -0.035em; }
-.biz-title-start { font-size: min((100vw - 2 * clamp(1.25rem, 4vw, 4rem)) / 8.7, 6.5rem); line-height: 1; margin-left: -0.045em; white-space: nowrap; }
-.biz-title-end {
-  display: block; max-width: 24ch; margin-top: 0.75rem; font-stretch: 120%; font-weight: 380;
-  font-size: clamp(1.375rem, 1.1rem + 1.15vw, 2.125rem); line-height: 1.2; letter-spacing: -0.012em;
+/* Ouverture : la Classe S de face, au milieu, et tout le reste en symétrie autour d'elle.
+   Le titre tient entre l'en-tête et l'étoile, sur le noir du capot, et déborde sur le noir de la page. */
+.biz-hero { position: relative; isolation: isolate; display: flex; min-height: max(100svh, 38rem); flex-direction: column; overflow: hidden; }
+.biz-hero-photo { position: absolute; inset: 0 0 auto; z-index: -1; height: max(72svh, 34rem); }
+.biz-hero-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--color-laque) 2%, rgb(11 13 15 / 0.72) 14%, transparent 34%),
+    linear-gradient(rgb(11 13 15 / 0.55), rgb(11 13 15 / 0.35) 40%, transparent 52%);
 }
-.biz-side { padding: 1rem clamp(1.25rem, 4vw, 4rem) 2.5rem; }
-.biz-actions { display: grid; gap: 0.75rem; margin-top: 1.5rem; }
-.day-title { font-size: min(9vw, 5.5rem); line-height: 1.02; }
+.biz-title { padding-top: 5.75rem; text-align: center; font-stretch: 125%; font-weight: 340; }
+.biz-title-start { display: block; font-size: clamp(1.1875rem, 5vw, 2.25rem); line-height: 1.2; letter-spacing: -0.015em; }
+.biz-title-main { display: block; margin-top: 0.06em; font-size: min(11.6vw, 11svh); line-height: 0.98; letter-spacing: -0.04em; }
+.biz-hero-foot { margin-top: auto; padding-bottom: 2.5rem; text-align: center; }
+.biz-hero-actions { display: grid; gap: 0.75rem; margin-top: 1.5rem; }
+.day-title { display: block; font-stretch: 125%; font-weight: 340; letter-spacing: -0.035em; font-size: min(9vw, 5.5rem); line-height: 1.02; }
 .day-title-end { display: block; }
 
 @media (min-width: 640px) {
-  .biz-actions { display: flex; flex-wrap: wrap; }
+  .biz-title { padding-top: clamp(5.75rem, 13svh, 9rem); }
+  .biz-hero-actions { display: flex; justify-content: center; }
+}
+/* Écran large : la photo garde son format de portrait, le noir l'encadre. */
+@media (min-width: 640px) and (min-aspect-ratio: 1/1) {
+  .biz-hero-photo { inset: 0 20vw; height: 100%; }
+  .biz-hero-shade {
+    background:
+      linear-gradient(rgb(11 13 15 / 0.5), rgb(11 13 15 / 0.28) 42%, transparent 54%),
+      linear-gradient(to top, rgb(11 13 15 / 0.86), rgb(11 13 15 / 0.62) 20%, transparent 32%);
+  }
+  .biz-title-start { font-size: clamp(1.25rem, 2.3vw, 2.5rem); }
+  .biz-title-main { font-size: min(9vw, max(14.4svh, 4.5rem), 9rem); }
 }
 @media (min-width: 1024px) {
-  .biz-hero { display: block; container-type: inline-size; }
-  .biz-door { position: absolute; inset: 0 34% 0 0; }
-  .biz-shade { background: linear-gradient(to top, rgb(11 13 15 / 0.92), rgb(11 13 15 / 0.8) 24%, rgb(11 13 15 / 0.5) 36%, rgb(11 13 15 / 0) 54%); }
-  .biz-title { position: absolute; left: calc(max(0px, (100cqw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); bottom: 3rem; padding: 0; }
-  .biz-title-start { font-size: min(8.6cqw, 21svh); }
-  .biz-title-end { max-width: none; margin-top: 1.25rem; }
-  .biz-side { position: absolute; left: 66%; right: calc(max(0px, (100cqw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); top: 8.5rem; padding: 0 0 0 clamp(1.75rem, 2.8vw, 3rem); }
-  .biz-actions { display: grid; justify-items: start; margin-top: 1.75rem; }
-  .biz-actions a { min-width: 14.5rem; }
   .day-title { font-size: min(6.2vw, 5.5rem); }
   .day-title-end { padding-left: 16.6%; }
+}
+/* Le texte dans la marge de gauche, les actions dans celle de droite, sur les marges de l'en-tête. */
+@media (min-width: 1280px) and (min-aspect-ratio: 1/1) {
+  .biz-hero-photo { inset-inline: max(22vw, 50vw - 25.5rem); }
+  .biz-hero-shade { background: linear-gradient(rgb(11 13 15 / 0.5), rgb(11 13 15 / 0.28) 42%, transparent 54%), linear-gradient(to top, rgb(11 13 15 / 0.7), transparent 22%); }
+  .biz-hero-foot { display: flex; align-items: end; justify-content: space-between; padding-bottom: 3rem; text-align: left; }
+  .biz-hero-foot > p { max-width: 12.5rem; }
+  .biz-hero-actions { display: grid; margin-top: 0; }
+}
+/* La photo ne s'élargit plus : le titre s'arrête avant l'étoile. */
+@media (min-width: 1600px) and (min-aspect-ratio: 1/1) {
+  .biz-title { padding-top: clamp(5.75rem, 11svh, 7rem); }
+  .biz-title-main { font-size: min(15svh, 7.75rem); }
 }
 
 /* La journée du visiteur : une même échelle de 5 h à minuit pour les deux formules.

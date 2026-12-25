@@ -57,13 +57,17 @@ export function ContactForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const again = useRef(false);
+  /** Avant que la page soit active, un envoi afficherait la réponse brute du serveur. */
+  const [active, setActive] = useState(false);
 
-  // Ce qui a été écrit avant le chargement du script entre dans l'état : sinon la première frappe suivante l'effacerait.
+  // Ce qui a été écrit avant le chargement du script entre dans l'état : sinon le rendu suivant l'effacerait.
+  // Le bouton s'active dans le même rendu, jamais avant.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       if (!formRef.current) return;
       const typed = readForm(formRef.current);
       if (names.some((n) => typed[n])) setValues(typed);
+      setActive(true);
     });
     return () => cancelAnimationFrame(frame);
   }, []);
@@ -90,11 +94,11 @@ export function ContactForm() {
   async function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (status.kind === "sending") return;
-    const trap = String(new FormData(event.currentTarget).get("site") ?? "");
+    const trap = String(new FormData(event.currentTarget).get("ba_controle") ?? "");
     let parsed;
     try {
       const { contactSchema } = await loadSchema();
-      parsed = contactSchema.safeParse({ ...values, site: trap });
+      parsed = contactSchema.safeParse({ ...values, ba_controle: trap });
     } catch {
       setStatus({ kind: "failed", reason: "error" });
       return;
@@ -178,6 +182,14 @@ export function ContactForm() {
         <TextLink href="/reservation" className="mt-3">Réserver un trajet</TextLink>
       </div>
       <form ref={formRef} onSubmit={onSubmit} action="/api/contact" method="post" noValidate onFocus={() => void loadSchema().catch(() => {})} className="relative grid gap-9 lg:col-span-6 lg:col-start-7">
+        <noscript>
+          <p className="max-w-[60ch] rounded-control border border-encre/30 p-4">
+            Ce formulaire a besoin de JavaScript. Sans lui, appelez-nous au{" "}
+            <a href={telHref} className="nums whitespace-nowrap underline underline-offset-4">{site.phone}</a>, écrivez-nous à{" "}
+            <a href={mailHref} className="underline underline-offset-4">{site.email}</a> ou{" "}
+            <a href={whatsappHref()} className="underline underline-offset-4">sur WhatsApp</a>.
+          </p>
+        </noscript>
         <Field name="nom" label="Nom" error={errors.nom}>
           {(p) => <input {...p} type="text" autoComplete="name" maxLength={100} value={values.nom} onChange={(e) => set("nom", e.target.value)} className={control(errors.nom)} />}
         </Field>
@@ -195,8 +207,8 @@ export function ContactForm() {
 
         {/* Champ piège pour les robots : invisible, hors tabulation. */}
         <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-          <label htmlFor="contact-site">Ne pas remplir</label>
-          <input id="contact-site" name="site" type="text" tabIndex={-1} autoComplete="off" />
+          <label htmlFor="contact-controle">Ne pas remplir</label>
+          <input id="contact-controle" name="ba_controle" type="text" tabIndex={-1} autoComplete="off" data-1p-ignore="" data-lpignore="true" data-bwignore="" />
         </div>
 
         {failed && (
@@ -218,7 +230,7 @@ export function ContactForm() {
         )}
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-          <Button type="submit" variant={failed ? "outline" : "black"} disabled={sending} className="min-w-52">
+          <Button type="submit" variant={failed ? "outline" : "black"} disabled={!active || sending} className="min-w-52">
             {sending ? "Envoi en cours" : failed ? "Réessayer l’envoi" : "Envoyer le message"}
           </Button>
           <p className="small max-w-[36ch] text-granit">

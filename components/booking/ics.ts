@@ -1,30 +1,8 @@
+import { icalFile, icalStamp, icalText, icalUid } from "@/lib/booking/ical";
 import { matchDestination } from "@/lib/booking/time";
 import { site } from "@/lib/site";
 import { fromZurich } from "./dates";
 import { tripRows, type Draft } from "./draft";
-
-/** Texte d'une propriété iCalendar (RFC 5545, 3.3.11). */
-const escape = (s: string) =>
-  s.replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n").replace(/\p{Cc}/gu, " ");
-
-/** Lignes de 75 octets au plus, la suite précédée d'une espace, sans couper un caractère. */
-function fold(line: string): string {
-  const size = (s: string) => new TextEncoder().encode(s).length;
-  let out = "";
-  let length = 0;
-  for (const char of line) {
-    const n = size(char);
-    if (length + n > 75) {
-      out += "\r\n ";
-      length = 1;
-    }
-    out += char;
-    length += n;
-  }
-  return out;
-}
-
-const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
 
 /** Durée notée quand la route est inconnue, en minutes. */
 const UNKNOWN = 60;
@@ -51,19 +29,19 @@ export function calendarFile(d: Draft, now: number, reference?: string): string 
     const what = chartered ? `chauffeur depuis ${a}` : `${a} → ${b}`;
     return [
       "BEGIN:VEVENT",
-      `UID:${stamp(start)}-${leg}@blackalpstransport.com`,
-      `DTSTAMP:${stamp(now)}`,
-      `DTSTART:${stamp(start)}`,
-      `DTEND:${stamp(start + minutes * 60_000)}`,
-      `SUMMARY:${escape(`À confirmer\u00A0: ${what}, ${site.name}`)}`,
-      `LOCATION:${escape(a)}`,
-      `DESCRIPTION:${escape(notes)}`,
+      `UID:${icalUid(start, leg)}`,
+      `DTSTAMP:${icalStamp(now)}`,
+      `DTSTART:${icalStamp(start)}`,
+      `DTEND:${icalStamp(start + minutes * 60_000)}`,
+      `SUMMARY:${icalText(`À confirmer\u00A0: ${what}, ${site.name}`)}`,
+      `LOCATION:${icalText(a)}`,
+      `DESCRIPTION:${icalText(notes)}`,
       "STATUS:TENTATIVE",
       "END:VEVENT",
     ];
   };
 
-  return [
+  return icalFile([
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     `PRODID:-//${site.name}//Demande de trajet//FR`,
@@ -71,5 +49,5 @@ export function calendarFile(d: Draft, now: number, reference?: string): string 
     ...event("aller", d.date, d.heure, from, to),
     ...(d.type === "aller-retour" ? event("retour", d.retourDate, d.retourHeure, to, from) : []),
     "END:VCALENDAR",
-  ].map(fold).join("\r\n") + "\r\n";
+  ]);
 }

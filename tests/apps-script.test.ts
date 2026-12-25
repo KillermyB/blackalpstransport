@@ -69,7 +69,7 @@ describe("conflits", () => {
     assert.equal(gas.post("book", booking()).ok, true);
     assert.deepEqual(busy("classe-v"), [{ start: outbound.debut, end: outbound.fin }]);
     assert.deepEqual(busy("classe-s"), []);
-    const other = { reference: "BA-22222", empreinte: "b".repeat(64) };
+    const other = { reference: "BA-22222", empreinte: "b".repeat(64), email: "luc@example.com" };
     assert.deepEqual(gas.post("book", booking(other)), { ok: false, error: "conflict", sens: "aller" });
     assert.equal(gas.post("book", booking({ ...other, vehicule: "classe-s", passagers: 2 })).ok, true);
   });
@@ -206,6 +206,91 @@ describe("enregistrement", () => {
   });
 });
 
+describe("même trajet, demande corrigée", () => {
+  const corrected = { reference: "BA-99999", empreinte: "d".repeat(64), message: "Deux sièges enfant", passagers: 6, email: "ANNE@example.com" };
+
+  it("met la demande à jour sans entrer en conflit avec elle-même", () => {
+    gas.post("book", roundTrip());
+    const res = gas.post("book", roundTrip(corrected));
+    assert.deepEqual(res, { ok: true, reference: "BA-7K3QX", emailSent: true });
+    assert.equal(gas.calendar.events.length, 2);
+    for (const ev of gas.calendar.events) {
+      assert.match(ev.title, /^À CONFIRMER · .* · 6 pers\.$/);
+      assert.ok(ev.description.includes("Deux sièges enfant") && ev.description.includes("BA-7K3QX"));
+    }
+    assert.equal(gas.mails.length, 4, "l'entreprise reçoit la correction");
+    assert.equal(gas.post("book", roundTrip(corrected)).duplicate, true);
+    assert.equal(gas.mails.length, 4);
+  });
+
+  it("reste un conflit pour une autre adresse, une autre heure ou un autre véhicule déjà pris", () => {
+    gas.post("book", booking());
+    assert.equal(gas.post("book", booking({ ...corrected, email: "luc@example.com" })).error, "conflict");
+    const later = { ...outbound, debut: "2027-01-20T07:15:00.000Z" };
+    assert.equal(gas.post("book", booking({ ...corrected, trajets: [later] })).error, "conflict");
+  });
+
+  it("ne corrige rien si le trajet ajouté est en conflit", () => {
+    gas.post("book", booking());
+    gas.calendar.add({ start: "2027-01-22T18:00:00Z", end: "2027-01-22T18:30:00Z" });
+    assert.equal(gas.post("book", roundTrip(corrected)).error, "conflict");
+    assert.ok(gas.calendar.events[0].description.includes("Siège enfant"));
+  });
+
+  it("garde une confirmation déjà donnée", () => {
+    gas.post("book", booking());
+    gas.post("statut", { reference: "BA-7K3QX", statut: "confirme" });
+    gas.post("book", booking(corrected));
+    assert.match(gas.calendar.events[0].title, /^CONFIRMÉ · Granges/);
+  });
+});
+
+describe("statut", () => {
+  const now = new Date();
+  const at = (days: number, hour: string) => `${new Date(now.getTime() + days * 86_400_000).toISOString().slice(0, 10)}T${hour}:00.000Z`;
+  const trip = (over: object = {}) =>
+    booking({ type: "aller-retour", trajets: [leg("aller", at(20, "07:00"), at(20, "09:00")), leg("retour", at(22, "17:00"), at(22, "19:00"), "Genève Aéroport", "Granges")], ...over });
+  const set = (statut?: string, reference = "BA-7K3QX") => gas.post("statut", { reference, statut });
+
+  it("lit, confirme, puis annule : titre, couleur et créneau", () => {
+    gas.post("book", trip());
+    assert.deepEqual(set(), { ok: true, statut: "attente" });
+    assert.deepEqual(set("confirme"), { ok: true, statut: "confirme" });
+    assert.deepEqual(gas.calendar.events.map((e) => [e.title.split(" · ")[0], e.color, e.free]), [["CONFIRMÉ", "10", false], ["CONFIRMÉ", "10", false]]);
+    assert.deepEqual(set(), { ok: true, statut: "confirme" });
+    assert.deepEqual(set("annule"), { ok: true, statut: "annule" });
+    assert.deepEqual(gas.calendar.events.map((e) => [e.title, e.color, e.free])[0], ["ANNULÉ · Granges → Genève Aéroport · Classe V · 5 pers.", "8", true]);
+  });
+
+  it("un refus libère le créneau, que l'on ne peut plus confirmer", () => {
+    gas.post("book", trip());
+    set("refuse");
+    assert.deepEqual(set("confirme"), { ok: false, error: "invalid" });
+    const again = gas.post("book", trip({ reference: "BA-99999" }));
+    assert.equal(again.reference, "BA-99999", "la même demande renvoyée après un refus est une nouvelle demande");
+    assert.equal(gas.calendar.events.length, 4);
+    assert.deepEqual(set(undefined, "BA-99999"), { ok: true, statut: "attente" });
+  });
+
+  it("suit un événement déplacé et renommé à la main, sans toucher aux autres", () => {
+    gas.post("book", trip());
+    const other = gas.calendar.add({ title: "Vacances", start: at(30, "07:00"), end: at(30, "09:00") });
+    const [go] = gas.calendar.events;
+    go.start = new Date(at(25, "07:00"));
+    go.end = new Date(at(25, "09:00"));
+    go.title = "Confirmé · Anne";
+    set("annule");
+    assert.equal(go.title, "ANNULÉ · Anne");
+    assert.equal(other.title, "Vacances");
+  });
+
+  it("refuse une référence inconnue ou un statut faux", () => {
+    gas.post("book", trip());
+    assert.equal(set("confirme", "BA-ZZZZZ").error, "not_found");
+    for (const [s, ref] of [["attente", "BA-7K3QX"], ["toString", "BA-7K3QX"], ["confirme", "x"]] as const) assert.equal(set(s, ref).error, "invalid");
+  });
+});
+
 describe("e-mails", () => {
   it("prévient l'entreprise puis le client", () => {
     gas.post("book", roundTrip());
@@ -250,6 +335,22 @@ describe("e-mails", () => {
     }
     assert.equal(gas.mails.filter((m) => m.to === "patron@gmail.com").length, 7);
     assert.equal(gas.mails.filter((m) => m.to === "Victime@example.com").length, 5);
+  });
+
+  it("garde les trente derniers e-mails du jour pour l'entreprise", () => {
+    gas.state.quota = 30;
+    assert.equal(gas.post("book", booking()).emailSent, false);
+    assert.deepEqual(gas.mails.map((m) => m.to), ["patron@gmail.com"]);
+    gas.state.quota = 31;
+    const next = booking({ reference: "BA-22222", empreinte: "b".repeat(64), vehicule: "classe-s", passagers: 2 });
+    assert.equal(gas.post("book", next).emailSent, true);
+    assert.equal(gas.mails.length, 3);
+  });
+
+  it("n'envoie rien quand le site s'en charge", () => {
+    assert.deepEqual(gas.post("book", booking({ emails: false })), { ok: true, reference: "BA-7K3QX", emailSent: false });
+    assert.equal(gas.calendar.events.length, 1);
+    assert.equal(gas.mails.length, 0);
   });
 
   it("un e-mail en échec ne fait pas échouer la réservation", () => {

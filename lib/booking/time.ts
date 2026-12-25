@@ -191,8 +191,15 @@ export function planTrip(
   };
 }
 
+/** 18:00 en Suisse, la veille du jour suisse où tombe cet instant. */
+export function eveningBefore(instant: Date): Date | null {
+  const p = Object.fromEntries(parts.formatToParts(instant).map((x) => [x.type, Number(x.value)]));
+  const day = new Date(Date.UTC(p.year, p.month - 1, p.day - 1)).toISOString().slice(0, 10);
+  return zurichToUtc(day, "18:00");
+}
+
 /** Sans 0/O, 1/I/L ni U : la référence se dicte au téléphone sans erreur. */
-const ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+export const ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 /** Référence du type BA-7K3QX, tirée au hasard. */
 export function createReference(): string {

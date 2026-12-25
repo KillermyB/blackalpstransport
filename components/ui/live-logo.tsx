@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, type PointerEvent, type SyntheticEvent } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 import { litPath, pointsOf, raise, toPath, yAt } from "./logo-motion";
 import { logoPaths } from "./logo";
 
@@ -25,12 +25,16 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
   const svg = useRef<SVGSVGElement>(null);
   const ridge = useRef<SVGPathElement>(null);
   const lit = useRef<SVGPathElement>(null);
+  const light = useRef<SVGGElement>(null);
   const dot = useRef<SVGCircleElement>(null);
-  const motion = useRef({ frame: 0, last: 0, x: 0, vx: 0, a: 0, va: 0, targetX: 0, targetA: 0, on: false });
+  const motion = useRef({ frame: 0, last: 0, x: 0, vx: 0, a: 0, va: 0, targetX: 0, targetA: 0, on: false, lastLap: false });
 
   useEffect(() => {
     const m = motion.current;
-    return () => cancelAnimationFrame(m.frame);
+    return () => {
+      cancelAnimationFrame(m.frame);
+      m.frame = 0;
+    };
   }, []);
 
   const points = pointsOf(p.ridge);
@@ -48,7 +52,7 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
   const step = (now: number) => {
     const m = motion.current;
     // Un onglet revenu au premier plan ne fait pas sauter le ressort.
-    const dt = Math.min(0.032, (now - m.last) / 1000);
+    const dt = m.last ? Math.min(0.032, Math.max(0, now - m.last) / 1000) : 0.016;
     m.last = now;
     for (let i = 0; i < 2; i++) {
       const h = dt / 2;
@@ -64,6 +68,7 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
       m.a = m.targetA;
       draw();
       m.frame = 0;
+      if (m.lastLap) leave();
     } else m.frame = requestAnimationFrame(step);
   };
 
@@ -72,7 +77,7 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
     m.targetX = x;
     m.targetA = a;
     if (!m.frame) {
-      m.last = performance.now();
+      m.last = 0;
       m.frame = requestAnimationFrame(step);
     }
   };
@@ -90,7 +95,9 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
   };
   const enter = (from = 0) => {
     const m = motion.current;
-    if (!m.on) Object.assign(m, { x: calm() ? end : from, vx: 0 });
+    m.lastLap = false;
+    // Encore éclairé (la souris est sortie et revenue) : le point repart d'où il est, il ne saute pas.
+    if (!m.on && Number(getComputedStyle(light.current!).opacity) < 0.05) Object.assign(m, { x: calm() ? end : from, vx: 0 });
     show(true);
     if (calm()) Object.assign(m, { targetX: end });
     draw();
@@ -103,9 +110,10 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
     enter();
     if (!calm()) go(end, 0);
   };
-  const leave = (e: SyntheticEvent) => {
+  const leave = (mouse = false) => {
+    motion.current.lastLap = false;
+    if (!motion.current.on) return;
     show(false);
-    const mouse = "pointerType" in e.nativeEvent && e.nativeEvent.pointerType === "mouse";
     if (!calm()) go(progress && mouse ? reached() : motion.current.targetX, 0);
   };
 
@@ -120,13 +128,17 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
         if (!motion.current.on) enter(reached());
         go(cursor(e), 1);
       }}
-      onPointerLeave={leave}
+      // Le doigt est déjà levé quand le tour commence : la lumière l'accompagne jusqu'au bout.
+      onPointerLeave={(e) => {
+        if (e.pointerType !== "mouse" && motion.current.frame) motion.current.lastLap = true;
+        else leave(e.pointerType === "mouse");
+      }}
       onFocus={(e) => e.currentTarget.matches(":focus-visible") && tour()}
-      onBlur={leave}
+      onBlur={() => leave()}
     >
       <svg ref={svg} viewBox={viewBox} className={className} fill="currentColor" overflow="visible" aria-hidden="true">
         <path ref={ridge} d={p.ridge} fill="none" stroke="currentColor" strokeWidth={p.stroke} strokeMiterlimit={8} />
-        <g className="live-logo-light">
+        <g ref={light} className="live-logo-light">
           <path ref={lit} d="" fill="none" stroke="var(--color-lueur)" strokeWidth={p.stroke} strokeMiterlimit={8} />
           <circle ref={dot} r={p.stroke * 1.7} fill="var(--color-lueur)" />
         </g>

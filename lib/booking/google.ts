@@ -1,8 +1,7 @@
 import "server-only";
-import { createHash } from "node:crypto";
-import { vehicleById, type VehicleId } from "@/lib/fleet";
-import type { Leg } from "./time";
-import type { Booking, ContactInput } from "./types";
+import type { VehicleId } from "@/lib/fleet";
+import { fingerprint, type BookingDetails } from "./details";
+import type { ContactInput } from "./types";
 
 /**
  * Client de l'application Google Apps Script installée dans le compte Gmail de
@@ -19,7 +18,7 @@ type Failure = {
     | "network"
     /** Page HTML de Google : mauvais accès de déploiement, erreur du script ou quota atteint. */
     | "bad_response"
-    /** Refus du script : unauthorized, not_installed, conflict, locked, invalid, error */
+    /** Refus du script : unauthorized, not_installed, conflict, locked, invalid, not_found, error */
     | "conflict"
     | "refused";
   /** Trajet en conflit, quand error vaut conflict */
@@ -57,6 +56,7 @@ async function call<T extends object>(
   action: string,
   payload: object,
   isValid: (data: Record<string, unknown>) => boolean,
+  timeoutMs = TIMEOUT_MS,
 ): Promise<Success<T> | Failure> {
   const settings = config();
   if (!settings) return { ok: false, error: "not_configured" };
@@ -77,7 +77,7 @@ async function call<T extends object>(
       body: JSON.stringify({ ...payload, action, secret: settings.secret }),
       redirect: "follow",
       cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     status = response.status;
     text = await response.text();
@@ -100,7 +100,7 @@ async function call<T extends object>(
 
   const { error, sens } = result as ScriptError;
   if (error === "conflict") return { ok: false, error: "conflict", sens: sens === "retour" ? "retour" : "aller" };
-  const known = ["unauthorized", "not_installed", "locked", "invalid", "error"].find((e) => e === error);
+  const known = ["unauthorized", "not_installed", "locked", "invalid", "not_found", "error"].find((e) => e === error);
   return fail("refused", `refus du script (${known ?? "inconnu"})`);
 }
 
@@ -121,40 +121,32 @@ export async function fetchBusy(range: { start: Date; end: Date }, vehicule: Veh
   return { ok: true as const, busy: result.busy.map(({ start, end }) => ({ start, end })) };
 }
 
-/** Inscrit la demande dans l'agenda. Renvoyer la même demande ne crée pas de doublon. */
-export function bookTrip(booking: Booking, legs: Leg[], reference: string) {
-  const details = {
-    type: booking.type,
-    vehicule: booking.vehicule,
-    vehiculeNom: vehicleById(booking.vehicule).name.replace(/^Mercedes /, ""),
-    passagers: booking.passagers,
-    fauteuils: booking.fauteuils,
-    bagages: booking.bagages,
-    vol: booking.vol,
-    nom: booking.nom,
-    email: booking.email,
-    telephone: booking.telephone,
-    message: booking.message,
-    trajets: legs.map((l) => ({
-      sens: l.sens,
-      debut: l.start.toISOString(),
-      fin: l.end.toISOString(),
-      depart: l.depart,
-      arrivee: l.arrivee,
-      avant: l.before,
-      apres: l.after,
-    })),
-  };
-  // Même demande renvoyée après une coupure : le script la reconnaît à cette empreinte.
-  const empreinte = createHash("sha256").update(JSON.stringify(details)).digest("hex");
+/**
+ * Inscrit la demande dans l'agenda. Renvoyer la même demande ne crée pas de doublon.
+ * `emails: false` : le site envoie lui-même les e-mails, le script n'en envoie aucun.
+ */
+export function bookTrip(details: BookingDetails, reference: string, { emails }: { emails: boolean }) {
   return call<{ reference: string; emailSent?: boolean }>(
     "book",
-    { ...details, reference, empreinte },
+    { ...details, reference, empreinte: fingerprint(details), emails },
     (d) => typeof d.reference === "string",
   );
 }
 
-export function sendContact(contact: ContactInput) {
-  const { nom, email, telephone, message } = contact;
-  return call<{ emailSent: true }>("contact", { nom, email, telephone, message }, (d) => d.emailSent === true);
+export type EventStatus = "attente" | "confirme" | "refuse" | "annule";
+const statuses: readonly unknown[] = ["attente", "confirme", "refuse", "annule"] satisfies EventStatus[];
+
+/**
+ * Lit l'état d'une demande dans l'agenda, ou l'écrit quand `statut` est donné :
+ * titre, couleur, et créneau rendu après un refus ou une annulation.
+ */
+export function eventStatus(reference: string, statut?: Exclude<EventStatus, "attente">) {
+  return call<{ statut: EventStatus }>("statut", { reference, statut }, (d) => statuses.includes(d.statut), 8_000);
+}
+
+export function sendContact(
+  { nom, email, telephone, message }: Pick<ContactInput, "nom" | "email" | "telephone" | "message">,
+  timeoutMs?: number,
+) {
+  return call<{ emailSent: true }>("contact", { nom, email, telephone, message }, (d) => d.emailSent === true, timeoutMs);
 }

@@ -1,0 +1,12 @@
+/* Ouverte depuis un e-mail : la demande tout de suite, sans le rideau d'ouverture. */
+html:has(.demande) .loader { display: none; }
+
+.demande-ridge { stroke-dasharray: 1; animation: demande-trace 900ms var(--ease-route) both; }
+@keyframes demande-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.demande-in { animation: demande-in 260ms var(--ease-route) both; }
+@keyframes demande-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* Clavier ouvert ou téléphone couché : le volet de réponse rend la place à la page. */
+@media (max-height: 26rem) { .demande-dock { position: static; } }
+@media (max-width: 63.99rem) { html:has(.demande-dock) { scroll-padding-bottom: 7rem; } }

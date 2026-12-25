@@ -37,6 +37,11 @@ export class FakeEvent {
     this.tags.set(k, v);
     return this;
   };
+  getTitle = () => this.title;
+  setTitle = (t: string) => ((this.title = t), this);
+  setDescription = (t: string) => ((this.description = t), this);
+  setLocation = (t: string) => ((this.location = t), this);
+  setTransparency = (t: string) => ((this.free = t === "TRANSPARENT"), this);
   setColor = (c: string) => ((this.color = c), this);
   deleteEvent = () => {
     this.calendar.events = this.calendar.events.filter((e) => e !== this);
@@ -75,7 +80,7 @@ export function loadScript() {
   const calendars: FakeCalendar[] = [];
   const mails: Mail[] = [];
   const logs: string[] = [];
-  const state = { lockFree: true, lockHeld: false, mailFails: false };
+  const state = { lockFree: true, lockHeld: false, mailFails: false, quota: 100 };
   const log = (...args: unknown[]) => void logs.push(args.join(" "));
 
   const context = vm.createContext({
@@ -96,7 +101,7 @@ export function loadScript() {
       }),
     },
     CalendarApp: {
-      EventColor: { ORANGE: "6" },
+      EventColor: { ORANGE: "6", GRAY: "8", GREEN: "10" },
       EventTransparency: { TRANSPARENT: "TRANSPARENT", OPAQUE: "OPAQUE" },
       getCalendarById: (id: string) => calendars.find((c) => c.id === id) ?? null,
       getOwnedCalendarsByName: (name: string) => calendars.filter((c) => c.name === name),
@@ -117,7 +122,7 @@ export function loadScript() {
         if (state.mailFails) throw new Error(`Quota atteint pour ${mail.to}`);
         mails.push(mail);
       },
-      getRemainingDailyQuota: () => 0,
+      getRemainingDailyQuota: () => state.quota,
     },
     Session: { getEffectiveUser: () => ({ getEmail: () => "patron@gmail.com" }) },
     ContentService: {

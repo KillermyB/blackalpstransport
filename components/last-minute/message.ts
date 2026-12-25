@@ -13,7 +13,7 @@ export function offerMessage(draft: OfferDraft = emptyOffer) {
     ["Date", draft.day],
     ["Heure de départ", draft.time],
     ["Passagers", draft.people],
-  ].flatMap(([label, value]) => (clean(value) ? [`${label} : ${clean(value)}`] : []));
+  ].flatMap(([label, value]) => (clean(value) ? [`${label}\u00A0: ${clean(value)}`] : []));
   if (!lines.length) return "Bonjour, je vous écris au sujet de vos offres Last Minute vues sur Instagram.";
   return ["Bonjour, je souhaite réserver cette offre Last Minute, vue dans votre story Instagram.", ...lines].join("\n");
 }

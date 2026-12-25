@@ -65,8 +65,11 @@ export function SectionContact({ draft: d, contact: c, errors, linked, onDraft, 
 
         {/* Champ piège, invisible pour les personnes */}
         <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
-          <label htmlFor={fieldId("site")}>Ne pas remplir</label>
-          <input id={fieldId("site")} name="site" type="text" tabIndex={-1} autoComplete="off" value={c.site} onChange={(e) => onChange({ site: e.target.value })} />
+          <label htmlFor={fieldId("ba_controle")}>Ne pas remplir</label>
+          <input
+            id={fieldId("ba_controle")} name="ba_controle" type="text" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-bwignore
+            value={c.ba_controle} onChange={(e) => onChange({ ba_controle: e.target.value })}
+          />
         </div>
         <p className="small max-w-[60ch] text-granit">
           {linked

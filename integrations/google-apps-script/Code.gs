@@ -26,6 +26,10 @@ const MINUTE_MS = 60 * 1000;
 const MARGE_MAX = 6 * 60;
 /** Copies envoyées à une même adresse de client en six heures. */
 const COPIES_MAX = 5;
+/** E-mails du jour gardés pour prévenir l'entreprise : en dessous, le client ne reçoit plus de copie. */
+const QUOTA_RESERVE = 30;
+/** Début des titres de l'agenda, selon la réponse donnée depuis le site. */
+const TITRES = { attente: 'À CONFIRMER', confirme: 'CONFIRMÉ', refuse: 'ANNULÉ', annule: 'ANNULÉ' };
 
 /* ------------------------------------------------------------------ */
 /* À exécuter à la main                                                */
@@ -96,7 +100,7 @@ function doPost(e) {
     if (!secret) return repondre_({ ok: false, error: 'not_installed' });
     if (!memeSecret_(demande.secret, secret)) return repondre_({ ok: false, error: 'unauthorized' });
 
-    const actions = { ping: ping_, busy: occupations_, book: reserver_, contact: contacter_ };
+    const actions = { ping: ping_, busy: occupations_, book: reserver_, statut: statut_, contact: contacter_ };
     const action = Object.prototype.hasOwnProperty.call(actions, demande.action) ? actions[demande.action] : null;
     return repondre_(action ? action(demande) : { ok: false, error: 'invalid' });
   } catch (erreur) {
@@ -167,7 +171,9 @@ function reserver_(demande) {
   let evenements;
   try {
     const existants = r.trajets.map((t) => trouverTrajet_(agenda, r, t));
-    if (existants.every(Boolean)) {
+    // Même trajet, autre message ou autre détail : la dernière version l'emporte.
+    const corriges = existants.filter((ev) => ev && ev.getTag('empreinte') !== r.empreinte && ev.getTag('reference') !== r.reference);
+    if (existants.every(Boolean) && corriges.length === 0) {
       return {
         ok: true,
         reference: existants[0].getTag('reference'),
@@ -187,10 +193,16 @@ function reserver_(demande) {
     });
     if (enConflit) return { ok: false, error: 'conflict', sens: enConflit.sens };
 
-    evenements = creerEvenements_(agenda, r, manquants);
+    r.trajets.forEach((t, i) => {
+      if (corriges.includes(existants[i])) corriger_(existants[i], r, t);
+    });
+    evenements = existants.filter(Boolean).concat(creerEvenements_(agenda, r, manquants));
   } finally {
     verrou.releaseLock();
   }
+
+  // Le site envoie lui-même les e-mails quand Resend est relié.
+  if (demande.emails === false) return { ok: true, reference: r.reference, emailSent: false };
 
   // L'agenda fait foi : un e-mail qui ne part pas n'annule pas la réservation.
   const emailSent = envoyerEmailsReservation_(r);
@@ -202,6 +214,42 @@ function reserver_(demande) {
     }
   }
   return { ok: true, reference: r.reference, emailSent: emailSent };
+}
+
+/**
+ * Lit l'état d'une demande et, si « statut » est donné, l'inscrit : titre,
+ * couleur, et créneau rendu après un refus ou une annulation. Un créneau rendu
+ * a pu être repris : la demande ne se rouvre pas.
+ */
+function statut_(demande) {
+  const reference = ligne_(demande.reference, 20);
+  const voulu = demande.statut;
+  const ecrire = voulu !== undefined && voulu !== null;
+  if (!/^BA-[A-Z0-9]{4,10}$/.test(reference) || (ecrire && !['confirme', 'refuse', 'annule'].includes(voulu))) {
+    return { ok: false, error: 'invalid' };
+  }
+  const agenda = agendaEnregistre_();
+  if (!agenda) return { ok: false, error: 'not_installed' };
+
+  // Toute la période réservable : l'entreprise a pu déplacer l'événement.
+  const maintenant = Date.now();
+  const evenements = agenda
+    .getEvents(new Date(maintenant - 31 * JOUR_MS), new Date(maintenant + 400 * JOUR_MS))
+    .filter((ev) => ev.getTag('reference') === reference);
+  if (evenements.length === 0) return { ok: false, error: 'not_found' };
+
+  const etat = evenements[0].getTag('statut') || 'attente';
+  if (!ecrire) return { ok: true, statut: etat };
+  if (voulu === 'confirme' && evenements.some(estRendu_)) return { ok: false, error: 'invalid' };
+
+  evenements.forEach((ev) => {
+    ev.setTitle(TITRES[voulu] + ' · ' + sansStatut_(ev.getTitle()));
+    ev.setColor(voulu === 'confirme' ? CalendarApp.EventColor.GREEN : CalendarApp.EventColor.GRAY);
+    if (voulu !== 'confirme') ev.setTransparency(CalendarApp.EventTransparency.TRANSPARENT);
+    // En dernier : l'état inscrit garantit que le reste est fait.
+    ev.setTag('statut', voulu);
+  });
+  return { ok: true, statut: voulu };
 }
 
 function contacter_(demande) {
@@ -275,15 +323,59 @@ function estDisponible_(ev) {
   return etat === CalendarApp.EventTransparency.TRANSPARENT || String(etat) === 'TRANSPARENT';
 }
 
-/** Trajet déjà inscrit lors d'un essai précédent : même référence, ou même demande renvoyée. */
+/** Demande refusée ou annulée : son créneau est libre, elle ne compte plus. */
+function estRendu_(ev) {
+  return ['refuse', 'annule'].includes(ev.getTag('statut'));
+}
+
+/**
+ * Trajet déjà inscrit lors d'un essai précédent : même référence, même demande
+ * renvoyée, ou même trajet avec un message corrigé.
+ */
 function trouverTrajet_(agenda, r, trajet) {
   return (
     agenda.getEvents(trajet.debut, trajet.fin).find((ev) => {
       const reference = ev.getTag('reference');
-      if (!reference || ev.getTag('trajet') !== trajet.sens) return false;
-      return reference === r.reference || (r.empreinte !== '' && ev.getTag('empreinte') === r.empreinte);
+      if (!reference || ev.getTag('trajet') !== trajet.sens || estRendu_(ev)) return false;
+      return (
+        reference === r.reference ||
+        (r.empreinte !== '' && ev.getTag('empreinte') === r.empreinte) ||
+        ev.getTag('identite') === identite_(r, trajet)
+      );
     }) || null
   );
+}
+
+/** Même véhicule, même adresse e-mail, même sens, mêmes heures. L'empreinte ne laisse pas lire l'adresse. */
+function identite_(r, t) {
+  const texte = [r.vehicule, r.email.toLowerCase(), t.sens, t.debut.toISOString(), t.fin.toISOString()].join('|');
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texte, Utilities.Charset.UTF_8)
+    .map((octet) => ((octet + 256) % 256).toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function etiqueter_(ev, r, t) {
+  ev.setTag('vehicule', r.vehicule);
+  ev.setTag('reference', r.reference);
+  ev.setTag('trajet', t.sens);
+  ev.setTag('identite', identite_(r, t));
+  ev.setTag('avant', String(t.avant));
+  ev.setTag('apres', String(t.apres));
+  if (r.empreinte) ev.setTag('empreinte', r.empreinte);
+}
+
+/** Met l'événement à jour avec la demande renvoyée, sans toucher à une confirmation déjà donnée. */
+function corriger_(ev, r, t) {
+  const etat = ev.getTag('statut') || 'attente';
+  ev.setTitle(TITRES[etat] + ' · ' + sansStatut_(titre_(r, t)));
+  ev.setDescription(description_(r, t));
+  ev.setLocation(pourAgenda_(t.depart));
+  etiqueter_(ev, r, t);
+}
+
+/** Titre sans son état, écrit par le site ou à la main. */
+function sansStatut_(titre) {
+  return titre.replace(/^\s*(?:à confirmer|confirmé|annulé)\s*·\s*/i, '');
 }
 
 /** Crée tous les trajets, ou aucun. */
@@ -296,12 +388,7 @@ function creerEvenements_(agenda, r, trajets) {
         location: pourAgenda_(t.depart),
       });
       crees.push(ev);
-      ev.setTag('vehicule', r.vehicule);
-      ev.setTag('reference', r.reference);
-      ev.setTag('trajet', t.sens);
-      if (t.avant) ev.setTag('avant', String(t.avant));
-      if (t.apres) ev.setTag('apres', String(t.apres));
-      if (r.empreinte) ev.setTag('empreinte', r.empreinte);
+      etiqueter_(ev, r, t);
       ev.setColor(CalendarApp.EventColor.ORANGE);
     });
     return crees;
@@ -323,7 +410,7 @@ function titre_(r, t) {
     r.type === 'mise-a-disposition'
       ? 'Mise à disposition ' + duree_(t) + ' · ' + court(t.depart)
       : court(t.depart) + ' → ' + court(t.arrivee);
-  return pourAgenda_(['À CONFIRMER', trajet, r.vehiculeNom, r.passagers + ' pers.'].join(' · '));
+  return pourAgenda_([TITRES.attente, trajet, r.vehiculeNom, r.passagers + ' pers.'].join(' · '));
 }
 
 function description_(r, t) {
@@ -348,7 +435,10 @@ function pourAgenda_(s) {
 /* E-mails                                                             */
 /* ------------------------------------------------------------------ */
 
-/** L'entreprise d'abord : si le quota du jour est presque atteint, c'est ce message qui compte. */
+/**
+ * L'entreprise d'abord : si le quota du jour est presque atteint, c'est ce message qui compte.
+ * Renvoie vrai si la copie du client est partie.
+ */
 function envoyerEmailsReservation_(r) {
   const trajets = r.trajets.map((t) => [
     r.type === 'aller-retour' ? (t.sens === 'aller' ? 'Aller' : 'Retour') : 'Départ',
@@ -369,7 +459,8 @@ function envoyerEmailsReservation_(r) {
   });
 
   // Le client ne reçoit ni son message ni de lien : le formulaire ne peut pas servir à envoyer du spam.
-  const client = copiePermise_(r.email) && envoyer_({
+  if (!entreprise) console.warn('Demande ' + r.reference + ' inscrite, mais l’e-mail à l’entreprise n’est pas parti.');
+  const client = resteAssez_() && copiePermise_(r.email) && envoyer_({
     to: r.email,
     replyTo: EMAIL_ENTREPRISE,
     name: ENTREPRISE,
@@ -385,7 +476,15 @@ function envoyerEmailsReservation_(r) {
       'Black Alps Transport\nRoute du Canal Neuf 33, 3977 Granges',
     ],
   });
-  return entreprise && client;
+  return client;
+}
+
+/** Garde les derniers e-mails du jour pour prévenir l'entreprise. */
+function resteAssez_() {
+  const reste = quotaRestant_();
+  if (typeof reste !== 'number' || reste > QUOTA_RESERVE) return true;
+  console.warn('Copie au client non envoyée. Quota restant : ' + reste);
+  return false;
 }
 
 /**

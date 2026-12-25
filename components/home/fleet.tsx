@@ -60,7 +60,7 @@ export function Fleet() {
         </article>
 
         <article data-reveal className="fleet-bus">
-          <Photo name="sprinter-coteaux" focus="50% 42%" quality={82} sizes="(max-width: 767px) 92vw, 60vw" className="fleet-bus-photo" />
+          <Photo name="sprinter-hiver" focus="50% 65%" quality={82} sizes="(max-width: 767px) 92vw, 60vw" className="fleet-bus-photo" />
           <div className="fleet-bus-text">
             <Intro id="sprinter" className="min-w-0" />
             <Actions id="sprinter" />

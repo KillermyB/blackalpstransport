@@ -74,7 +74,7 @@ export function Header() {
   return (
     <header
       data-solid={solid || undefined}
-      className="site-header safe-x group/header fixed inset-x-0 top-0 z-50 text-neige transition-colors duration-300 has-[details[open]]:bg-laque data-solid:bg-laque"
+      className="site-header safe-x group/header fixed inset-x-0 top-0 z-50 text-neige transition-colors duration-300 has-[details[open]]:bg-laque data-solid:bg-laque forced-colors:bg-[Canvas]"
     >
       {/* Voile neutre : le menu reste lisible sur la neige, le ciel ou une façade rouge.
           L’accueil a le sien, sur sa photo. */}
