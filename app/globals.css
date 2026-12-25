@@ -45,7 +45,8 @@
      de page masqué et ferait défiler chaque nouvelle page de plusieurs centaines de pixels. */
   :where([id], a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-top: 6rem; }
   h1, h2, h3, h4 { text-wrap: balance; }
-  p { text-wrap: pretty; }
+  p, li, dd { text-wrap: pretty; }
+  figcaption { text-wrap: balance; }
   ::selection { background: var(--color-lueur); color: var(--color-laque); }
   :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 4px; }
   button, a, input, select, textarea, summary { -webkit-tap-highlight-color: transparent; }
@@ -130,13 +131,19 @@
 /* Logo au survol : la lumière arrive avec le point et s'éteint sur place (components/ui/live-logo.tsx). */
 .live-logo-light { opacity: 0; transition: opacity 420ms var(--ease-route); }
 [data-on] > .live-logo-light { opacity: 1; transition-duration: 120ms; }
+@media (forced-colors: active) {
+  .live-logo-light { stroke: Highlight; fill: Highlight; }
+  .live-logo-light > path { stroke: inherit; }
+  .live-logo-light > circle { fill: inherit; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
-    transition-duration: 1ms !important;
+    /* 0s et pas 1ms : avec `transition: all` par défaut, 1ms fausserait toute mesure faite juste après un changement de style. */
+    transition-duration: 0s !important;
     transition-delay: 0ms !important;
   }
   .js [data-reveal] { opacity: 1; transform: none; }

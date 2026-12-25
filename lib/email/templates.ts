@@ -1,0 +1,351 @@
+import { formatDate, formatDuration, formatTime, toZurich } from "@/components/booking/dates";
+import { highest, formatAlt } from "@/components/routes/geometry";
+import type { TripType } from "@/lib/booking/config";
+import { matchDestination } from "@/lib/booking/time";
+import { vehicleById } from "@/lib/fleet";
+import { origin, type Destination } from "@/lib/routes";
+import { site, telHref, whatsappHref } from "@/lib/site";
+import {
+  actions, caption, details, line, mailSiteUrl, paragraph, prose, quote, reachUs, remark, renderEmail, timetable, title, unlink,
+  type Block, type Detail, type Picture, type Stop,
+} from "./layout";
+import type { ContactMail, Email, MailLeg, TripMail } from "./types";
+
+/**
+ * Les neuf e-mails du site. Fonctions pures : elles rendent un objet, un HTML et un texte, et n'envoient rien.
+ * Rien ici ne promet ce que l'entreprise n'a pas dit : ni prix, ni condition d'annulation, ni délai.
+ */
+
+const NB = "\u00A0";
+const typeLabels: Record<TripType, string> = {
+  "aller-simple": "Aller simple",
+  "aller-retour": "Aller-retour",
+  "mise-a-disposition": "Mise à disposition",
+};
+
+/* ---------- Dates, toujours à l'heure suisse ---------- */
+
+const swiss = (iso: string) => toZurich(Date.parse(iso));
+const dayOf = (iso: string) => formatDate(swiss(iso).date);
+const timeOf = (iso: string) => formatTime(swiss(iso).time);
+/** L'objet se lit d'un coup d'œil : sans l'année, et avec des espaces ordinaires. */
+const shortWhen = (iso: string) => `${dayOf(iso).replace(/ \d{4}$/, "")}, ${timeOf(iso)}`.replace(/\u00A0/g, " ");
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- Trajet ---------- */
+
+const chartered = (t: TripMail) => t.type === "mise-a-disposition";
+const first = (t: TripMail) => t.trajets[0];
+
+/** Ce qu'un client a saisi, sans rien de cliquable. */
+const safe = (s: string) => unlink(line(s));
+
+/** Villes desservies : la recherche reconnaît « Genève » comme l'aéroport, le texte ne doit pas l'affirmer. */
+const cities: Record<string, string> = { "geneve-aeroport": "Genève", "zurich-aeroport": "Zurich" };
+
+type Road = { d: Destination; back: boolean; fromHome: boolean; name: string };
+
+function road(leg: MailLeg): Road | null {
+  const d = matchDestination(leg.depart, leg.arrivee);
+  if (!d) return null;
+  const back = matchDestination(origin.name, leg.arrivee) !== d;
+  const home = back ? leg.arrivee : leg.depart;
+  return { d, back, fromHome: /granges/i.test(home), name: cities[d.id] ?? d.name };
+}
+
+/** L'image de tête et sa légende. Route inconnue : la crête du logo, sans légende. */
+function opening(leg: MailLeg): { picture: Picture; legend: Block | null } {
+  const r = road(leg);
+  if (!r) return { picture: ridge, legend: null };
+  const { d, back, name, fromHome } = r;
+  const top = highest(d);
+  // Au départ de Sion ou de Sierre, les kilomètres comptés depuis Granges seraient faux : seul le sommet reste vrai.
+  const legend = fromHome
+    ? `${d.km}${NB}km de route, environ ${formatDuration(d.minutes)} sans trafic.\nPoint le plus haut${NB}: ${top.label ?? origin.name}, ${formatAlt(top.alt)}.`
+    : top.km > 0 && top.label && `Point le plus haut de la route${NB}: ${top.label}, ${formatAlt(top.alt)}.`;
+  return {
+    picture: { file: `${d.id}${back ? "-retour" : ""}.png`, height: 300, alt: `${site.name}. Le profil d’altitude de la route ${back ? "depuis" : "vers"} ${name}.` },
+    legend: legend ? caption(legend) : null,
+  };
+}
+const ridge: Picture = { file: "crete.png", height: 300, alt: site.name };
+const strip: Picture = { file: "bandeau.png", height: 104, alt: site.name };
+
+const hours = (leg: MailLeg) => formatDuration(Math.round((Date.parse(leg.fin) - Date.parse(leg.debut)) / 60_000));
+
+function stops(t: TripMail, legs: MailLeg[], value: (s: string) => string, detail?: (leg: MailLeg) => string): Stop[] {
+  return legs.map((leg) => ({
+    day: t.type === "aller-retour" ? `${leg.sens === "aller" ? "Aller" : "Retour"}, ${dayOf(leg.debut)}` : capital(dayOf(leg.debut)),
+    time: timeOf(leg.debut),
+    from: value(leg.depart),
+    to: chartered(t) ? "" : value(leg.arrivee),
+    detail: [chartered(t) ? `${typeLabels[t.type]}, ${hours(leg)}` : "", detail?.(leg)].filter(Boolean).join("\n") || undefined,
+  }));
+}
+
+const party = (t: TripMail) =>
+  `${t.passagers}${NB}passager${t.passagers > 1 ? "s" : ""}${t.fauteuils ? `, dont ${t.fauteuils} en fauteuil roulant` : ""}`;
+const people = (t: TripMail) => `${t.passagers}${t.fauteuils ? `, dont ${t.fauteuils} en fauteuil roulant` : ""}`;
+
+function tripDetails(t: TripMail, value: (s: string) => string): Detail[] {
+  return [
+    { label: "Programme", value: chartered(t) ? value(first(t).arrivee) : "" },
+    { label: "Véhicule", value: vehicleById(t.vehicule).name },
+    { label: "Passagers", value: people(t) },
+    { label: "Vol ou train", value: value(t.vol) },
+    { label: "Bagages", value: value(t.bagages) },
+  ];
+}
+/** Pour l'entreprise : les mêmes faits en moins de lignes, et le message du client dans le tableau. */
+function denseDetails(t: TripMail): Detail[] {
+  return [
+    { label: "Programme", value: chartered(t) ? line(first(t).arrivee) : "" },
+    { label: "Véhicule", value: `${vehicleById(t.vehicule).name}, ${party(t)}` },
+    { label: "Vol ou train", value: line(t.vol) },
+    { label: "Bagages", value: line(t.bagages) },
+    { label: "Référence", value: `${line(t.reference)}, ${typeLabels[t.type].toLowerCase()}` },
+    { label: "Message", value: prose(t.message) },
+  ];
+}
+const reference = (t: TripMail): Detail => ({ label: "Référence", value: line(t.reference) });
+
+/** Zermatt et Saas-Fee : la voiture s'arrête avant le village. À savoir avant de partir. */
+function carFree(legs: MailLeg[]): Block | null {
+  for (const leg of legs)
+    for (const place of [leg.arrivee, leg.depart]) {
+      const d = matchDestination(origin.name, place);
+      if (d?.id === "zermatt" || d?.id === "saas-fee") return remark(d.note.replace(/(\d) minutes/, `$1${NB}minutes`));
+    }
+  return null;
+}
+
+const hello = (t: { nom: string }) => `Bonjour ${safe(t.nom)},`;
+const about = (t: TripMail) => `Bonjour, je vous écris au sujet du trajet ${line(t.reference)}.`;
+const reply = "Répondez à cet e-mail ou appelez-nous.";
+
+/* ---------- Au client ---------- */
+
+/** Adresse pas encore vérifiée : ni message libre recopié, ni lien venu du formulaire. */
+export function demandeRecue(t: TripMail): Email {
+  const { picture, legend } = opening(first(t));
+  return renderEmail({
+    subject: `Votre demande est bien arrivée · ${shortWhen(first(t).debut)}`,
+    preview: `Rien n’est encore réservé${NB}: nous vous répondons avec le prix et la confirmation.`,
+    picture,
+    blocks: [
+      legend,
+      title("Votre demande est bien arrivée"),
+      paragraph(`${hello(t)}\nNous vérifions le trajet, puis nous vous répondons avec le prix et la confirmation. En attendant, rien n’est encore réservé.`),
+      timetable(stops(t, t.trajets, safe)),
+      details([...tripDetails(t, safe), reference(t)]),
+      reachUs(`Une erreur, un changement${NB}? ${reply}`, about(t)),
+      remark(`Ce n’était pas vous${NB}? Ignorez cet e-mail.`, 8),
+    ],
+  });
+}
+
+export function trajetConfirme(t: TripMail, o: { note: string }): Email {
+  const { picture, legend } = opening(first(t));
+  return renderEmail({
+    subject: `Votre trajet est confirmé · ${shortWhen(first(t).debut)}`,
+    preview: chartered(t)
+      ? `Nous venons vous chercher à l’adresse indiquée. Référence ${line(t.reference)}.`
+      : `${safe(first(t).depart)} à ${safe(first(t).arrivee)}. Référence ${line(t.reference)}.`,
+    picture,
+    blocks: [
+      legend,
+      title("Votre trajet est confirmé"),
+      paragraph(`${hello(t)}\nC’est réservé. Le trajet est joint à cet e-mail, pour votre agenda.`),
+      quote(o.note, site.name),
+      timetable(stops(t, t.trajets, safe)),
+      details([...tripDetails(t, safe), reference(t)]),
+      carFree(t.trajets),
+      reachUs(`Une question, un changement${NB}? ${reply}`, about(t)),
+    ],
+  });
+}
+
+/** La réservation, déjà remplie avec le même trajet : il ne reste qu'à choisir un autre jour. */
+function again(t: TripMail): string {
+  const { depart, arrivee } = first(t);
+  const q = new URLSearchParams({ type: t.type, depart, arrivee, passagers: String(t.passagers), vehicule: t.vehicule });
+  if (t.fauteuils) q.set("fauteuils", String(t.fauteuils));
+  if (!arrivee) q.delete("arrivee");
+  return `${mailSiteUrl()}/reservation?${q}`;
+}
+
+export function trajetIndisponible(t: TripMail, o: { note: string }): Email {
+  const { picture } = opening(first(t));
+  const words = `Une autre date vous conviendrait${NB}? ${reply}`;
+  return renderEmail({
+    subject: `Nous ne sommes pas disponibles · ${shortWhen(first(t).debut)}`,
+    preview: `Votre demande ${line(t.reference)} n’est pas réservée. Une autre date est peut-être possible.`,
+    picture,
+    blocks: [
+      title("Nous ne sommes pas disponibles pour ce trajet"),
+      paragraph(`${hello(t)}\nNous ne pouvons pas assurer ce trajet, et nous en sommes désolés. Rien n’est réservé.`),
+      quote(o.note, site.name),
+      timetable(stops(t, t.trajets, safe)),
+      details([reference(t)]),
+      paragraph(words, 28),
+      actions([
+        { href: again(t), label: "Choisir une autre date", main: true },
+        { href: telHref, label: "Appeler" },
+        { href: whatsappHref(about(t)), label: "WhatsApp" },
+      ], 18),
+    ],
+  });
+}
+
+export function rappelVeille(t: TripMail, o: { sens: "aller" | "retour"; note: string }): Email {
+  const leg = t.trajets.find((l) => l.sens === o.sens) ?? first(t);
+  const { picture, legend } = opening(leg);
+  const time = timeOf(leg.debut);
+  const what = t.type === "aller-retour" ? `Votre ${o.sens} avec chauffeur` : "Votre trajet avec chauffeur";
+  return renderEmail({
+    subject: `Demain à ${time.replace(/\u00A0/g, " ")} · ${what.toLowerCase()}`,
+    preview: `${capital(dayOf(leg.debut))}. Rendez-vous${NB}: ${safe(leg.depart)}.`,
+    picture,
+    blocks: [
+      legend,
+      title(`Demain, ${time}`, "large"),
+      paragraph(`${hello(t)}\n${what} est prévu ${dayOf(leg.debut)}. Voici l’essentiel pour demain.`),
+      quote(o.note, site.name),
+      details([
+        { label: "Rendez-vous", value: safe(leg.depart), big: true },
+        { label: "Arrivée", value: chartered(t) ? "" : safe(leg.arrivee), big: true },
+        { label: "Durée", value: chartered(t) ? hours(leg) : "" },
+        ...tripDetails(t, safe),
+        reference(t),
+      ], { top: 32, strong: true }),
+      carFree([leg]),
+      reachUs(`Un retard, un empêchement${NB}? Appelez-nous, c’est le plus rapide.`, about(t)),
+    ],
+  });
+}
+
+export function trajetAnnule(t: TripMail, o: { note: string }): Email {
+  const { picture } = opening(first(t));
+  return renderEmail({
+    subject: `Votre trajet est annulé · ${shortWhen(first(t).debut)}`,
+    preview: `Référence ${line(t.reference)}. Pensez à le retirer de votre agenda.`,
+    picture,
+    blocks: [
+      title("Votre trajet est annulé"),
+      paragraph(`${hello(t)}\nLe trajet ci-dessous n’aura pas lieu. Pensez à le retirer de votre agenda si vous l’y aviez noté.`),
+      quote(o.note, site.name),
+      timetable(stops(t, t.trajets, safe)),
+      details([reference(t)]),
+      reachUs(`Une question, ou un autre trajet à prévoir${NB}? ${reply}`, about(t)),
+    ],
+  });
+}
+
+export function messageRecu(c: ContactMail): Email {
+  return renderEmail({
+    subject: "Nous avons bien reçu votre message",
+    preview: "Nous le lisons et nous vous répondons par e-mail ou par téléphone.",
+    picture: ridge,
+    blocks: [
+      title("Votre message est bien arrivé"),
+      paragraph(`${hello(c)}\nMerci de nous avoir écrit. Nous lisons votre message et nous vous répondons par e-mail ou par téléphone.`),
+      reachUs(`Quelque chose à ajouter${NB}? ${reply}`, "Bonjour, je vous ai écrit depuis votre site."),
+      remark(`Ce n’était pas vous${NB}? Ignorez cet e-mail.`, 8),
+    ],
+  });
+}
+
+/* ---------- À l'entreprise ---------- */
+
+/** Numéro international, ou null quand l'indicatif ne se devine pas. */
+function international(phone: string): string | null {
+  const s = phone.replace(/\(0\)/g, "").replace(/[^\d+]/g, "");
+  if (s.startsWith("+")) return s.slice(1);
+  if (s.startsWith("00")) return s.slice(2);
+  // Un numéro national n'est suisse à coup sûr que s'il ressemble à un mobile suisse.
+  return /^07[4-9]\d{7}$/.test(s) ? `41${s.slice(1)}` : null;
+}
+
+function clientDetails(c: { nom: string; email: string; telephone: string }, words: string, subject: string): Detail[] {
+  const phone = line(c.telephone);
+  const mail = line(c.email);
+  const intl = international(phone);
+  const wa = intl && `https://wa.me/${intl}?text=${encodeURIComponent(words)}`;
+  return [
+    {
+      label: "Client",
+      value: line(c.nom),
+      links: [
+        { href: `tel:${intl ? `+${intl}` : phone.replace(/\D/g, "")}`, label: phone },
+        ...(wa ? [{ href: wa, label: "WhatsApp", plain: `WhatsApp\u00A0: https://wa.me/${intl}` }] : []),
+        { href: mailto(mail, subject), label: mail },
+      ],
+    },
+  ];
+}
+const mailto = (to: string, subject: string) => `mailto:${encodeURIComponent(to).replace(/%40/g, "@")}?subject=${encodeURIComponent(subject)}`;
+
+const companyWords = (t: TripMail) => `Bonjour, ici ${site.name}, au sujet de votre trajet ${line(t.reference)}.`;
+const companySubject = (t: TripMail) => `Votre trajet du ${dayOf(first(t).debut)} · ${line(t.reference)}`;
+const shortName = (nom: string) => line(nom).slice(0, 50);
+
+/** Sous les lieux : la distance connue, et jusqu'à quand l'agenda est pris. */
+const forDriver = (agenda: boolean) => (leg: MailLeg) => {
+  const r = road(leg);
+  const far = r ? `${r.fromHome ? "" : `Depuis ${origin.name}${NB}: `}${r.d.km}${NB}km, environ ${formatDuration(r.d.minutes)}` : "";
+  return [far, agenda ? `Agenda bloqué jusqu’à ${timeOf(leg.fin)}` : ""].filter(Boolean).join("\n");
+};
+
+export function nouvelleDemande(t: TripMail, o: { lien: string; agenda: boolean }): Email {
+  return renderEmail({
+    internal: true,
+    subject: `À confirmer · ${shortWhen(first(t).debut)} · ${shortName(t.nom)} · ${line(t.reference)}`,
+    preview: `${typeLabels[t.type]}, ${party(t)}, ${vehicleById(t.vehicule).name}. ${line(first(t).depart)}${chartered(t) ? "" : ` à ${line(first(t).arrivee)}`}.`,
+    picture: strip,
+    blocks: [
+      title("Nouvelle demande", "compact"),
+      paragraph(o.agenda ? "Elle est notée dans l’agenda, à confirmer." : `Elle n’est pas dans l’agenda${NB}: pensez à l’y noter.`, 6),
+      timetable(stops(t, t.trajets, line, forDriver(o.agenda)), 20),
+      actions([{ href: o.lien, label: "Confirmer ou refuser", main: true }], 0),
+      details([...clientDetails(t, companyWords(t), companySubject(t)), ...denseDetails(t)], { top: 8, dense: true }),
+      remark("En répondant, vous pouvez ajouter un mot pour le client, par exemple le prix ou le nom du chauffeur."),
+    ],
+  });
+}
+
+export function confirmationEntreprise(t: TripMail, o: { lien: string; rappel: string | null }): Email {
+  return renderEmail({
+    internal: true,
+    subject: `Confirmé · ${shortWhen(first(t).debut)} · ${shortName(t.nom)} · ${line(t.reference)}`,
+    preview: o.rappel ? `Rappel au client${NB}: ${dayOf(o.rappel)} à ${timeOf(o.rappel)}.` : "Aucun rappel automatique n’est prévu pour ce trajet.",
+    picture: strip,
+    blocks: [
+      title("Trajet confirmé", "compact"),
+      paragraph("Le client est prévenu. Gardez cet e-mail pour pouvoir annuler.", 6),
+      timetable(stops(t, t.trajets, line, forDriver(false)), 20),
+      details([
+        ...clientDetails(t, companyWords(t), companySubject(t)),
+        { label: "Rappel", value: o.rappel ? `Prévu ${dayOf(o.rappel)} à ${timeOf(o.rappel)}` : "Aucun rappel automatique" },
+        ...denseDetails(t),
+      ], { dense: true }),
+      actions([{ href: o.lien, label: "Ouvrir ou annuler le trajet", main: true }], 20),
+      remark("Si vous annulez, le client reçoit un e-mail et le rappel n’est pas envoyé.", 0),
+    ],
+  });
+}
+
+export function nouveauMessage(c: ContactMail): Email {
+  const subject = `Votre message à ${site.name}`;
+  return renderEmail({
+    internal: true,
+    subject: `Message du site · ${shortName(c.nom)}`,
+    preview: line(c.message).slice(0, 140),
+    picture: strip,
+    blocks: [
+      title("Un message du site", "compact"),
+      quote(prose(c.message), line(c.nom)),
+      details(clientDetails(c, `Bonjour, ici ${site.name}. Vous nous avez écrit depuis notre site.`, subject), { top: 28 }),
+      actions([{ href: mailto(line(c.email), subject), label: "Répondre par e-mail", main: true }]),
+    ],
+  });
+}

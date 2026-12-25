@@ -30,7 +30,7 @@ export function EventsHero() {
           </div>
         </div>
 
-        <ul aria-label="Exemple pour un mariage : les premiers départs" className="departures mt-9 lg:mt-10">
+        <ul aria-label={"Exemple pour un mariage\u00A0: les premiers départs"} className="departures mt-9 lg:mt-10">
           {panels.map((p, i) => (
             <li key={p.photo} className="departure relative" style={{ "--t": p.after } as CSSProperties}>
               <Photo

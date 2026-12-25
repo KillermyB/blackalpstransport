@@ -51,7 +51,8 @@ before(async () => {
   reservation = (await import("@/app/api/reservation/route")).POST;
   contact = (await import("@/app/api/contact/route")).POST;
   availability = (await import("@/app/api/disponibilites/route")).GET;
-  mock.method(console, "error", (...args: unknown[]) => void logs.push(args.join(" ")));
+  delete process.env.RESEND_API_KEY;
+  for (const level of ["error", "warn"] as const) mock.method(console, level, (...args: unknown[]) => void logs.push(args.join(" ")));
 });
 beforeEach(() => {
   logs = [];
@@ -72,7 +73,8 @@ describe("POST /api/reservation", () => {
     google({ ok: true, reference: "BA-7K3QX", emailSent: false });
     const response = await reservation(post(booking({ type: "aller-retour", retourDate: day(22), retourHeure: "18:00" })));
     assert.equal(response.headers.get("cache-control"), "private, no-store");
-    assert.deepEqual(await expectStatus(response, 200), { ok: true, reference: "BA-7K3QX" });
+    assert.deepEqual(await expectStatus(response, 200), { ok: true, reference: "BA-7K3QX", emailSent: false });
+    assert.ok(logs.some((l) => l.includes("copie au client")));
     assert.equal(fetchMock.mock.calls[0].arguments[0], SCRIPT_URL);
     const body = sent();
     assert.equal(body.secret, SECRET);
@@ -80,7 +82,8 @@ describe("POST /api/reservation", () => {
     assert.match(body.reference, /^BA-/);
     assert.equal(body.vehiculeNom, "Classe V");
     assert.deepEqual(body.trajets.map((t: { sens: string }) => t.sens), ["aller", "retour"]);
-    assert.ok(!("site" in body));
+    assert.ok(!("ba_controle" in body));
+    assert.equal(body.emails, true, "sans Resend, le script envoie les e-mails");
   });
 
   it("la même demande porte la même empreinte, une autre non", async () => {
@@ -134,10 +137,19 @@ describe("POST /api/reservation", () => {
     assert.ok(fetchMock.mock.calls[0].arguments[1]!.signal instanceof AbortSignal);
   });
 
-  it("fait croire au robot que tout va bien", async () => {
-    const body = await expectStatus(await reservation(post({ site: "http://spam.example" })), 200);
-    assert.match(body.reference, /^BA-/);
+  it("refuse clairement un champ piège rempli, sans rien perdre en silence", async () => {
+    const body = await expectStatus(await reservation(post(booking({ ba_controle: "http://spam.example" }))), 400);
+    assert.deepEqual([body.ok, body.code], [false, "error"]);
     assert.equal(fetchMock.mock.callCount(), 0);
+    assert.match(logs.join("\n"), /champ piège/);
+    assert.doesNotMatch(logs.join("\n"), /spam|anne/i);
+  });
+
+  it("nettoie un numéro et une adresse copiés depuis les contacts", async () => {
+    google({ ok: true, reference: "BA-7K3QX", emailSent: true });
+    const pasted = booking({ telephone: "\u202a+41\u00a079\u2011000\u201100\u201100\u202c", email: "\u200banne@example.com\u00a0" });
+    assert.equal((await expectStatus(await reservation(post(pasted)), 200)).emailSent, true);
+    assert.deepEqual([sent().telephone, sent().email], ["+41 79-000-00-00", "anne@example.com"]);
   });
 
   it("refuse une autre origine, un autre type de contenu, un corps trop gros ou illisible", async () => {
@@ -202,7 +214,7 @@ describe("POST /api/contact", () => {
     google("<html>");
     assert.equal((await expectStatus(await contact(post(message())), 502)).code, "error");
     fetchMock.mock.resetCalls();
-    await expectStatus(await contact(post(message({ site: "x" }))), 200);
+    await expectStatus(await contact(post(message({ ba_controle: "x" }))), 400);
     delete process.env.GOOGLE_SCRIPT_URL;
     assert.equal((await expectStatus(await contact(post(message())), 503)).code, "not_configured");
     assert.equal(fetchMock.mock.callCount(), 0);
@@ -281,12 +293,15 @@ describe("chaîne complète avec Code.gs", () => {
     assert.equal(gas.calendar.events.length, 1);
     assert.equal(gas.calendar.events[0].getTag("reference"), first.reference);
     assert.deepEqual(await expectStatus(await reservation(post(booking())), 200), first);
-    assert.equal((await expectStatus(await reservation(post(booking({ nom: "Luc Favre" }))), 409)).code, "unavailable");
+    const corrected = await expectStatus(await reservation(post(booking({ message: "Avec un siège enfant" }))), 200);
+    assert.equal(corrected.reference, first.reference);
+    assert.equal(gas.calendar.events.length, 1);
+    assert.equal((await expectStatus(await reservation(post(booking({ email: "luc@example.com" }))), 409)).code, "unavailable");
 
     const free = await expectStatus(await availability(get(`mois=${day(20).slice(0, 7)}&vehicule=classe-v`)), 200);
     assert.equal(free.busy.length, 1);
     assert.equal(free.busy[0].start, gas.calendar.events[0].start.toISOString());
     await expectStatus(await contact(post(message())), 200);
-    assert.equal(gas.mails.length, 3);
+    assert.equal(gas.mails.length, 5);
   });
 });

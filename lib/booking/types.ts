@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { VehicleId } from "@/lib/fleet";
+import { cleanPasted } from "./clean";
 import { tripTypes } from "./config";
 
 export { bookingConfig, tripTypes, type TripType } from "./config";
@@ -12,6 +13,14 @@ const vehicleIds = ["classe-s", "classe-v", "sprinter", "pmr"] as const satisfie
 const text = (max: number) => z.string().trim().max(max);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choisissez une date.");
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choisissez une heure.");
+
+const email = z.string().overwrite(cleanPasted).pipe(z.email("Vérifiez l’adresse e-mail.").max(160));
+const telephone = z.string().overwrite(cleanPasted).regex(/^\+?[\d\s().\/-]{8,24}$/, "Vérifiez le numéro de téléphone.");
+/**
+ * Champ piège, qui doit rester vide. Son nom ne ressemble à rien de connu :
+ * « site » était parfois rempli par les gestionnaires de mots de passe.
+ */
+const trap = z.string().max(200).default("");
 
 /** Corps de POST /api/reservation, partagé entre le formulaire et le serveur. */
 export const bookingSchema = z
@@ -32,11 +41,10 @@ export const bookingSchema = z
     bagages: text(120).default(""),
     vol: text(20).default(""),
     nom: text(100).min(2, "Indiquez votre nom."),
-    email: z.email("Vérifiez l’adresse e-mail.").max(160),
-    telephone: z.string().trim().regex(/^\+?[\d\s().\/-]{8,24}$/, "Vérifiez le numéro de téléphone."),
+    email,
+    telephone,
     message: text(1000).default(""),
-    /** Champ piège : doit rester vide */
-    site: z.string().max(200).default(""),
+    ba_controle: trap,
   })
   .superRefine((v, ctx) => {
     if (v.type !== "mise-a-disposition" && v.arrivee.length < 2)
@@ -52,10 +60,15 @@ export type Booking = z.output<typeof bookingSchema>;
 
 /** Réponse de POST /api/reservation */
 export type BookingResponse =
-  | { ok: true; reference: string }
+  | {
+      ok: true;
+      reference: string;
+      /** La copie pour le client est-elle partie ? */
+      emailSent: boolean;
+    }
   | {
       ok: false;
-      /** not_configured : l'agenda n'est pas encore relié, proposer WhatsApp et téléphone. */
+      /** not_configured : ni l'agenda ni les e-mails ne sont reliés, proposer WhatsApp et téléphone. */
       code: "invalid" | "too_soon" | "unavailable" | "not_configured" | "rate_limited" | "error";
       message: string;
       fields?: Record<string, string>;
@@ -73,10 +86,10 @@ export type AvailabilityResponse =
 /** Corps de POST /api/contact ; même forme de réponse que BookingResponse, sans référence. */
 export const contactSchema = z.object({
   nom: text(100).min(2, "Indiquez votre nom."),
-  email: z.email("Vérifiez l’adresse e-mail.").max(160),
-  telephone: z.string().trim().regex(/^\+?[\d\s().\/-]{8,24}$/, "Vérifiez le numéro de téléphone."),
+  email,
+  telephone,
   message: text(2000).min(5, "Écrivez votre message."),
-  site: z.string().max(200).default(""),
+  ba_controle: trap,
 });
 export type ContactInput = z.input<typeof contactSchema>;
 export type ContactResponse =

@@ -82,23 +82,32 @@ const sections: LegalSection[] = [
     title: "Où elles sont enregistrées",
     body: (
       <>
-        <p>Deux prestataires techniques traitent ces données pour nous&nbsp;:</p>
+        <p>Trois prestataires techniques peuvent traiter ces données pour nous&nbsp;:</p>
         <ul>
           <li>
-            Google. Votre demande de réservation est inscrite dans l’agenda Google de l’entreprise, et les e-mails passent par son compte
-            Gmail.
+            Google. Votre demande de réservation est inscrite dans l’agenda Google de l’entreprise, et les e-mails qu’elle
+            reçoit ou vous écrit passent par son compte Gmail.
           </li>
           <li>
-            Vercel, qui héberge ce site. Le contenu des formulaires passe par ses serveurs pour arriver dans notre compte
-            Google.
+            Resend (Resend, Inc., États-Unis), un service d’envoi d’e-mails. Les messages automatiques peuvent être envoyés
+            par ce service&nbsp;: la copie de votre demande, notre réponse, le rappel avant le départ, et l’avis que reçoit
+            l’entreprise.
+          </li>
+          <li>
+            Vercel, qui héberge ce site. Le contenu des formulaires passe par ses serveurs pour arriver jusqu’à nous.
           </li>
         </ul>
         <p>
-          Vos données peuvent donc être traitées hors de Suisse, dans l’Union européenne et aux États-Unis. Ces deux
-          entreprises déclarent respecter le cadre de protection des données convenu entre la Suisse et les États-Unis
+          L’e-mail qui annonce votre demande à l’entreprise peut contenir un lien pour y répondre. Ce lien porte la demande
+          elle-même, sous forme chiffrée&nbsp;: elle n’est lisible que sur la page de réponse, ouverte avec ce lien.
+        </p>
+        <p>
+          Vos données peuvent donc être traitées hors de Suisse, dans l’Union européenne et aux États-Unis. Google et Vercel
+          déclarent respecter le cadre de protection des données convenu entre la Suisse et les États-Unis
           (Swiss-U.S. Data Privacy Framework). Vous pouvez lire{" "}
-          <a href="https://policies.google.com/privacy?hl=fr-CH" {...ext}>les règles de Google</a> et{" "}
-          <a href="https://vercel.com/legal/privacy-notice" {...ext}>celles de Vercel</a>.
+          <a href="https://policies.google.com/privacy?hl=fr-CH" {...ext}>les règles de Google</a>,{" "}
+          <a href="https://vercel.com/legal/privacy-notice" {...ext}>celles de Vercel</a> et{" "}
+          <a href="https://resend.com/legal/privacy-policy" {...ext}>celles de Resend</a>.
         </p>
         <p>En dehors de ces prestataires, nous transmettons vos données seulement si le trajet ou la loi l’exige.</p>
       </>

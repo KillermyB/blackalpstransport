@@ -1,0 +1,174 @@
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { mailSiteUrl, unlink } from "@/lib/email/layout";
+import {
+  confirmationEntreprise, demandeRecue, messageRecu, nouveauMessage, nouvelleDemande, rappelVeille, trajetAnnule, trajetConfirme, trajetIndisponible,
+} from "@/lib/email/templates";
+import type { ContactMail, Email, TripMail } from "@/lib/email/types";
+import { destinations } from "@/lib/routes";
+
+const trip = (over: Partial<TripMail> = {}): TripMail => ({
+  reference: "BA-7K3QX",
+  type: "aller-simple",
+  trajets: [{ sens: "aller", debut: "2027-01-02T08:30:00.000Z", fin: "2027-01-02T09:40:00.000Z", depart: "Granges", arrivee: "Zermatt" }],
+  vehicule: "classe-v",
+  passagers: 4,
+  fauteuils: 0,
+  bagages: "4 valises",
+  vol: "",
+  nom: "Camille Rey",
+  email: "exemple@exemple.ch",
+  telephone: "079 000 00 00",
+  message: "MESSAGE-LIBRE",
+  ...over,
+});
+const back = trip({
+  type: "aller-retour",
+  trajets: [
+    { sens: "aller", debut: "2027-03-27T08:30:00.000Z", fin: "2027-03-27T10:20:00.000Z", depart: "Sierre", arrivee: "Genève Aéroport" },
+    { sens: "retour", debut: "2027-03-28T08:30:00.000Z", fin: "2027-03-28T10:20:00.000Z", depart: "Genève Aéroport", arrivee: "Sierre" },
+  ],
+});
+const contact = (over: Partial<ContactMail> = {}): ContactMail => ({ nom: "Camille Rey", email: "exemple@exemple.ch", telephone: "+41 79 000 00 00", message: "MESSAGE-LIBRE", ...over });
+const lien = "https://www.blackalpstransport.com/demande#jeton";
+
+const toClient = (t: TripMail, note = "", c = contact()): Record<string, Email> => ({
+  demandeRecue: demandeRecue(t),
+  trajetConfirme: trajetConfirme(t, { note }),
+  trajetIndisponible: trajetIndisponible(t, { note }),
+  rappelVeille: rappelVeille(t, { sens: "aller", note }),
+  trajetAnnule: trajetAnnule(t, { note }),
+  messageRecu: messageRecu(c),
+});
+const toCompany = (t: TripMail, c = contact()): Record<string, Email> => ({
+  nouvelleDemande: nouvelleDemande(t, { lien, agenda: true }),
+  confirmationEntreprise: confirmationEntreprise(t, { lien, rappel: "2027-01-01T17:00:00.000Z" }),
+  nouveauMessage: nouveauMessage(c),
+});
+const all = (t: TripMail, note = "", c = contact()) => Object.entries({ ...toClient(t, note, c), ...toCompany(t, c) });
+/** Espaces ordinaires, pour comparer. */
+const plain = (s: string) => s.replace(/\u00A0/g, " ");
+
+describe("e-mails", () => {
+  it("échappe tout ce qui vient d'un formulaire ou de l'entreprise", () => {
+    const evil = `"><img src=x onerror=alert(1)><b>'&`;
+    const t = trip({ nom: evil, bagages: evil, vol: evil, message: evil, reference: evil, telephone: evil, email: evil });
+    t.trajets[0].depart = evil;
+    t.trajets[0].arrivee = evil;
+    for (const [name, m] of all(t, evil, { nom: evil, email: evil, telephone: evil, message: evil })) {
+      assert.ok(!/<img src=x|<b>|onerror=alert\(1\)>/.test(m.html), name);
+      assert.equal((m.html.match(/<img /g) ?? []).length, 1, name);
+    }
+    assert.ok(!nouvelleDemande(trip(), { lien: `https://x.ch/"onclick="y`, agenda: false }).html.includes(`"onclick="`));
+  });
+
+  it("n'annonce ni prix, ni condition, ni emphase", () => {
+    for (const [name, m] of all(trip()))
+      assert.ok(!/CHF|\d\s*(francs|€|Fr\.)|gratuit|sans frais|rembours|garanti|24\/7|24 h|\d+ ?%|!(?!important|DOCTYPE|--|\[)/i.test(m.subject + m.text), name);
+  });
+
+  it("donne des objets courts et utiles", () => {
+    const s = Object.fromEntries(all(trip()).map(([k, m]) => [k, m.subject]));
+    assert.equal(s.demandeRecue, "Votre demande est bien arrivée · samedi 2 janvier, 9 h 30");
+    assert.equal(s.trajetConfirme, "Votre trajet est confirmé · samedi 2 janvier, 9 h 30");
+    assert.equal(s.rappelVeille, "Demain à 9 h 30 · votre trajet avec chauffeur");
+    assert.equal(s.nouvelleDemande, "À confirmer · samedi 2 janvier, 9 h 30 · Camille Rey · BA-7K3QX");
+    for (const [name, m] of all(trip({ nom: `Camille\r\nBcc: x@y.ch ${"a".repeat(200)}` }))) {
+      assert.ok(m.subject.length <= 130, `${name} ${m.subject.length}`);
+      assert.ok(!/[\r\n]/.test(m.subject), name);
+    }
+  });
+
+  it("ne recopie pas le message libre tant que l'adresse n'est pas vérifiée", () => {
+    for (const [name, m] of Object.entries(toClient(trip()))) assert.ok(!(m.html + m.text).includes("MESSAGE-LIBRE"), name);
+    for (const [name, m] of Object.entries(toCompany(trip()))) assert.ok(m.html.includes("MESSAGE-LIBRE") && m.text.includes("MESSAGE-LIBRE"), name);
+  });
+
+  it("coupe les liens dans les e-mails au client", () => {
+    assert.equal(unlink("https://evil.com/x Rey"), "… Rey");
+    assert.equal(unlink("WWW.evil.com"), "…");
+    assert.equal(unlink("evil.com/x"), "evil. com/x");
+    assert.equal(unlink("evil。com"), "evil. com");
+    assert.equal(unlink("a@evil.co.uk"), "a @ evil. co. uk");
+    assert.equal(unlink("12.5 km, Rue du Rhône 3"), "12.5 km, Rue du Rhône 3");
+    const t = trip({ nom: "Gagnez sur evil.com", bagages: "http://evil.com/a", vol: "ftp://evil.com" });
+    t.trajets[0].depart = "www.evil.com";
+    t.trajets[0].arrivee = "e\u200bvil.com";
+    for (const [name, m] of Object.entries(toClient(t, "", contact({ nom: "evil.com" })))) {
+      // Le lien « Choisir une autre date » porte les lieux dans son adresse, chez nous.
+      const visible = m.html.replace(/href="[^"]*"/g, "") + m.text.replace(/https:\/\/www\.blackalpstransport\.com\S*/g, "");
+      assert.ok(!/evil\.com/i.test(visible), name);
+      for (const [, href] of m.html.matchAll(/href="([^"]*)"/g))
+        assert.ok(/^(tel:|mailto:info@|https:\/\/wa\.me\/|https:\/\/www\.blackalpstransport\.com)/.test(href), `${name} ${href}`);
+    }
+  });
+
+  it("affiche l'heure suisse, en hiver comme en été", () => {
+    const m = trajetConfirme(back, { note: "" });
+    // Dans la nuit du 27 au 28 mars 2027, la Suisse passe à l'heure d'été.
+    assert.ok(plain(m.text).includes("Aller, samedi 27 mars 2027, 9 h 30"), m.text);
+    assert.ok(plain(m.text).includes("Retour, dimanche 28 mars 2027, 10 h 30"));
+    const late = trip();
+    late.trajets[0].debut = "2027-07-31T22:15:00.000Z";
+    assert.ok(plain(rappelVeille(late, { sens: "aller", note: "" }).text).includes("dimanche 1er août 2027"));
+    assert.equal(rappelVeille(late, { sens: "aller", note: "" }).subject, "Demain à 0 h 15 · votre trajet avec chauffeur");
+  });
+
+  it("rappelle le bon sens du trajet", () => {
+    const m = rappelVeille(back, { sens: "retour", note: "" });
+    assert.ok(plain(m.text).includes("Demain, 10 h 30"));
+    assert.ok(plain(m.text).includes("Rendez-vous : Genève Aéroport"));
+    assert.ok(m.html.includes("/email/geneve-aeroport-retour.png"));
+  });
+
+  it("montre le mot de l'entreprise, et rien quand il est vide", () => {
+    for (const f of [trajetConfirme, trajetIndisponible, trajetAnnule]) {
+      assert.ok(f(trip(), { note: "Chauffeur : Dominique\nÀ demain" }).html.includes("Chauffeur : Dominique<br>À demain"));
+      assert.ok(!f(trip(), { note: " \n " }).text.includes("«"));
+    }
+  });
+
+  it("a une version texte complète, sans balise", () => {
+    for (const [name, m] of all(trip(), "Un mot")) {
+      assert.ok(!/<\/?[a-z]|&(amp|nbsp|#39);|undefined|null|NaN/.test(m.text), name);
+      assert.ok(!/>(undefined|null|NaN)|NaN/.test(m.html), name);
+      if (name !== "messageRecu" && name !== "nouveauMessage")
+        for (const part of ["Granges", "Zermatt", "9 h 30", "BA-7K3QX"]) assert.ok(plain(m.text).includes(part), `${name} ${part}`);
+    }
+    for (const m of Object.values(toClient(trip()))) for (const part of ["079 268 02 03", "wa.me/41792680203", "Route du Canal Neuf 33"]) assert.ok(m.text.includes(part), part);
+    const company = nouvelleDemande(trip(), { lien, agenda: true });
+    for (const part of [lien, "079 000 00 00", "https://wa.me/41790000000", "exemple@exemple.ch"]) assert.ok(company.text.includes(part), part);
+  });
+
+  it("ne propose WhatsApp que si l'indicatif est sûr", () => {
+    const wa = (telephone: string) => /https:\/\/wa\.me\/(\d+)/.exec(nouvelleDemande(trip({ telephone }), { lien, agenda: true }).text)?.[1];
+    assert.equal(wa("+41 (0)79 000 00 00"), "41790000000");
+    assert.equal(wa("0033 6 00 00 00 00"), "33600000000");
+    assert.equal(wa("06 00 00 00 00"), undefined);
+    assert.equal(wa("027 000 00 00"), undefined);
+  });
+
+  it("reste léger, avec une image qui existe pour chaque destination, dans les deux sens", () => {
+    const legs = destinations.flatMap((d) => [["Granges", d.name], [d.name, "Granges"]]).concat([["Martigny", "Paris"], ["Granges", ""]]);
+    for (const [depart, arrivee] of legs) {
+      const t = trip({ type: arrivee ? "aller-simple" : "mise-a-disposition", message: "é".repeat(1000) });
+      Object.assign(t.trajets[0], { depart, arrivee });
+      for (const [name, m] of all(t, "é".repeat(1000))) {
+        assert.ok(Buffer.byteLength(m.html) < 60_000, name);
+        const file = /src="([^"]+)"/.exec(m.html)![1];
+        assert.ok(file.startsWith(`${mailSiteUrl()}/email/`));
+        assert.ok(existsSync(join(process.cwd(), "public", new URL(file).pathname)), file);
+      }
+    }
+  });
+
+  it("ne donne pas les kilomètres depuis Granges à qui part d'ailleurs", () => {
+    assert.ok(plain(demandeRecue(trip()).text).includes("65 km de route"));
+    const t = trip();
+    t.trajets[0].depart = "Sion, Avenue de la Gare";
+    assert.ok(!/65\skm/.test(demandeRecue(t).text));
+    assert.ok(plain(demandeRecue(t).text).includes("Point le plus haut de la route : Täsch, 1442 m."));
+  });
+});

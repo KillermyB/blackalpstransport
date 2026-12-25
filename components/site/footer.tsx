@@ -3,7 +3,7 @@ import { GrangesSky } from "@/components/sky/granges-sky";
 import { LiveLogo } from "@/components/ui/live-logo";
 import { mailHref, mainNav, services, site, telHref, whatsappHref } from "@/lib/site";
 
-const link = "inline-flex min-h-11 items-center text-neige/80 transition-colors duration-200 hover:text-white lg:pointer-fine:min-h-9";
+const link = "inline-flex min-h-11 min-w-11 items-center text-neige/80 transition-colors duration-200 hover:text-white lg:pointer-fine:min-h-9";
 
 export function Footer() {
   return (

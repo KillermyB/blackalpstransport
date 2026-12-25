@@ -4,6 +4,8 @@
 
 Le site parlera à un petit programme installé dans votre compte Google. Ce programme crée un agenda « Black Alps · Réservations », y inscrit les demandes et envoie les e-mails. Tant que ces étapes ne sont pas faites, la réservation fonctionne par WhatsApp : le site rédige le message, le client l’envoie.
 
+Pour des e-mails avec un bouton de réponse, une confirmation et un rappel au client, reliez aussi Resend : [CONFIGURATION-MAILS.md](CONFIGURATION-MAILS.md). Le programme Google garde alors l’agenda, et n’envoie plus d’e-mails lui-même.
+
 Selon la langue de votre compte, certains boutons peuvent porter un nom légèrement différent.
 
 ## 1. Installer le programme
@@ -56,18 +58,20 @@ N’envoyez le secret à personne et ne l’écrivez pas dans le code.
 
 1. Sur le site, envoyez une demande à votre nom, avec une adresse e-mail à vous.
 2. Vérifiez l’événement orange « À CONFIRMER » dans l’agenda « Black Alps · Réservations », et les deux e-mails : le vôtre et celui du client. Regardez aussi dans les indésirables.
-3. Attendez une minute, rechargez la page et choisissez le même véhicule et le même jour : l’heure de votre essai n’est plus proposée. (Si vous renvoyez exactement la même demande, le site la reconnaît et redonne la même référence, sans doublon.)
+3. Attendez une minute, rechargez la page et choisissez le même véhicule et le même jour : l’heure de votre essai n’est plus proposée. (Si vous renvoyez la même demande, même avec un autre message, le site la reconnaît et redonne la même référence, sans doublon.)
 4. Supprimez l’événement d’essai. Le créneau se libère en une minute environ.
 
 Les aperçus Vercel écrivent dans le même agenda : supprimez aussi vos essais faits là.
 
 ## Au quotidien
 
+**Avec Resend.** Répondez avec le bouton de l’e-mail : le client est prévenu, et l’événement passe à « CONFIRMÉ » en vert ou « ANNULÉ » en gris. Un trajet refusé ou annulé rend son créneau. Ce qui suit vaut sans Resend, ou pour corriger à la main.
+
 **Confirmer un trajet.** Répondez à l’e-mail reçu : votre réponse part chez le client, avec le prix. Dans l’agenda, remplacez « À CONFIRMER » par « CONFIRMÉ » et changez la couleur si vous le souhaitez. Rien n’est envoyé au client automatiquement.
 
 **Changer l’heure ou la durée.** Déplacez ou allongez l’événement : le site suit. L’heure de fin est une estimation du trajet, sans le retour à vide.
 
-**Refuser ou annuler.** Prévenez le client, puis supprimez l’événement. Le créneau redevient libre.
+**Refuser ou annuler.** Prévenez le client, puis supprimez l’événement. Le créneau redevient libre. Avec Resend, annulez depuis le lien de l’e-mail : supprimer l’événement ne prévient pas le client et n’arrête pas son rappel.
 
 **Bloquer des vacances.** Créez un événement dans l’agenda « Black Alps · Réservations », pas dans votre agenda personnel. Cochez **Toute la journée** et choisissez les dates. Tous les véhicules sont bloqués.
 
@@ -99,7 +103,9 @@ Entre les deux, les demandes sur le site échouent et renvoient vers le téléph
 
 ## Limite d’e-mails
 
-Un compte Gmail gratuit peut envoyer ainsi à 100 destinataires par jour. Une réservation en compte deux, un message de contact un seul : cela fait environ 50 réservations par jour. Au-delà, les réservations continuent d’arriver dans l’agenda, mais sans e-mail, et le formulaire de contact affiche une erreur.
+Avec Resend, ce chapitre ne compte pas : voir [CONFIGURATION-MAILS.md](CONFIGURATION-MAILS.md).
+
+Un compte Gmail gratuit peut envoyer ainsi à 100 destinataires par jour. Une réservation en compte deux, un message de contact un seul : cela fait environ 50 réservations par jour. Les 30 derniers e-mails du jour sont gardés pour vous : le client ne reçoit alors plus de copie, et la page lui dit de noter sa référence. Au-delà, les réservations continuent d’arriver dans l’agenda, mais sans e-mail, et le formulaire de contact affiche une erreur.
 
 Une même adresse de client reçoit au plus cinq copies en six heures, pour que personne ne puisse inonder la boîte de quelqu’un d’autre. Vous recevez toujours les vôtres.
 
@@ -108,7 +114,7 @@ Une même adresse de client reçoit au plus cinq copies en six heures, pour que 
 | Ce que vous voyez | Quoi faire |
 | --- | --- |
 | Le bouton de la réservation dit toujours « Envoyer par WhatsApp » au lieu de « Envoyer la demande » | Une variable manque, l’adresse ne finit pas par `/exec`, ou le **Redeploy** n’a pas été fait. |
-| « La réservation en ligne n’est pas disponible pour le moment », avec **Réessayer en ligne** | Refaites la vérification de l’étape 2, en navigation privée. Si elle réussit, le secret de Vercel n’est sans doute pas celui du script : relancez **installer** pour le relire, corrigez-le dans Vercel, puis **Redeploy**. |
+| « Nous n’avons pas pu confirmer l’envoi », à chaque essai | Refaites la vérification de l’étape 2, en navigation privée. Si elle réussit, le secret de Vercel n’est sans doute pas celui du script : relancez **installer** pour le relire, corrigez-le dans Vercel, puis **Redeploy**. |
 | Vous voulez la cause exacte | Dans Vercel, **Logs** : les lignes `[agenda]` la donnent (« unauthorized » : mauvais secret ; « réponse illisible » : mauvais accès au déploiement). |
 | L’agenda a été supprimé | Relancez **installer** : un nouvel agenda vide est créé. |
 | Un e-mail n’arrive pas | L’agenda fait foi. Dans l’éditeur, **Exécutions** (à gauche) montre les erreurs. |

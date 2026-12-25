@@ -50,10 +50,10 @@ export async function readJson(request: Request): Promise<BodyResult> {
   }
 }
 
-/** Champ piège rempli : un robot. */
+/** Champ piège rempli : un robot, ou un remplissage automatique trop zélé. À refuser clairement, jamais à avaler. */
 export function isTrapped(data: unknown): boolean {
-  const site = (data as { site?: unknown } | null)?.site;
-  return typeof site === "string" && site.trim() !== "";
+  const value = (data as { ba_controle?: unknown } | null)?.ba_controle;
+  return typeof value === "string" && value.trim() !== "";
 }
 
 /** Sur Vercel, x-forwarded-for est réécrit par la plateforme et ne peut pas être falsifié. */

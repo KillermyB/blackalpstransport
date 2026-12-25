@@ -169,9 +169,9 @@
 }
 /* Très petit écran : les titres seuls, sinon tout se touche. */
 @media (max-aspect-ratio: 1/1) and (max-height: 600px), (max-aspect-ratio: 1/1) and (max-width: 21.5rem) {
-  .une-line { padding-block: 0.625rem; }
+  .une-line { padding-block: 0.6875rem; }
   .une-line-text { display: none; }
   .une-lines li { bottom: 0.5rem; }
   .une-action { bottom: 4rem; }
-  .une-rest { bottom: 7.75rem; }
+  .une-rest { bottom: 8.125rem; }
 }

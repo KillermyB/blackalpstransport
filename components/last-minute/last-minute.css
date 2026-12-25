@@ -121,7 +121,7 @@
 .lm-blank-people .lm-blank-field { position: relative; min-width: 5.5rem; }
 .lm-blank-field svg { position: absolute; right: 0; top: 0.775em; translate: 0 -50%; pointer-events: none; }
 .lm-blank-field :is(input, select):hover { border-color: var(--color-encre); }
-.lm-blank-field :is(input, select):focus-visible { border-color: var(--color-lueur-fonce); box-shadow: 0 1px 0 var(--color-lueur-fonce); border-radius: 0; }
+.lm-blank-field :is(input, select):focus-visible { border-color: var(--color-lueur-fonce); box-shadow: 0 2px 0 var(--color-lueur-fonce); border-radius: 0; }
 .lm-blank-field label { display: block; margin-top: 0.375rem; font-size: 0.9375rem; font-stretch: 100%; font-weight: 400; letter-spacing: 0; line-height: 1.5; color: var(--color-granit); }
 @media (min-width: 640px) {
   .lm-letter-end { display: grid; grid-template-columns: minmax(0, 1fr) auto; }

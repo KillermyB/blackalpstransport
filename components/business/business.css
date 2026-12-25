@@ -1,30 +1,53 @@
-/* Ouverture : la photo occupe tout l'écran sur ordinateur, et les deux tiers hauts sur téléphone.
-   La voiture reste entière au-dessus de la route, où le titre est posé. */
-.biz-title, .day-title { display: block; font-stretch: 125%; font-weight: 340; letter-spacing: -0.035em; }
-.biz-title { font-size: min(14.6vw, 9.5rem); line-height: 0.96; margin-left: -0.045em; }
-.biz-title-end { display: block; }
-.day-title { font-size: min(9vw, 5.5rem); line-height: 1.02; }
-.day-title-end { display: block; }
-
-.biz-hero { min-height: max(100svh, 38rem); }
-.biz-hero-photo { position: absolute; inset: 0 0 auto; height: 66svh; min-height: 24rem; }
+/* Ouverture : la Classe S de face, au milieu, et tout le reste en symétrie autour d'elle.
+   Le titre tient entre l'en-tête et l'étoile, sur le noir du capot, et déborde sur le noir de la page. */
+.biz-hero { position: relative; isolation: isolate; display: flex; min-height: max(100svh, 38rem); flex-direction: column; overflow: hidden; }
+.biz-hero-photo { position: absolute; inset: 0 0 auto; z-index: -1; height: max(72svh, 34rem); }
 .biz-hero-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, var(--color-laque) 1%, rgb(11 13 15 / 0.72) 16%, rgb(11 13 15 / 0) 44%);
+  background:
+    linear-gradient(to top, var(--color-laque) 2%, rgb(11 13 15 / 0.72) 14%, transparent 34%),
+    linear-gradient(rgb(11 13 15 / 0.55), rgb(11 13 15 / 0.35) 40%, transparent 52%);
 }
+.biz-title { padding-top: 5.75rem; text-align: center; font-stretch: 125%; font-weight: 340; }
+.biz-title-start { display: block; font-size: clamp(1.1875rem, 5vw, 2.25rem); line-height: 1.2; letter-spacing: -0.015em; }
+.biz-title-main { display: block; margin-top: 0.06em; font-size: min(11.6vw, 11svh); line-height: 0.98; letter-spacing: -0.04em; }
+.biz-hero-foot { margin-top: auto; padding-bottom: 2.5rem; text-align: center; }
+.biz-hero-actions { display: grid; gap: 0.75rem; margin-top: 1.5rem; }
+.day-title { display: block; font-stretch: 125%; font-weight: 340; letter-spacing: -0.035em; font-size: min(9vw, 5.5rem); line-height: 1.02; }
+.day-title-end { display: block; }
+
 @media (min-width: 640px) {
-  .biz-title { font-size: 11.4vw; }
-  .biz-title-end { display: inline; }
+  .biz-title { padding-top: clamp(5.75rem, 13svh, 9rem); }
+  .biz-hero-actions { display: flex; justify-content: center; }
+}
+/* Écran large : la photo garde son format de portrait, le noir l'encadre. */
+@media (min-width: 640px) and (min-aspect-ratio: 1/1) {
+  .biz-hero-photo { inset: 0 20vw; height: 100%; }
+  .biz-hero-shade {
+    background:
+      linear-gradient(rgb(11 13 15 / 0.5), rgb(11 13 15 / 0.28) 42%, transparent 54%),
+      linear-gradient(to top, rgb(11 13 15 / 0.86), rgb(11 13 15 / 0.62) 20%, transparent 32%);
+  }
+  .biz-title-start { font-size: clamp(1.25rem, 2.3vw, 2.5rem); }
+  .biz-title-main { font-size: min(9vw, max(14.4svh, 4.5rem), 9rem); }
 }
 @media (min-width: 1024px) {
-  .biz-title { font-size: min(8.9vw, 9.5rem); }
   .day-title { font-size: min(6.2vw, 5.5rem); }
   .day-title-end { padding-left: 16.6%; }
-  .biz-hero-photo { height: 100%; }
-  .biz-hero-shade {
-    background: linear-gradient(to top, rgb(11 13 15 / 0.94), rgb(11 13 15 / 0.86) 22%, rgb(11 13 15 / 0.6) 33%, rgb(11 13 15 / 0) 52%);
-  }
+}
+/* Le texte dans la marge de gauche, les actions dans celle de droite, sur les marges de l'en-tête. */
+@media (min-width: 1280px) and (min-aspect-ratio: 1/1) {
+  .biz-hero-photo { inset-inline: max(22vw, 50vw - 25.5rem); }
+  .biz-hero-shade { background: linear-gradient(rgb(11 13 15 / 0.5), rgb(11 13 15 / 0.28) 42%, transparent 54%), linear-gradient(to top, rgb(11 13 15 / 0.7), transparent 22%); }
+  .biz-hero-foot { display: flex; align-items: end; justify-content: space-between; padding-bottom: 3rem; text-align: left; }
+  .biz-hero-foot > p { max-width: 12.5rem; }
+  .biz-hero-actions { display: grid; margin-top: 0; }
+}
+/* La photo ne s'élargit plus : le titre s'arrête avant l'étoile. */
+@media (min-width: 1600px) and (min-aspect-ratio: 1/1) {
+  .biz-title { padding-top: clamp(5.75rem, 11svh, 7rem); }
+  .biz-title-main { font-size: min(15svh, 7.75rem); }
 }
 
 /* La journée : la même échelle de temps pour les deux formules.

@@ -1,4 +1,5 @@
 import { bookingConfig, bookingSchema, tripTypes, type BookingInput, type TripType } from "@/lib/booking/types";
+import { cleanPasted } from "@/lib/booking/clean";
 import { fleet, vehicleById, type Vehicle, type VehicleId } from "@/lib/fleet";
 import { addDays, formatDate, formatTime, isRealDate, type LocalDate } from "./dates";
 import { isTransportHub, normalize } from "./places";
@@ -20,7 +21,7 @@ export type Draft = {
   retourDate: string;
   retourHeure: string;
 };
-export type Contact = { nom: string; email: string; telephone: string; message: string; site: string };
+export type Contact = { nom: string; email: string; telephone: string; message: string; /** Champ piège */ ba_controle: string };
 export type FieldName = keyof BookingInput;
 export type Errors = Partial<Record<FieldName, string>>;
 
@@ -34,7 +35,7 @@ export const emptyDraft: Draft = {
   type: "aller-simple", depart: "", arrivee: "", passagers: 2, fauteuils: 0, vol: "", bagages: "", dureeHeures: 4,
   vehicule: "classe-v", choisi: false, date: "", heure: "", retourDate: "", retourHeure: "",
 };
-export const emptyContact: Contact = { nom: "", email: "", telephone: "", message: "", site: "" };
+export const emptyContact: Contact = { nom: "", email: "", telephone: "", message: "", ba_controle: "" };
 
 export const MAX_PASSENGERS = Math.max(...fleet.map((v) => v.maxPassengers));
 export const MAX_WHEELCHAIRS = 4;
@@ -154,17 +155,17 @@ export const draftStorage = {
   },
 };
 
-export type Sent = { reference: string; draft: Draft };
+export type Sent = { reference: string; draft: Draft; /** La copie pour le client est partie */ emailSent: boolean };
 
 /** Demande envoyée, gardée pour le retour sur l'onglet : un téléphone recharge volontiers la page entre-temps. */
 export const sentStorage = {
   load(): Sent | null {
     try {
-      const v = JSON.parse(sessionStorage.getItem(SENT_KEY) ?? "null") as { reference?: unknown; draft?: Raw } | null;
+      const v = JSON.parse(sessionStorage.getItem(SENT_KEY) ?? "null") as { reference?: unknown; draft?: Raw; emailSent?: unknown } | null;
       const day = str(v?.draft?.date, 10);
       const reference = str(v?.reference, 40);
       if (!v?.draft || !reference || !day || !isRealDate(day)) return null;
-      return { reference, draft: patchDraft(emptyDraft, readDraft(v.draft, day)) };
+      return { reference, draft: patchDraft(emptyDraft, readDraft(v.draft, day)), emailSent: v.emailSent !== false };
     } catch {
       return null;
     }
@@ -183,9 +184,6 @@ export const sentStorage = {
 
 export const showsTransportNumber = (d: Pick<Draft, "depart" | "arrivee">) =>
   isTransportHub(d.depart) || isTransportHub(d.arrivee);
-
-/** Un numéro copié depuis les contacts arrive parfois entouré de caractères invisibles. */
-const visible = (s: string) => s.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "").trim();
 
 /** Corps envoyé au serveur ; les champs sans objet pour ce type de trajet sont omis. */
 export function toInput(d: Draft, c: Contact): BookingInput {
@@ -206,8 +204,8 @@ export function toInput(d: Draft, c: Contact): BookingInput {
     bagages: d.bagages,
     vol: showsTransportNumber(d) ? d.vol : "",
     ...c,
-    telephone: visible(c.telephone),
-    email: visible(c.email),
+    telephone: cleanPasted(c.telephone),
+    email: cleanPasted(c.email),
   };
 }
 
@@ -221,7 +219,7 @@ export const firstError = (errors: Errors) => fieldOrder.find((f) => errors[f]);
 
 const valid = {
   depart: "Granges", arrivee: "Sion", date: "2030-01-01", heure: "10:00", vehicule: "classe-v", passagers: 1,
-  fauteuils: 0, bagages: "", vol: "", nom: "Black Alps", email: "a@example.com", telephone: "0790000000", message: "", site: "",
+  fauteuils: 0, bagages: "", vol: "", nom: "Black Alps", email: "a@example.com", telephone: "0790000000", message: "", ba_controle: "",
 } as const;
 
 /**
@@ -286,8 +284,8 @@ export function whatsappMessage(d: Draft, c: Contact): string {
   const contact = lines(
     [
       { label: "Nom", value: c.nom.trim() },
-      { label: "Téléphone", value: visible(c.telephone) },
-      { label: "E-mail", value: visible(c.email) },
+      { label: "Téléphone", value: cleanPasted(c.telephone) },
+      { label: "E-mail", value: cleanPasted(c.email) },
       { label: "Message", value: c.message.trim() },
     ].filter((r) => r.value),
   );

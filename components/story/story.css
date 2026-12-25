@@ -24,6 +24,14 @@
   translate: -50%;
 }
 
+/* Téléphone couché : le titre reste sous l'en-tête et sous le visage d'Emi. */
+@media (max-width: 1023px) and (max-height: 32rem) and (orientation: landscape) {
+  .cover-title { font-size: 4.25rem; }
+  .cover-title br { display: none; }
+  .cover-shade { background: linear-gradient(to top, var(--color-laque), rgb(11 13 15 / 0.7) 40%, rgb(11 13 15 / 0.5) 62%, transparent 82%); }
+  .cover-photo { --clear: 6.5rem; height: 24rem; }
+}
+
 /* Texte posé à côté d'une photo à fond perdu : même marge que le reste du site. */
 .bleed-frame { container-type: inline-size; }
 .bleed-text { padding-inline: calc(max(0px, (100cqw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); }

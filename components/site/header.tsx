@@ -71,7 +71,7 @@ export function Header() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-50 text-neige transition-colors duration-300 ${
+      className={`fixed inset-x-0 top-0 z-50 text-neige transition-colors duration-300 forced-colors:bg-[Canvas] ${
         solid || servicesOpen ? "bg-laque" : ""
       }`}
     >

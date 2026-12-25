@@ -4,7 +4,7 @@ import { TextLink } from "@/components/service/text-link";
 const stops = [
   { hour: "8\u00A0h", you: "Départ", driving: true },
   { hour: "9\u00A0h", you: "Réunion", driving: false },
-  { hour: "12\u00A0h", you: "Déjeuner", driving: false },
+  { hour: "12\u00A0h", you: "Repas", driving: false },
   { hour: "14\u00A0h", you: "Visite", driving: false },
   { hour: "17\u00A0h\u00A030", you: "Retour", driving: true },
 ];
