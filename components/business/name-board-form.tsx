@@ -2,12 +2,12 @@
 
 import { ArrowRight, ArrowUpRight, ChevronDown, Maximize2, Printer, X } from "lucide-react";
 import Form from "next/form";
-import { useCallback, useEffect, useRef, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { site } from "@/lib/site";
-import { boardHref, departWithBoard, NAME_MAX, pastedLines, pickupPlaces, readSign, type Sign as SignText } from "./name-board";
+import { boardHref, caretInField, departWithBoard, NAME_MAX, pastedLines, pickupPlaces, readSign, type Sign as SignText } from "./name-board";
 import { usePrintSheet } from "./print-sheet";
-import { Sign } from "./sign";
+import { Sign, type Selection } from "./sign";
 
 type Board = SignText & { place: string };
 
@@ -41,13 +41,41 @@ const store = {
 };
 const noSubscription = () => () => {};
 
-/** Un panneau d'accueil à écrire soi-même. Le nom part avec la demande. */
+/** La lettre du nom la plus proche d'un point de l'écran : sa ligne, et sa place dans la ligne. */
+function letterAt(room: Element, x: number, y: number): { line: number; at: number } {
+  const lines = [...room.querySelectorAll(".sign-name > span:not(.sign-second)")];
+  const tops = lines.map((l) => l.getBoundingClientRect());
+  const line = tops.length > 1 && y > (tops[0].bottom + tops[1].top) / 2 ? 1 : 0;
+  const walk = document.createTreeWalker(lines[line], NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  let best = { at: 0, far: Infinity };
+  let before = 0;
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const { length } = node as Text;
+    for (let i = 0; i < length; i++) {
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      const box = range.getBoundingClientRect();
+      const rtl = lines[line].classList.contains("sign-rtl");
+      for (const [edge, at] of [[box.left, before + i + (rtl ? 1 : 0)], [box.right, before + i + (rtl ? 0 : 1)]])
+        if (Math.abs(edge - x) < best.far) best = { at, far: Math.abs(edge - x) };
+    }
+    before += length;
+  }
+  return { line, at: best.at };
+}
+
+/** Un panneau d'accueil à écrire soi-même, dessus ou dans le champ en dessous. Le nom part avec la demande. */
 export function NameBoard() {
   const sign = useSyncExternalStore(store.subscribe, store.read, () => blank);
   const origin = useSyncExternalStore(noSubscription, () => window.location.origin, () => site.url);
   const dialog = useRef<HTMLDialogElement>(null);
   const awake = useRef<WakeLockSentinel | null>(null);
   const { print, sheet } = usePrintSheet("A4 landscape");
+  /** Le nom s'écrit aussi sur le panneau : un champ invisible y reçoit le clavier, le panneau montre le curseur. */
+  const [writing, setWriting] = useState<Selection | null>(null);
+  const anchor = useRef<number | null>(null);
+  const touch = useRef(false);
 
   /** L'écran du chauffeur ne doit pas s'éteindre pendant qu'il attend. */
   const stayAwake = useCallback(async () => {
@@ -104,12 +132,44 @@ export function NameBoard() {
     e.preventDefault();
     store.write(lines);
   };
+  const follow = (el: HTMLInputElement) => setWriting({ start: el.selectionStart ?? 0, end: el.selectionEnd ?? 0 });
+  /** Place le curseur sous le doigt ou la souris ; la souris peut aussi tirer une sélection. */
+  const point = (e: MouseEvent<HTMLInputElement>, extend: boolean) => {
+    const el = e.currentTarget;
+    const touched = letterAt(el.parentElement!, e.clientX, e.clientY);
+    const at = el.value.trim() ? caretInField(el.value, touched.line, touched.at) : 0;
+    if (!extend || anchor.current === null) anchor.current = at;
+    el.setSelectionRange(Math.min(anchor.current, at), Math.max(anchor.current, at));
+    follow(el);
+  };
   const field = { type: "text", maxLength: NAME_MAX, autoComplete: "off", spellCheck: false, enterKeyHint: "done", dir: "auto", onKeyDown } as const;
 
   return (
     <Form action="/reservation" autoComplete="off" aria-labelledby="panneau" className="sign-form">
       <div className="sign-card">
-        <Sign sign={sign} />
+        <Sign sign={sign} writing={writing}>
+          <input
+            {...field} autoCapitalize="words" tabIndex={-1} aria-label="Nom, écrit directement sur le panneau" className="sign-write"
+            value={sign.name}
+            onChange={(e) => { store.write({ name: e.target.value }); follow(e.target); }}
+            onPaste={onPaste}
+            onFocus={(e) => follow(e.target)}
+            onSelect={(e) => follow(e.currentTarget)}
+            onBlur={() => setWriting(null)}
+            onPointerDown={(e) => { touch.current = e.pointerType !== "mouse"; }}
+            // Au doigt, le champ prend le focus lui-même : c'est ce qui ouvre le clavier du téléphone.
+            onClick={(e) => touch.current && point(e, false)}
+            onMouseDown={(e) => {
+              if (e.button || touch.current) return;
+              e.preventDefault();
+              e.currentTarget.focus({ preventScroll: true });
+              point(e, e.shiftKey);
+            }}
+            onMouseMove={(e) => e.buttons === 1 && !touch.current && anchor.current !== null && point(e, true)}
+            onMouseUp={() => { anchor.current = null; }}
+            onDoubleClick={(e) => { e.currentTarget.select(); follow(e.currentTarget); }}
+          />
+        </Sign>
         <button type="button" onClick={show} className="sign-enlarge">
           <Maximize2 aria-hidden size={18} strokeWidth={1.5} /> Afficher en grand
         </button>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Logo } from "@/components/ui/logo";
-import { boardLines, cleanName, type Sign as SignText } from "./name-board";
+import { boardLines, caretOnBoard, cleanName, type Sign as SignText } from "./name-board";
 
 /** Corps de lecture du nom, en centièmes de la largeur utile du panneau. */
 const READABLE = 12.5;
@@ -61,12 +61,29 @@ const script = (text: string) =>
   /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u.test(text) ? "sign-latin"
     : /^[^\p{L}]*[\p{Script=Arabic}\p{Script=Hebrew}]/u.test(text) ? "sign-rtl" : "";
 
-/** Le panneau : le logo, un nom aussi grand que possible, et une deuxième ligne plus petite. */
-export function Sign({ sign, largest = 19 }: { sign: SignText; largest?: number }) {
+/** La sélection du champ posé sur le panneau, en caractères du nom saisi. */
+export type Selection = { start: number; end: number };
+type Place = { line: number; at: number };
+
+/** Une ligne du nom, avec le curseur ou la sélection à sa place. */
+function Line({ text, index, from, to }: { text: string; index: number; from?: Place; to?: Place }) {
+  if (!from || !to || index < from.line || index > to.line) return text;
+  const start = index === from.line ? from.at : 0;
+  const end = index === to.line ? to.at : text.length;
+  if (from.line === to.line && start === end) return <>{text.slice(0, start)}<i key={`${index}-${start}-${text}`} className="sign-caret" />{text.slice(start)}</>;
+  return <>{text.slice(0, start)}<mark>{text.slice(start, end)}</mark>{text.slice(end)}</>;
+}
+
+/**
+ * Le panneau : le logo, un nom aussi grand que possible, et une deuxième ligne plus petite.
+ * `writing` : le visiteur écrit dessus ; `children` : le champ invisible qui reçoit le clavier.
+ */
+export function Sign({ sign, largest = 19, writing, children }: { sign: SignText; largest?: number; writing?: Selection | null; children?: ReactNode }) {
   const written = useRef<HTMLParagraphElement>(null);
   const [name, second] = [cleanName(sign.name), cleanName(sign.second)];
   const lines = boardLines(name || second || "Votre invité");
   const under = name ? second : "";
+  const [from, to] = writing ? [caretOnBoard(name ? sign.name : "", writing.start), caretOnBoard(name ? sign.name : "", writing.end)] : [];
   const key = `${lines.join("\n")}\n${under}`;
 
   useBeforePaint(() => {
@@ -84,13 +101,14 @@ export function Sign({ sign, largest = 19 }: { sign: SignText; largest?: number 
   }, [largest]);
 
   return (
-    <div role="img" aria-label={`Panneau\u00A0: ${[...lines, under].filter(Boolean).join(" ")}`} className="sign">
+    <div role="group" aria-label="Panneau" className="sign">
       <Logo className="sign-logo" />
       <div className="sign-room">
         <p ref={written} className="sign-name" data-blank={(!name && !second) || undefined}>
-          {lines.map((line, i) => <span key={i} dir="auto" className={script(line)}>{line}</span>)}
+          {lines.map((line, i) => <span key={i} dir="auto" className={script(line)}><Line text={line} index={i} from={from} to={to} /></span>)}
           {under && <span dir="auto" className={`sign-second ${script(under)}`}>{under}</span>}
         </p>
+        {children}
       </div>
     </div>
   );

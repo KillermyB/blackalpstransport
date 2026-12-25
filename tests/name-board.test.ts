@@ -4,7 +4,7 @@ import { mergeDraft, readDraft, showsTransportNumber } from "@/components/bookin
 import { knownRoute } from "@/components/booking/places";
 import { charterHref, FIRST, hoursOf, LAST, moveEnd, moveStart, returnHref } from "@/components/business/day";
 import {
-  boardLines, boardMessage, cleanName, departWithBoard, NAME_MAX, pastedLines, pickupPlaces, readSign, signHref,
+  boardLines, boardMessage, caretInField, caretOnBoard, cleanName, departWithBoard, NAME_MAX, pastedLines, pickupPlaces, readSign, signHref,
 } from "@/components/business/name-board";
 
 const sign = (name: string, second = "") => ({ name, second });
@@ -77,4 +77,17 @@ test("la journée reste entre 2 et 14 heures, l'heure changée est respectée", 
       assert.equal(back.heure, stay.heure);
       assert.equal(back.retourHeure, d.end === LAST ? "" : `${String(Math.floor(d.end / 60)).padStart(2, "0")}:${String(d.end % 60).padStart(2, "0")}`);
     }
+});
+
+test("le curseur du champ tombe sur la bonne lettre du panneau, et inversement", () => {
+  const raw = "Claire Fontannaz-Morard";
+  assert.deepEqual(boardLines(raw), ["Claire", "Fontannaz-Morard"]);
+  assert.deepEqual(caretOnBoard(raw, 0), { line: 0, at: 0 });
+  assert.deepEqual(caretOnBoard(raw, 6), { line: 0, at: 6 });
+  assert.deepEqual(caretOnBoard(raw, 7), { line: 1, at: 0 });
+  assert.deepEqual(caretOnBoard(raw, raw.length), { line: 1, at: 16 });
+  for (const text of [raw, "  Anna Rey", "Zoë", "Jean-Christophe Delacrétaz-Vuignier"])
+    for (const [line, letters] of boardLines(text).entries())
+      for (let at = line; at <= letters.length; at++) assert.deepEqual(caretOnBoard(text, caretInField(text, line, at)), { line, at }, `${text} ${line} ${at}`);
+  assert.deepEqual(caretOnBoard("", 0), { line: 0, at: 0 });
 });
