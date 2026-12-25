@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { crossing, hourText, moonAt, moonPhase, skyAt, skyTones, sunAt } from "@/lib/sky";
+import { crossing, hourText, moonAt, moonLit, skyCaption, sunAt } from "@/lib/sky";
 
 const MINUTE = 60_000;
 const utc = (iso: string) => Date.parse(`${iso}Z`);
@@ -51,18 +51,15 @@ describe("positions", () => {
     close(moon.altitude, 52.52, 0.2);
   });
 
-  it("phase de la lune et côté éclairé", () => {
-    close(moonPhase(utc("2026-12-21T12:00")).lit, 0.903, 0.01);
-    close(moonPhase(utc("2026-06-21T12:00")).lit, 0.458, 0.01);
-    close(moonPhase(utc("2027-01-22T12:00")).lit, 1, 0.01);
-    // Premier croissant le soir : éclairé vers le bas à droite, là où le soleil s'est couché.
-    const { limb } = moonPhase(utc("2026-11-12T17:00"));
-    assert.ok(limb > 90 && limb < 180, String(limb));
+  it("phase de la lune", () => {
+    close(moonLit(utc("2026-12-21T12:00")), 0.903, 0.01);
+    close(moonLit(utc("2026-06-21T12:00")), 0.458, 0.01);
+    close(moonLit(utc("2027-01-22T12:00")), 1, 0.01);
   });
 });
 
 describe("légende", () => {
-  const at = (iso: string) => plain(skyAt(Date.parse(iso)).caption);
+  const at = (iso: string) => plain(skyCaption(Date.parse(iso)));
   it("dit toujours l'heure suisse et une phrase vraie", () => {
     assert.equal(at("2026-12-25T10:00:59+01:00"), "À Granges, il est 10 h 00. Le soleil se couche à 16 h 49, plus tôt derrière les montagnes.");
     assert.equal(at("2026-06-21T05:20+02:00"), "À Granges, il est 5 h 20. Le soleil se lève à 5 h 38, plus tard au-dessus des montagnes.");
@@ -71,28 +68,18 @@ describe("légende", () => {
     assert.equal(at("2026-12-25T22:00+01:00"), "À Granges, il est 22 h 00. La lune est éclairée à 95 %, le soleil se lève à 8 h 12.");
     assert.equal(at("2026-06-22T02:00+02:00"), "À Granges, il est 2 h 00. La lune est couchée, le soleil se lève à 5 h 38.");
   });
+  it("n'annonce jamais une lune éclairée à 0 %", () => {
+    for (let ms = utc("2027-01-01T00:00"); ms < utc("2028-01-01T00:00"); ms += 20 * MINUTE) {
+      if (moonLit(ms) < 0.015) assert.doesNotMatch(plain(skyCaption(ms)), / [01] %/);
+    }
+  });
   it("écrit minuit et les minutes arrondies", () => {
     assert.equal(plain(hourText(Date.parse("2026-12-25T23:59:40+01:00"))), "0 h 00");
   });
 });
 
-it("chaque heure de l'année donne une image valable", () => {
+it("chaque heure de l'année donne une phrase", () => {
   for (let ms = utc("2027-01-01T00:20"); ms < utc("2028-01-01T00:00"); ms += 7 * 60 * MINUTE) {
-    const sky = skyAt(ms);
-    const day = sky.body?.kind === "sun";
-    assert.equal(sky.arc.length, day ? 49 : 0);
-    if (day) assert.equal(sky.stars.length, 0);
-    if (sky.body) {
-      assert.ok(sky.body.x > 0 && sky.body.x < 100, `x ${sky.body.x}`);
-      assert.ok(sky.body.y > 3 && sky.body.y < 102, `y ${sky.body.y}`);
-    }
-    assert.doesNotMatch(sky.caption, /NaN|undefined|null/);
-    for (const tone of sky.tones) assert.match(tone, /^#[0-9a-f]{6}$/);
+    assert.doesNotMatch(skyCaption(ms), /NaN|undefined|null/);
   }
-});
-
-it("les tons du ciel vont du noir au gris clair sans saut", () => {
-  assert.deepEqual(skyTones(-40), ["#14181b", "#21272b"]);
-  assert.deepEqual(skyTones(2), ["#536067", "#f4a261"]);
-  assert.deepEqual(skyTones(60), skyTones(9));
 });

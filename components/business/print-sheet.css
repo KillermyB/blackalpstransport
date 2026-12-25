@@ -1,0 +1,8 @@
+/* Une feuille montée au moment d'imprimer (print-sheet.tsx). À l'écran elle est mesurée, jamais vue. */
+.print-sheet { position: fixed; left: 0; top: 0; width: 210mm; visibility: hidden; pointer-events: none; background: #fff; color: #000; }
+.print-sheet-wide { width: 297mm; }
+@media print {
+  html:has(.print-sheet), body:has(> .print-sheet) { background: #fff !important; min-height: 0; }
+  body:has(> .print-sheet) > :not(.print-sheet) { display: none !important; }
+  .print-sheet { position: static; width: 100%; visibility: visible; }
+}

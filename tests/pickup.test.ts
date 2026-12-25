@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readDraft } from "@/components/booking/draft";
+import { departureFile } from "@/components/travel/departure-ics";
 import { margins, pickupIssue, planPickup } from "@/lib/pickup";
 import { destinations } from "@/lib/routes";
 
@@ -76,5 +77,17 @@ describe("heure de départ vers l'aéroport", () => {
     const { departure } = plan(110, 120, "04:20", "2027-02-01");
     const draft = readDraft({ arrivee: "Genève Aéroport", date: departure.date, heure: departure.time }, "2027-01-20");
     assert.deepEqual([draft.date, draft.heure], ["2027-02-01", "00:30"]);
+  });
+
+  it("met le départ dans l'agenda, en temps universel, sans promettre de réservation", () => {
+    const unfold = (p: ReturnType<typeof plan>) => departureFile(p, "Genève Aéroport", Date.parse("2027-01-02T08:00:00Z")).replace(/\r\n /g, "");
+    const winter = unfold(plan(110, 120, "04:20", "2027-02-02"));
+    assert.match(winter, /DTSTART:20270201T233000Z\r\nDTEND:20270202T012000Z/);
+    assert.match(winter, /SUMMARY:Partir pour Genève Aéroport\\, vol de 4\u00A0h\u00A020/);
+    assert.match(winter, /Aucun trajet n’est réservé/);
+    // La nuit du passage à l'heure d'été : 1 h en hiver, arrivée à 3 h 50 en été.
+    assert.match(unfold(plan(110, 120, "06:00", "2027-03-28")), /DTSTART:20270328T000000Z\r\nDTEND:20270328T015000Z/);
+    for (const line of departureFile(plan(110, 120, "10:30", "2027-02-02"), "Genève Aéroport", 0).split("\r\n"))
+      assert.ok(new TextEncoder().encode(line).length <= 75);
   });
 });

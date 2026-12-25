@@ -41,6 +41,8 @@ const nextConfig: NextConfig = {
       },
     ],
     formats: ["image/avif", "image/webp"],
+    // Les originaux font 1920 px au plus : au-delà, on paierait des copies identiques.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     qualities: [75, 82],
     minimumCacheTTL: 60 * 60 * 24 * 31,
   },

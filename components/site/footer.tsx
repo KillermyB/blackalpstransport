@@ -1,56 +1,69 @@
 import Link from "next/link";
-import { GrangesSky } from "@/components/sky/granges-sky";
+import type { ReactNode } from "react";
+import { GrangesNow } from "@/components/sky/granges-now";
 import { LiveLogo } from "@/components/ui/live-logo";
 import { mailHref, mainNav, services, site, telHref, whatsappHref } from "@/lib/site";
 
-const link = "inline-flex min-h-11 items-center text-neige/80 transition-colors duration-200 hover:text-white lg:pointer-fine:min-h-9";
+const row = "inline-flex min-h-11 items-center lg:pointer-fine:min-h-9";
 
+function Item({ href, children }: { href: string; children: ReactNode }) {
+  const label = <span className="nav-label">{children}</span>;
+  return (
+    <li>
+      {href.startsWith("/") ? (
+        <Link className={row} href={href}>{label}</Link>
+      ) : (
+        <a className={row} href={href} {...(href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{label}</a>
+      )}
+    </li>
+  );
+}
+
+const heading = "text-brume";
+
+/** De quoi joindre et trouver l'entreprise d'abord, puis le logo de marge à marge : on parcourt sa crête à la souris. */
 export function Footer() {
   return (
-    <footer className="bg-laque pb-[calc(7rem+env(safe-area-inset-bottom))] text-neige sm:pb-10">
-      <GrangesSky />
+    <footer className="site-footer bg-laque pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-neige sm:pb-8">
       <div className="wrap">
-        <div className="grid grid-cols-[1.25fr_1fr] gap-x-6 gap-y-10 pb-14 pt-16 sm:gap-x-12 lg:pt-20 lg:grid-cols-[1.3fr_1fr_0.8fr_auto]">
-          <div className="max-sm:col-span-2">
-            <LiveLogo size="large" className="h-auto w-[15rem]" />
-            <p className="mt-5 max-w-[30ch] text-brume">
-              Entreprise familiale de transport avec chauffeur, à Granges en Valais.
-            </p>
-            <ul className="mt-5">
-              <li><a className={link} href={site.instagram} target="_blank" rel="noopener noreferrer">Instagram<span className="ml-2 text-brume">{site.instagramHandle}</span></a></li>
-              <li><a className={link} href={site.facebook} target="_blank" rel="noopener noreferrer">Facebook</a></li>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 border-t border-neige/15 pt-10 sm:gap-x-12 lg:grid-cols-[minmax(0,2.1fr)_auto_auto_auto] lg:gap-x-[clamp(2.5rem,5vw,5.5rem)] lg:pt-14">
+          <div className="max-lg:col-span-2">
+            <h2 className={heading}>Nous joindre</h2>
+            <a href={telHref} className="nums display-lg mt-2 inline-block py-1 sm:whitespace-nowrap">
+              <span className="nav-label"><span className="sr-only">Appeler le </span>{site.phone}</span>
+            </a>
+            <ul className="mt-2 flex flex-wrap gap-x-7">
+              <Item href={whatsappHref()}>WhatsApp</Item>
+              <Item href={mailHref}>{site.email}</Item>
+              <Item href={site.maps}>{site.address.street}, {site.address.zip}&nbsp;{site.address.city}</Item>
             </ul>
           </div>
           <nav aria-label="Services">
-            <h2 className="font-medium">Services</h2>
-            <ul className="mt-3">
-              {services.map((s) => <li key={s.href}><Link className={link} href={s.href}>{s.label}</Link></li>)}
-            </ul>
+            <h2 className={heading}>Services</h2>
+            <ul className="mt-2">{services.map((s) => <Item key={s.href} href={s.href}>{s.label}</Item>)}</ul>
           </nav>
           <nav aria-label="Entreprise">
-            <h2 className="font-medium">Entreprise</h2>
-            <ul className="mt-3">
-              {mainNav.map((n) => <li key={n.href}><Link className={link} href={n.href}>{n.label}</Link></li>)}
-            </ul>
+            <h2 className={heading}>Entreprise</h2>
+            <ul className="mt-2">{mainNav.map((n) => <Item key={n.href} href={n.href}>{n.label}</Item>)}</ul>
           </nav>
-          <div className="max-sm:col-span-2">
-            <h2 className="font-medium">Nous joindre</h2>
-            <ul className="mt-3">
-              <li><a className={`${link} nums`} href={telHref}>{site.phone}</a></li>
-              <li><a className={link} href={whatsappHref()} target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
-              <li><a className={`${link}`} href={mailHref}>{site.email}</a></li>
-              <li>
-                <a className={`${link} py-1.5 leading-snug`} href={site.maps} target="_blank" rel="noopener noreferrer">
-                  {site.address.street}<br />{site.address.zip} {site.address.city}
-                </a>
-              </li>
+          <div className="max-lg:col-span-2">
+            <h2 className={heading}>Nous suivre</h2>
+            <ul className="mt-2 max-lg:flex max-lg:gap-x-7">
+              <Item href={site.instagram}>Instagram</Item>
+              <Item href={site.facebook}>Facebook</Item>
             </ul>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-neige/12 pt-6 text-[0.9063rem] text-brume">
-          <p className="mr-auto">© {site.legalName}</p>
-          <Link className={link} href="/privacy">Protection des données</Link>
-          <Link className={link} href="/mentions-legales">Mentions légales</Link>
+
+        <LiveLogo size="large" wordmark className="h-auto w-full" linkClassName="mt-14 w-full! lg:mt-20" />
+
+        <div className="mt-6 flex flex-wrap items-baseline gap-x-7 gap-y-1 text-[0.9375rem] text-brume lg:mt-8">
+          <p>© {site.legalName}</p>
+          <GrangesNow className="min-h-[2lh] max-lg:order-last max-lg:w-full sm:min-h-[1lh]" />
+          <ul className="flex flex-wrap gap-x-7 lg:ml-auto">
+            <Item href="/privacy">Protection des données</Item>
+            <Item href="/mentions-legales">Mentions légales</Item>
+          </ul>
         </div>
       </div>
     </footer>

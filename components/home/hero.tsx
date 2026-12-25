@@ -2,10 +2,11 @@ import { getImageProps } from "next/image";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { photo } from "@/lib/media";
+import { HeroLights, HeroNight } from "./hero-lights";
 import "./hero.css";
 
 const lines = [
-  { href: "/last-minute", title: "Last minute", text: "Jusqu’à 50\u00A0% sur une sélection de trajets" },
+  { href: "/last-minute", title: "Last Minute", text: "Jusqu’à 50\u00A0% sur une sélection de trajets" },
   { href: "/flotte", title: "La flotte", text: "De la berline au minibus de 16\u00A0places" },
   { href: "/notre-histoire", title: "Notre histoire", text: "Du père à la\u00A0fille, en\u00A02026" },
 ];
@@ -14,6 +15,7 @@ const lines = [
  * La une d'un magazine : une photo plein écran, un mot de marge à marge.
  * Le mot passe derrière le toit de la voiture (découpe calée sur la photo, voir hero.css).
  * Écran large : la Classe S devant le lac. Écran en hauteur : la même, face à la montagne.
+ * Quand il fait nuit à Granges, la photo passe de nuit (hero-lights.tsx).
  */
 export function Hero() {
   const wide = photo("s-lac");
@@ -27,13 +29,15 @@ export function Hero() {
   });
 
   return (
-    <section className="une bg-laque text-neige">
+    <section className="une bg-laque text-neige" suppressHydrationWarning>
+      <HeroNight />
       <picture>
         <source media="(max-aspect-ratio: 1/1)" srcSet={tallSet} sizes="max(100vw, 64vh)" />
         {/* eslint-disable-next-line jsx-a11y/alt-text -- alt vient de getImageProps */}
-        <img {...wideImg} className="une-plate" />
+        <img {...wideImg} className="une-plate une-photo" />
       </picture>
       <div className="une-shade" aria-hidden="true" />
+      <HeroLights />
 
       <h1>
         <span className="une-plate une-behind"><span className="une-word">Chauffeur</span></span>{" "}

@@ -1,28 +1,42 @@
 import { Phone } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { site, telHref } from "@/lib/site";
+import { DestinationLine } from "./destination-line";
 
-/** Dernier appel avant le pied de page (fond noir continu avec celui-ci). */
+/**
+ * Dernier appel avant le pied de page (fond noir continu avec celui-ci).
+ * Sans titre, la bande pose sa question et donne la ligne pour y répondre.
+ */
 export function CtaBand({
-  title = "Dites-nous où vous allez",
-  text = "Envoyez votre demande avec la date et le lieu. Nous vous répondons avec le prix et la confirmation du trajet.",
+  title,
+  text = title
+    ? "Envoyez votre demande avec la date et le lieu. Nous vous répondons avec le prix et la confirmation du trajet."
+    : "Commencez par le lieu. La date et le véhicule viennent ensuite, puis nous vous répondons avec le prix et la confirmation.",
   href = "/reservation",
   action = "Réserver un trajet",
 }: { title?: string; text?: string; href?: string; action?: string }) {
+  const phone = (
+    <ButtonLink href={telHref} variant="ghost" className="nums">
+      <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">Appeler le </span>{site.phone}
+    </ButtonLink>
+  );
   return (
-    <section className="bg-laque text-neige">
+    <section data-own-actions className="bg-laque text-neige">
       <div className="wrap section-y">
-        <div data-reveal className="grid gap-x-12 gap-y-6 lg:grid-cols-12 lg:items-end">
-          <h2 className="display-xl max-w-[16ch] lg:col-span-7">{title}</h2>
-          <div className="lg:col-span-5 xl:col-start-8">
-            <p className="lead max-w-[44ch] text-neige/80">{text}</p>
-            <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow">
-              <ButtonLink href={href} variant="snow">{action}</ButtonLink>
-              <ButtonLink href={telHref} variant="ghost" className="nums">
-                <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">Appeler le </span>{site.phone}
-              </ButtonLink>
+        <div data-reveal>
+          <div className="grid gap-x-12 gap-y-6 lg:grid-cols-12 lg:items-end">
+            <h2 className="display-xl max-w-[16ch] lg:col-span-7">{title ?? "Dites-nous où vous allez"}</h2>
+            <div className="lg:col-span-5 xl:col-start-8">
+              <p className="lead max-w-[44ch] text-neige/80">{text}</p>
+              {title && (
+                <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow">
+                  <ButtonLink href={href} variant="snow">{action}</ButtonLink>
+                  {phone}
+                </div>
+              )}
             </div>
           </div>
+          {!title && <DestinationLine>{phone}</DestinationLine>}
         </div>
       </div>
     </section>

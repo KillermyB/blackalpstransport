@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ContactForm } from "@/components/contact/contact-form";
 import { Granges } from "@/components/contact/granges";
+import { GrangesMap } from "@/components/contact/map";
 import { ContactOpening } from "@/components/contact/opening";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ export default function ContactPage() {
     <>
       <ContactOpening />
       <Granges />
+      <GrangesMap />
       <section className="bg-neige">
         <div className="wrap section-y">
           <ContactForm />

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { Again } from "@/components/access/again";
 import { Lift } from "@/components/access/lift";
 
 const steps = ["La plateforme descend jusqu’au sol.", "Vous vous y placez avec votre fauteuil.", "Elle monte au niveau du plancher."] as const;
@@ -12,9 +13,10 @@ export function Boarding() {
         <div className="lg:col-span-5">
           <h3 className="display-md">À l’arrière, avec la plateforme</h3>
           <p className="mt-2 max-w-[38ch] text-neige/80">Elle est homologuée pour les fauteuils roulants.</p>
+          <Again of="etapes" />
         </div>
       </div>
-      <ol className="mt-12 grid gap-y-14 pb-20 lg:mt-20 lg:grid-cols-3 lg:pb-44">
+      <ol id="etapes" className="mt-12 grid gap-y-14 pb-20 lg:mt-20 lg:grid-cols-3 lg:pb-44">
         {steps.map((text, i) => (
           <li key={text} data-reveal className="lift-step" style={{ "--turn": `${i * 900}ms` } as CSSProperties}>
             <Lift step={i as 0 | 1 | 2} />

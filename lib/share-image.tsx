@@ -43,6 +43,9 @@ async function crop(name: PhotoName, x: number, y: number) {
   }
 }
 
+/** Corps du titre : environ 21 px dans une vignette de 300 px. Neuf ou dix lettres par ligne, trois lignes au plus. */
+const TITLE = 84;
+
 /** Image de partage : le titre et le logo à gauche, une photo de la maison à droite, la crête qui traverse les deux. */
 export async function shareImage({ title, photo: name, x = 0.5, y = 0.55 }: { title: string[]; photo: PhotoName; x?: number; y?: number }) {
   // Archivo étirée (licence OFL), figée en TTF : next/og ne lit pas le woff2.
@@ -61,12 +64,12 @@ export async function shareImage({ title, photo: name, x = 0.5, y = 0.55 }: { ti
           <path d={`${RIDGE_LINE} L1200,320 L0,320 Z`} transform="translate(0 8) scale(1 0.72)" fill="#0b0d0f" />
           <path d={RIDGE_LINE} transform="translate(0 8) scale(1 0.72)" stroke="#f3f5f5" strokeWidth="3" strokeLinejoin="round" />
         </svg>
-        <svg width={280} height={(280 * lh) / lw} viewBox={logo.viewBox} fill="none" style={{ position: "absolute", left: 56, top: 52 }}>
+        <svg width={250} height={(250 * lh) / lw} viewBox={logo.viewBox} fill="none" style={{ position: "absolute", left: 53, top: 44 }}>
           <path d={logo.ridge} stroke="#f3f5f5" strokeWidth={logo.stroke} strokeMiterlimit={8} />
           <path d={logo.name} fill="#f3f5f5" />
           <path d={logo.transport} fill="#f3f5f5" />
         </svg>
-        <div style={{ position: "absolute", left: 56, bottom: 208, display: "flex", flexDirection: "column", fontSize: 58, lineHeight: 1.1, letterSpacing: "-0.025em" }}>
+        <div style={{ position: "absolute", left: 52, bottom: title.length > 2 ? 146 : 176, display: "flex", flexDirection: "column", fontSize: TITLE, lineHeight: 1.02, letterSpacing: "-0.035em" }}>
           {title.map((line) => <div key={line}>{line}</div>)}
         </div>
       </div>

@@ -1,6 +1,5 @@
 /**
- * Le ciel de Granges (VS) à un instant donné : positions du soleil, de la lune et des
- * étoiles les plus brillantes. Formules de J. Meeus, « Astronomical Algorithms »
+ * Le ciel de Granges (VS) à un instant donné : positions du soleil et de la lune. Formules de J. Meeus, « Astronomical Algorithms »
  * (ch. 25 pour le soleil, 47 abrégé pour la lune). Précision utile ici : la minute.
  * Les levers et couchers sont astronomiques, sur un horizon plat : dans la vallée,
  * les montagnes retardent le lever et avancent le coucher.
@@ -73,18 +72,11 @@ function toHorizon(ms: number, { ra, dec, distance }: Equatorial): Position {
 export const sunAt = (ms: number) => toHorizon(ms, sunEquatorial(ms));
 export const moonAt = (ms: number) => toHorizon(ms, moonEquatorial(ms));
 
-/** Part éclairée de la lune (0 à 1) et direction du côté éclairé, en degrés depuis le haut, dans le sens horaire. */
-export function moonPhase(ms: number) {
+/** Part éclairée de la lune, de 0 à 1. */
+export function moonLit(ms: number) {
   const sun = sunEquatorial(ms);
   const moon = moonEquatorial(ms);
-  const elongation = sin(sun.dec) * sin(moon.dec) + cos(sun.dec) * cos(moon.dec) * cos(sun.ra - moon.ra);
-  const s = toHorizon(ms, sun);
-  const m = toHorizon(ms, moon);
-  const limb = atan2(
-    sin(s.azimuth - m.azimuth) * cos(s.altitude),
-    cos(m.altitude) * sin(s.altitude) - sin(m.altitude) * cos(s.altitude) * cos(s.azimuth - m.azimuth),
-  );
-  return { lit: (1 - elongation) / 2, limb: turn(limb) };
+  return (1 - (sin(sun.dec) * sin(moon.dec) + cos(sun.dec) * cos(moon.dec) * cos(sun.ra - moon.ra))) / 2;
 }
 
 /** Bord supérieur du disque sur l'horizon, réfraction comprise. */
@@ -109,44 +101,6 @@ export function crossing(
   return null;
 }
 
-/** Les étoiles les plus brillantes visibles vers le sud depuis le Valais, avec Orion entier : ascension droite, déclinaison, magnitude. */
-const stars: [number, number, number][] = [
-  [101.29, -16.72, -1.46], [213.92, 19.18, -0.05], [279.23, 38.78, 0.03], [79.17, 46.0, 0.08], [78.63, -8.2, 0.13],
-  [114.83, 5.22, 0.34], [88.79, 7.41, 0.5], [297.7, 8.87, 0.76], [68.98, 16.51, 0.86], [247.35, -26.43, 0.96],
-  [201.3, -11.16, 0.97], [116.33, 28.03, 1.14], [344.41, -29.62, 1.16], [310.36, 45.28, 1.25], [152.09, 11.97, 1.4],
-  [113.65, 31.89, 1.58], [81.28, 6.35, 1.64], [84.05, -1.2, 1.69], [85.19, -1.94, 1.77], [83.0, -0.3, 2.23], [86.94, -9.67, 2.09],
-];
-
-/** Deux tons plats selon la hauteur du soleil : [hauteur, haut du ciel, bas du ciel], dans les couleurs du site. */
-const tones: [number, string, string][] = [
-  [-16, "#14181b", "#21272b"], // roche, ardoise
-  [-9, "#21272b", "#536067"], // ardoise, granit
-  [-3, "#21272b", "#f4a261"], // ardoise, lueur
-  [2, "#536067", "#f4a261"], // granit, lueur
-  [9, "#7d888e", "#bcc5c9"], // granit et brume, brume et givre : assez soutenus pour un soleil blanc
-];
-
-const mix = (a: string, b: string, k: number) =>
-  `#${[1, 3, 5].map((i) => {
-    const [x, y] = [a, b].map((c) => parseInt(c.slice(i, i + 2), 16));
-    return Math.round(x + (y - x) * k).toString(16).padStart(2, "0");
-  }).join("")}`;
-
-export function skyTones(altitude: number): [string, string] {
-  const next = tones.findIndex(([a]) => a > altitude);
-  if (next === 0) return [tones[0][1], tones[0][2]];
-  if (next < 0) return [tones[tones.length - 1][1], tones[tones.length - 1][2]];
-  const [from, to] = [tones[next - 1], tones[next]];
-  const k = (altitude - from[0]) / (to[0] - from[0]);
-  return [mix(from[1], to[1], k), mix(from[2], to[2], k)];
-}
-
-/** Place dans l'image, en pour cent. On regarde vers le sud : l'est à gauche, l'ouest à droite, l'horizon en bas. */
-const FIELD = { from: 40, to: 320 };
-export function project({ azimuth, altitude }: Position) {
-  return { x: ((azimuth - FIELD.from) / (FIELD.to - FIELD.from)) * 100, y: 100 - sin(altitude) * 96 };
-}
-
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Zurich", hourCycle: "h23", hour: "numeric", minute: "2-digit" });
 
 /** « 8 h 05 », à la minute la plus proche si `round`, en heure suisse. */
@@ -155,7 +109,12 @@ export function hourText(ms: number, round = true) {
   return `${Number(h)}\u00A0h\u00A0${m}`;
 }
 
-function caption(ms: number, sunUp: boolean, sunAltitude: number, moon: Position, lit: number) {
+/** L'heure de Granges et ce que fait le soleil ou la lune à cet instant, en une phrase toujours vraie. */
+export function skyCaption(ms: number) {
+  const { altitude: sunAltitude } = sunAt(ms);
+  const sunUp = sunAltitude > EDGE;
+  const moon = moonAt(ms);
+  const lit = moonLit(ms);
   const now = `À\u00A0Granges, il est ${hourText(ms, false)}.`;
   if (sunUp) {
     const set = crossing(sunAt, ms, "set");
@@ -166,54 +125,11 @@ function caption(ms: number, sunUp: boolean, sunAltitude: number, moon: Position
   if (sunAltitude > -6 && lastSet && ms - lastSet < 2 * HOUR) return `${now} Le soleil s’est couché à\u00A0${hourText(lastSet)}.`;
   if (sunAltitude > -6) return `${now} Le soleil se lève à\u00A0${hourText(rise)}, plus tard au-dessus des montagnes.`;
   if (moon.altitude > EDGE) {
-    const moonText = lit > 0.985 ? "La lune est pleine" : `La lune est éclairée à\u00A0${Math.round(lit * 100)}\u00A0%`;
+    const moonText = lit > 0.985 ? "La lune est pleine" : lit < 0.015 ? "C’est la nouvelle lune" : `La lune est éclairée à\u00A0${Math.round(lit * 100)}\u00A0%`;
     return `${now} ${moonText}, le soleil se lève à\u00A0${hourText(rise)}.`;
   }
   const moonrise = crossing(moonAt, ms, "rise");
   return moonrise && moonrise < rise
     ? `${now} La lune se lève à\u00A0${hourText(moonrise)}, le soleil à\u00A0${hourText(rise)}.`
     : `${now} La lune est couchée, le soleil se lève à\u00A0${hourText(rise)}.`;
-}
-
-export type Sky = {
-  tones: [string, string];
-  caption: string;
-  /** Le soleil le jour, la lune la nuit, rien si la lune est couchée. */
-  body: { kind: "sun" | "moon"; x: number; y: number; lit: number; limb: number } | null;
-  /** Course du soleil aujourd'hui, seulement quand il est levé. */
-  arc: { x: number; y: number }[];
-  stars: { x: number; y: number; magnitude: number }[];
-};
-
-export function skyAt(ms: number): Sky {
-  const sun = sunAt(ms);
-  const moon = moonAt(ms);
-  const { lit, limb } = moonPhase(ms);
-  const sunUp = sun.altitude > EDGE;
-
-  const arc: Sky["arc"] = [];
-  if (sunUp) {
-    const rise = crossing(sunAt, ms, "rise", -1);
-    const set = crossing(sunAt, ms, "set");
-    if (rise && set) for (let i = 0; i <= 48; i++) arc.push(project(sunAt(rise + ((set - rise) * i) / 48)));
-  }
-
-  const body: Sky["body"] = sunUp
-    ? { kind: "sun", ...project(sun), lit: 1, limb: 0 }
-    : moon.altitude > EDGE ? { kind: "moon", ...project(moon), lit, limb } : null;
-
-  return {
-    tones: skyTones(sun.altitude),
-    caption: caption(ms, sunUp, sun.altitude, moon, lit),
-    body,
-    arc,
-    stars: sun.altitude > -8 ? [] : stars.flatMap(([ra, dec, magnitude]) => {
-      const p = toHorizon(ms, { ra, dec });
-      if (p.altitude < 2 || p.azimuth < FIELD.from || p.azimuth > FIELD.to) return [];
-      const place = project(p);
-      // La lune, dessinée plus grande que nature, cache les étoiles voisines.
-      const hidden = body && Math.abs(place.x - body.x) < 5 && Math.abs(place.y - body.y) < 9;
-      return hidden ? [] : [{ ...place, magnitude }];
-    }),
-  };
 }

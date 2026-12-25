@@ -1,19 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, type CSSProperties } from "react";
+import { storyTimes } from "./story-time";
 
-const zurich = new Intl.DateTimeFormat("fr-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit" });
+const hours = (n: number) => `${n}\u00A0heure${n > 1 ? "s" : ""}`;
 
 /**
- * Une story publiée maintenant, et la même heure demain. La phrase reste vraie avec n'importe
- * quelle heure : la page statique affiche 12:00, puis l'heure suisse la remplace, à largeur égale.
+ * Les vingt-quatre heures d'une story. Instagram affiche son âge en haut de l'image : on le reporte
+ * sur la règle, et la page dit jusqu'à quand l'offre se lit. La page statique montre 12:00, une
+ * phrase vraie à n'importe quelle heure ; l'heure suisse la remplace ensuite, à largeur égale.
  */
 export function StoryDay() {
-  const [time, setTime] = useState("12:00");
+  const [now, setNow] = useState<number | null>(null);
+  const [age, setAge] = useState(0);
+  const id = useId();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
-      setTime(zurich.format(new Date()));
+      setNow(Date.now());
       timer = setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
     };
     tick();
@@ -30,16 +34,39 @@ export function StoryDay() {
     };
   }, []);
 
+  const story = now === null
+    ? { from: { day: "aujourd’hui", time: "12:00" }, until: { day: "demain", time: "12:00" }, left: 24 }
+    : storyTimes(now, age);
+  const published = age ? `Une story publiée il y a ${hours(age)}` : "Une story publiée à cette heure";
+  const gone = age ? `disparaît dans ${hours(story.left)}` : "n’est plus visible à cette heure";
+
   return (
-    <dl className="lm-day">
-      <div className="lm-day-row">
-        <dt className="lm-day-note">Une story publiée à cette heure</dt>
-        <dd className="lm-day-line"><span>aujourd’hui</span> <span className="nums">{time}</span></dd>
+    <div className="lm-day">
+      <p className="lm-day-row">
+        <span className="lm-day-note">{published}</span>{" "}
+        <span className="lm-day-line"><span>{story.from.day}</span> <span className="nums">{story.from.time}</span></span>
+      </p>
+      <div className="lm-age">
+        <label htmlFor={id}>
+          Vous en regardez une&nbsp;? Reportez l’âge indiqué en haut de la story.
+        </label>
+        <span aria-hidden className="lm-age-value nums">{age}&nbsp;h</span>
+        <input
+          id={id}
+          type="range"
+          min={0}
+          max={23}
+          value={age}
+          autoComplete="off"
+          onChange={(e) => setAge(Number(e.target.value))}
+          aria-valuetext={`${published}, ${gone}\u00A0: ${story.until.day} ${story.until.time}`}
+          style={{ "--at": age / 23 } as CSSProperties}
+        />
       </div>
-      <div className="lm-day-row">
-        <dt className="lm-day-note">n’est plus visible à cette heure</dt>
-        <dd className="lm-day-line text-granit"><span>demain</span> <span className="nums">{time}</span></dd>
-      </div>
-    </dl>
+      <p className="lm-day-row">
+        <span className="lm-day-note">{gone}</span>{" "}
+        <span className="lm-day-line text-granit"><span>{story.until.day}</span> <span className="nums">{story.until.time}</span></span>
+      </p>
+    </div>
   );
 }

@@ -41,8 +41,8 @@
     align-items: center;
     gap: 1.25rem;
     padding-block: 0.875rem;
-    transition: background-color 200ms var(--ease-route);
   }
+  .board-row > :not(.board-actions) { transition: opacity 200ms var(--ease-route); }
   .board-actions { grid-column: auto; grid-template-columns: auto auto; }
   .board-km { font-size: 1.0625rem; text-align: left; }
   .board-time { font-size: 1.375rem; }
@@ -53,4 +53,8 @@
   .board-row { grid-template-columns: minmax(0, 1fr) clamp(8rem, 14.5vw, 13rem) clamp(6rem, 12vw, 11rem) auto; }
   .board-name { font-size: clamp(2rem, 3vw, 3rem); line-height: 1.1; }
   .board-time { font-size: clamp(1.5rem, 2vw, 2rem); }
+}
+/* La ligne que l'on suit, à la souris ou au clavier, reste claire ; les autres passent en retrait. */
+@media (min-width: 768px) and (hover: hover) {
+  .board-table tbody:has(.board-row:is(:hover, :has(:focus-visible))) .board-row:not(:hover, :has(:focus-visible)) > :not(.board-actions) { opacity: 0.7; }
 }

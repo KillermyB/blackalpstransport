@@ -33,7 +33,7 @@ export function Granges() {
             rel="noopener noreferrer"
             className="mt-4 inline-flex min-h-11 items-center gap-2 font-medium underline decoration-current/35 underline-offset-[6px] transition-colors duration-200 hover:decoration-current"
           >
-            Voir l’adresse sur la carte <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
+            Voir l’adresse sur Google Maps <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
           </a>
         </div>
       </div>

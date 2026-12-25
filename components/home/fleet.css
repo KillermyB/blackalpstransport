@@ -35,16 +35,12 @@
 .fleet-day { padding: 0 var(--edge) clamp(4rem, 7vw, 6.75rem); }
 
 @media (max-width: 767px) {
-  .fleet-day { display: grid; gap: 3.5rem; }
+  .fleet-day { display: grid; gap: 3rem; }
   .fleet-s { display: grid; grid-template-columns: minmax(0, 1fr) 36vw; gap: 1.5rem 1rem; }
-  .fleet-s-main { grid-column: 1 / -1; margin-inline: calc(var(--edge) * -1); }
-  .fleet-s-main figcaption { padding-inline: var(--edge); }
-  .fleet-s-lake { aspect-ratio: 4 / 3; }
+  .fleet-s-main { grid-column: 1 / -1; margin-inline: calc(var(--edge) * -1); aspect-ratio: 4 / 3; }
   .fleet-s-inner { grid-row: 2; grid-column: 2; aspect-ratio: 3 / 4; }
   .fleet-s-actions { grid-column: 1 / -1; }
-  .fleet-bus figure { margin-left: calc(var(--edge) * -1); }
-  .fleet-bus figcaption { padding-left: var(--edge); }
-  .fleet-bus-photo { aspect-ratio: 1; }
+  .fleet-bus-photo { margin-left: calc(var(--edge) * -1); aspect-ratio: 5 / 4; }
   .fleet-bus-text { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
   .fleet-pmr { display: grid; grid-template-columns: 42vw minmax(0, 1fr); gap: 1.5rem 1.125rem; align-items: center; }
   .fleet-pmr-photo { aspect-ratio: 3 / 4; }
@@ -53,15 +49,12 @@
 @media (min-width: 768px) {
   .fleet-day { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; }
   .fleet-s { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: auto auto 1fr; }
-  .fleet-s-main { grid-column: 5 / -1; grid-row: 1 / 4; margin-right: calc(var(--edge) * -1); }
-  .fleet-s-lake { aspect-ratio: 4 / 3; width: 100%; max-height: 44rem; }
+  .fleet-s-main { grid-column: 5 / -1; grid-row: 1 / 4; margin-right: calc(var(--edge) * -1); aspect-ratio: 4 / 3; max-height: 44rem; }
   .fleet-s-intro { grid-column: 1 / 5; padding-top: clamp(2rem, 4.5vw, 4.5rem); }
   .fleet-s-actions { grid-column: 1 / 5; margin-top: 1.5rem; }
   .fleet-s-inner { grid-column: 1 / 4; aspect-ratio: 4 / 5; align-self: end; margin-top: 2.5rem; }
   .fleet-bus { grid-column: 1 / 7; margin-top: clamp(2.5rem, 4vw, 4rem); }
-  .fleet-bus figure { margin-left: calc(var(--edge) * -1); }
-  .fleet-bus figcaption { padding-left: var(--edge); }
-  .fleet-bus-photo { aspect-ratio: 1.4; width: 100%; max-height: 42rem; }
+  .fleet-bus-photo { margin-left: calc(var(--edge) * -1); aspect-ratio: 1.4; max-height: 42rem; }
   .fleet-bus-text { display: grid; gap: 1.5rem; margin-top: 1.75rem; }
   .fleet-pmr { grid-column: 8 / -1; display: flex; flex-direction: column; }
   .fleet-pmr-photo { flex: 1; min-height: 45vw; }

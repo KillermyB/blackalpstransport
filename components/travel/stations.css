@@ -24,4 +24,9 @@
 @media (min-width: 1100px) {
   .stations { grid-template-columns: repeat(4, 1fr); gap: 1.75rem; }
   .station-climb { height: 13rem; }
+  /* Les quatre liens sur une même ligne, quelle que soit la longueur des notes. */
+  .station, .station-text { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+  .station-climb { flex-shrink: 0; }
+  .station-text { flex: 1; align-self: stretch; justify-content: flex-start; }
+  .station-text > a { margin-top: auto; }
 }

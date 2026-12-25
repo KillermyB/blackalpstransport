@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, type PointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent, type SyntheticEvent } from "react";
 import { litPath, pointsOf, raise, toPath, yAt } from "./logo-motion";
 import { logoPaths } from "./logo";
 
@@ -13,9 +13,15 @@ const RAISE = { k: 170, c: 17 };
  * Le logo qui mène à l'accueil. Au survol, un point parcourt la crête jusqu'au curseur, comme
  * la voiture sur le profil des trajets : la route faite s'éclaire et le sommet voisin se lève.
  * Au clavier et au doigt, le point fait le tour complet. Sans mouvement : la crête s'éclaire.
+ *
+ * `progress` : la crête s'éclaire aussi au fil de la page, en CSS seul (.logo-route dans globals.css).
+ * Au survol, le point part alors de là où on en est dans la page, et y revient.
+ * `wordmark` : la crête et « Black Alps » seuls, recadrés au plus juste pour le pied de page.
  */
-export function LiveLogo({ size = "small", className = "", linkClassName = "" }: { size?: keyof typeof logoPaths; className?: string; linkClassName?: string }) {
+export function LiveLogo({ size = "small", progress = false, wordmark = false, className = "", linkClassName = "" }: { size?: keyof typeof logoPaths; progress?: boolean; wordmark?: boolean; className?: string; linkClassName?: string }) {
   const p = logoPaths[size];
+  const [left, top, width] = p.viewBox.split(" ").map(Number);
+  const viewBox = wordmark ? `${left} ${top} ${width} ${200 - top}` : p.viewBox;
   const svg = useRef<SVGSVGElement>(null);
   const ridge = useRef<SVGPathElement>(null);
   const lit = useRef<SVGPathElement>(null);
@@ -76,51 +82,64 @@ export function LiveLogo({ size = "small", className = "", linkClassName = "" }:
     motion.current.on = on;
     svg.current?.toggleAttribute("data-on", on);
   };
-  const enter = () => {
+  /** Où la page a éclairé la crête, ou son début si elle ne s'éclaire pas. */
+  const reached = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (!progress || max <= 0 || !CSS.supports("animation-timeline: scroll()")) return 0;
+    return Math.min(end, Math.max(0, left + (window.scrollY / max) * width));
+  };
+  const enter = (from = 0) => {
     const m = motion.current;
-    if (!m.on) Object.assign(m, { x: calm() ? end : 0, vx: 0 });
+    if (!m.on) Object.assign(m, { x: calm() ? end : from, vx: 0 });
     show(true);
     if (calm()) Object.assign(m, { targetX: end });
     draw();
   };
   const cursor = (e: PointerEvent) => {
     const box = svg.current!.getBoundingClientRect();
-    const [left, , width] = p.viewBox.split(" ").map(Number);
     return Math.min(end, Math.max(0, left + ((e.clientX - box.left) / box.width) * width));
   };
   const tour = () => {
     enter();
     if (!calm()) go(end, 0);
   };
-  const leave = () => {
+  const leave = (e: SyntheticEvent) => {
     show(false);
-    if (!calm()) go(motion.current.targetX, 0);
+    const mouse = "pointerType" in e.nativeEvent && e.nativeEvent.pointerType === "mouse";
+    if (!calm()) go(progress && mouse ? reached() : motion.current.targetX, 0);
   };
 
   return (
     <Link
       href="/"
       aria-label="Black Alps Transport, accueil"
-      className={`live-logo block w-fit ${linkClassName}`}
-      onPointerEnter={(e) => (e.pointerType === "mouse" ? enter() : tour())}
+      className={`live-logo relative block w-fit ${linkClassName}`}
+      onPointerEnter={(e) => (e.pointerType === "mouse" ? enter(reached()) : tour())}
       onPointerMove={(e) => {
         if (e.pointerType !== "mouse" || calm()) return;
-        if (!motion.current.on) enter();
+        if (!motion.current.on) enter(reached());
         go(cursor(e), 1);
       }}
       onPointerLeave={leave}
       onFocus={(e) => e.currentTarget.matches(":focus-visible") && tour()}
       onBlur={leave}
     >
-      <svg ref={svg} viewBox={p.viewBox} className={className} fill="currentColor" overflow="visible" aria-hidden="true">
+      <svg ref={svg} viewBox={viewBox} className={className} fill="currentColor" overflow="visible" aria-hidden="true">
         <path ref={ridge} d={p.ridge} fill="none" stroke="currentColor" strokeWidth={p.stroke} strokeMiterlimit={8} />
         <g className="live-logo-light">
           <path ref={lit} d="" fill="none" stroke="var(--color-lueur)" strokeWidth={p.stroke} strokeMiterlimit={8} />
           <circle ref={dot} r={p.stroke * 1.7} fill="var(--color-lueur)" />
         </g>
         <path d={p.name} />
-        <path d={p.transport} />
+        {!wordmark && <path d={p.transport} />}
       </svg>
+      {progress && (
+        <span aria-hidden="true" className="logo-route">
+          <svg viewBox={p.viewBox} className={className}>
+            <path d={p.ridge} fill="none" stroke="var(--color-lueur)" strokeWidth={p.stroke} strokeMiterlimit={8} />
+          </svg>
+        </span>
+      )}
     </Link>
   );
 }

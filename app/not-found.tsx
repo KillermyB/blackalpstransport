@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
 import { ArrowRight, Phone } from "lucide-react";
 import Link from "next/link";
-import { exitRow, Horizon } from "@/components/contact/horizon";
+import { exitRow, RoadEnd } from "@/components/story/road-end";
 import { site, telHref } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Page introuvable" };
 
 export default function NotFound() {
   return (
-    <Horizon
-      title={["Page", "introuvable"]}
-      size="text-[16.5cqw] sm:text-[11.6cqw]"
-      text="La page a changé d’adresse ou n’existe pas."
+    <RoadEnd
+      road="fin"
+      title={["La route", "s’arrête ici"]}
+      text={
+        <>
+          <p>Cette page n’existe pas, ou elle a changé d’adresse.</p>
+          <p className="mt-3 text-granit">À Täsch aussi, les voitures s’arrêtent&nbsp;: la suite vers Zermatt se fait en train. Ici, trois chemins restent ouverts.</p>
+        </>
+      }
     >
       <nav aria-label="Pages utiles">
         <ul className="border-t border-encre/20">
@@ -24,6 +29,6 @@ export default function NotFound() {
           </li>
         </ul>
       </nav>
-    </Horizon>
+    </RoadEnd>
   );
 }

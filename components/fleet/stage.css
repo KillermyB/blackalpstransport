@@ -53,7 +53,7 @@
   visibility: visible;
   transition-delay: 0s;
 }
-.stage-line > * { grid-area: 1 / 1; align-self: end; }
+.stage-line > * { grid-area: 1 / 1; align-self: start; }
 
 /* La règle : deux rangées de huit sur téléphone, une seule ligne de seize ensuite. */
 .stage-scale { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
@@ -103,6 +103,12 @@
 @media (min-width: 640px) {
   .stage-name { margin-top: -5rem; }
 }
+/* Téléphone couché : la photo se resserre, la question arrive dès le premier écran. */
+@media (max-width: 1023px) and (max-height: 500px) {
+  .stage { min-height: 0; }
+  .stage-photos { flex: none; height: 12rem; min-height: 0; }
+  .stage-title, .stage-title[data-vehicle="pmr"] { font-size: 4.5rem; }
+}
 @media (min-width: 1024px) {
   .stage { min-height: max(100svh, 42rem); }
   .stage-photos { min-height: 18rem; }
@@ -110,6 +116,7 @@
   .stage-title { font-size: clamp(6rem, min(11.5vw, 19svh), 12rem); line-height: 0.95; }
   .stage-title[data-vehicle="pmr"] { font-size: clamp(4.5rem, min(7.4vw, 15svh), 8rem); }
   .stage-line { padding-bottom: 0.5rem; }
+  .stage-line > * { align-self: end; }
   .stage-scale { grid-template-columns: repeat(16, minmax(0, 1fr)); }
   .stage-digit { height: 4.5rem; justify-content: flex-start; padding-left: 0.875rem; font-size: clamp(1.625rem, 2.3vw, 2.25rem); }
 }

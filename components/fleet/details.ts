@@ -26,3 +26,11 @@ export const details: Record<VehicleId, { passengers: string; idealFor: string }
   sprinter: { passengers: "Jusqu’à 16", idealFor: "Un groupe, un séminaire, les invités d’une fête" },
   pmr: { passengers: "Jusqu’à 7, selon les fauteuils à\u00A0bord", idealFor: "Une personne en fauteuil roulant et ses proches" },
 };
+
+/** Ce que chaque véhicule a de propre, tiré des textes et des photos de l’entreprise. Rien n’est dit de ce qu’on ignore. */
+export const compared: Record<VehicleId, string[]> = {
+  "classe-s": ["Cuir clair matelassé", "Écrans à l’arrière", "Modèle\u00A02026"],
+  "classe-v": ["Sièges individuels en cuir", "Plafond étoilé", "De la place pour les bagages ou les skis"],
+  sprinter: ["Sièges en cuir matelassé", "Tout le groupe dans le même véhicule"],
+  pmr: ["Plateforme homologuée pour fauteuil roulant", "Porte latérale avec marchepied", "Places selon les fauteuils à\u00A0bord"],
+};

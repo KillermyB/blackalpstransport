@@ -7,8 +7,8 @@ import "./fleet.css";
 
 function Actions({ id, dark = false, more, className = "" }: { id: VehicleId; dark?: boolean; more?: string; className?: string }) {
   return (
-    <div className={`flex flex-wrap items-center gap-x-6 gap-y-2 ${className}`}>
-      <ButtonLink href={bookingHref(id)} variant={dark ? "snow" : "black"}>Réserver {withArticle[id]}</ButtonLink>
+    <div className={`flex flex-wrap items-center gap-x-6 gap-y-2 max-sm:gap-x-4 ${className}`}>
+      <ButtonLink href={bookingHref(id)} variant={dark ? "snow" : "black"} className="max-sm:px-4">Réserver {withArticle[id]}</ButtonLink>
       <Link
         href={`/flotte#${id}`}
         className={`inline-flex min-h-11 items-center underline underline-offset-4 transition-colors duration-200 ${
@@ -33,8 +33,6 @@ function Intro({ id, className }: { id: VehicleId; className: string }) {
   );
 }
 
-const caption = "small mt-3 text-granit";
-
 /** Le plafond étoilé de la Classe V ouvre la flotte, les trois autres véhicules suivent sur une double page claire. */
 export function Fleet() {
   const van = vehicleById("classe-v");
@@ -55,20 +53,14 @@ export function Fleet() {
 
       <div className="fleet-day bg-neige">
         <article className="fleet-s">
-          <figure className="fleet-s-main">
-            <Photo name="s-porte-ouverte" focus="50% 58%" quality={82} sizes="(max-width: 767px) 100vw, 66vw" className="fleet-s-lake" />
-            <figcaption className={caption}>La Classe S, porte arrière ouverte, montagnes en fond.</figcaption>
-          </figure>
+          <Photo name="s-porte-ouverte" focus="50% 58%" quality={82} sizes="(max-width: 767px) 100vw, 66vw" className="fleet-s-main" />
           <Intro id="classe-s" className="fleet-s-intro" />
           <Actions id="classe-s" className="fleet-s-actions" />
           <Photo name="s-interieur-arriere" focus="50% 62%" quality={82} sizes="(max-width: 767px) 36vw, 24vw" className="fleet-s-inner rounded-card" />
         </article>
 
         <article data-reveal className="fleet-bus">
-          <figure>
-            <Photo name="sprinter-coteaux" focus="50% 42%" quality={82} sizes="(max-width: 767px) 92vw, 60vw" className="fleet-bus-photo" />
-            <figcaption className={caption}>Devant des vignes d’automne et des sommets.</figcaption>
-          </figure>
+          <Photo name="sprinter-coteaux" focus="50% 42%" quality={82} sizes="(max-width: 767px) 92vw, 60vw" className="fleet-bus-photo" />
           <div className="fleet-bus-text">
             <Intro id="sprinter" className="min-w-0" />
             <Actions id="sprinter" />

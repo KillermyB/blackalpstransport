@@ -3,7 +3,7 @@ import { CtaBand } from "@/components/site/cta-band";
 import { Closing } from "@/components/story/closing";
 import { Cover } from "@/components/story/cover";
 import { Father } from "@/components/story/father";
-import { RidgeTimeline } from "@/components/story/ridge-timeline";
+import { Relay } from "@/components/story/relay";
 import { SideBySide } from "@/components/story/side-by-side";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export default function StoryPage() {
     <>
       <Cover />
       <Father />
-      <RidgeTimeline />
+      <Relay />
       <SideBySide />
       <Closing />
       <CtaBand />
