@@ -8,3 +8,6 @@ export const cleanPasted = (s: string): string =>
     .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, "-")
     .replace(/\s/g, " ")
     .trim();
+
+/** Un emoji coupé en deux par une limite de longueur laisse une moitié illisible, que WhatsApp et les e-mails refusent. */
+export const wholeCharacters = (s: string): string => s.replace(/\p{Cs}/gu, "");

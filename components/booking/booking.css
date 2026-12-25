@@ -14,3 +14,13 @@ html:has(.booking-bar) { scroll-padding-bottom: 7.5rem; }
 /* Écran d'ordinateur peu haut : la photo se tasse pour que le récapitulatif tienne au-dessus de la barre. */
 @media (min-width: 64rem) and (max-height: 57rem) { .ticket-frame { aspect-ratio: 16 / 10; } }
 @media (min-width: 64rem) and (max-height: 49rem) { .ticket-frame { aspect-ratio: 21 / 9; } }
+
+/* Contraste forcé (Windows) : les fonds disparaissent, le choix fait garde la couleur de sélection du système. */
+@media (forced-colors: active) {
+  form:has(.booking-bar) :is([aria-pressed="true"], [aria-selected="true"], input:checked + span) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  form:has(.booking-bar) [aria-pressed="true"] * { color: inherit; }
+}

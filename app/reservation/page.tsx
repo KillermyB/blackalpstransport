@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 type Query = Record<string, string | string[] | undefined>;
 
 /** Valeurs transmises par l'accueil ou un lien ; tout ce qui est invalide est ignoré. */
-const readQuery = ({ depart, arrivee, date, heure, passagers, fauteuils, vehicule, type, dureeHeures }: Query) =>
-  readDraft({ depart, arrivee, date, heure, passagers, fauteuils, vehicule, type, dureeHeures }, toZurich(Date.now()).date);
+const readQuery = ({ depart, arrivee, date, heure, passagers, fauteuils, vehicule, type, dureeHeures, retourDate, retourHeure }: Query) =>
+  readDraft({ depart, arrivee, date, heure, passagers, fauteuils, vehicule, type, dureeHeures, retourDate, retourHeure }, toZurich(Date.now()).date);
 
 type Props = { searchParams: Promise<Query> };
 

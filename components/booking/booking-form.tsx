@@ -157,8 +157,9 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
       return;
     }
     const el = document.getElementById(fieldId(target)) ?? document.getElementById(fieldId("retourDate"));
-    const focusable = "[aria-pressed='true']:not(:disabled), input:checked, button:not(:disabled), input:not(:disabled), [tabindex='0']";
-    const goal = el?.matches("input, textarea, button") ? el : el?.querySelector<HTMLElement>(focusable);
+    // Le choix déjà fait d'abord, sinon la première case libre.
+    const wanted = ["[aria-pressed='true']:not(:disabled), input:checked", "[tabindex='0']", "button:not(:disabled), input:not(:disabled)"];
+    const goal = el?.matches("input, textarea, button") ? el : wanted.map((s) => el?.querySelector<HTMLElement>(s)).find(Boolean);
     goal?.focus({ preventScroll: true });
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     (el && goal !== el && el.offsetHeight < window.innerHeight * 0.6 ? el : goal)?.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "instant" });

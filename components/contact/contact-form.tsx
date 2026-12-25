@@ -122,8 +122,10 @@ export function ContactForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed.data),
+        signal: AbortSignal.timeout(45_000),
       });
       result = (await response.json()) as ContactResponse;
+      if (typeof result?.ok !== "boolean") throw new Error("réponse inattendue");
     } catch {
       setStatus({ kind: "failed", reason: "error" });
       return;

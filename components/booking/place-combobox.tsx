@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import { useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { suggest } from "./places";
 
 type Props = {
@@ -16,18 +16,25 @@ type Props = {
   optional?: boolean;
   invalid?: boolean;
   describedBy?: string;
-  /** La liste s'ouvre vers le haut quand le champ est en bas de l'écran */
-  up?: boolean;
   className?: string;
 };
 
 /** Lieu en saisie libre avec suggestions (modèle ARIA « combobox » à liste), dans une barre blanche. */
-export function PlaceCombobox({ id, name, label, value, onValue, other, placeholder, optional, invalid, describedBy, up, className = "" }: Props) {
+export function PlaceCombobox({ id, name, label, value, onValue, other, placeholder, optional, invalid, describedBy, className = "" }: Props) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const options = open ? suggest(value, other) : [];
   const shown = options.length > 0 && !(options.length === 1 && options[0] === value);
+
+  // Petit écran ou clavier ouvert : la page avance juste assez pour montrer la liste, puis la liste suit les flèches.
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (shown) list.current?.scrollIntoView({ block: "nearest" });
+  }, [shown]);
+  useEffect(() => {
+    if (active >= 0) list.current?.children[active]?.scrollIntoView({ block: "nearest" });
+  }, [active]);
 
   const close = () => { setOpen(false); setActive(-1); };
   const choose = (v: string) => { onValue(v); close(); };
@@ -80,10 +87,11 @@ export function PlaceCombobox({ id, name, label, value, onValue, other, placehol
       </label>
       {shown && (
         <ul
+          ref={list}
           id={listId}
           role="listbox"
           aria-label={`Suggestions, ${label.toLowerCase()}`}
-          className={`absolute left-0 z-30 w-full min-w-64 overflow-hidden rounded-control border border-granit/50 bg-white py-1 ${up ? "bottom-[calc(100%+0.625rem)]" : "top-[calc(100%+0.625rem)]"}`}
+          className="absolute left-0 top-[calc(100%+0.625rem)] z-30 max-h-[min(19.5rem,46svh)] w-full min-w-64 overflow-y-auto overscroll-contain rounded-control border border-granit/50 bg-white py-1"
         >
           {options.map((o, i) => (
             <li

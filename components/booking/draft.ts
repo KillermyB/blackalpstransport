@@ -1,5 +1,5 @@
 import { bookingConfig, bookingSchema, tripTypes, type BookingInput, type TripType } from "@/lib/booking/types";
-import { cleanPasted } from "@/lib/booking/clean";
+import { cleanPasted, wholeCharacters } from "@/lib/booking/clean";
 import { fleet, vehicleById, type Vehicle, type VehicleId } from "@/lib/fleet";
 import { addDays, formatDate, formatTime, isRealDate, type LocalDate } from "./dates";
 import { isTransportHub, normalize } from "./places";
@@ -66,7 +66,7 @@ export function patchDraft(prev: Draft, patch: Partial<Draft>): Draft {
 }
 
 type Raw = Record<string, unknown>;
-const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : undefined);
+const str = (v: unknown, max: number) => (typeof v === "string" ? wholeCharacters(v.trim().slice(0, max)) : undefined);
 const int = (v: unknown, min: number, max: number) => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
   return Number.isInteger(n) ? Math.min(max, Math.max(min, n)) : undefined;
@@ -107,7 +107,7 @@ export function readDraft(raw: Raw, today: LocalDate): Partial<Draft> {
     // L'heure peut être choisie avant le jour.
     heure: hour(raw.heure),
     retourDate,
-    retourHeure: retourDate && hour(raw.retourHeure),
+    retourHeure: hour(raw.retourHeure),
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && v !== "")) as Partial<Draft>;
 }
@@ -121,7 +121,16 @@ export function mergeDraft(stored: Partial<Draft>, link: Partial<Draft>): Draft 
   if (link.date && link.date !== stored.date) forget("heure", "retourDate", "retourHeure");
   // Un autre groupe rend caduc le véhicule du brouillon, pas celui du lien.
   if (link.passagers && link.passagers !== stored.passagers && !link.vehicule) forget("vehicule", "choisi", "fauteuils");
-  if (link.vehicule) forget("choisi");
+  if (link.vehicule) {
+    forget("choisi");
+    // « Réserver la Classe S » après un brouillon pour sept : le véhicule demandé l'emporte, le groupe se recompte.
+    const group = { passagers: 0, fauteuils: 0, ...stored, ...link };
+    if (vehicleIssue(vehicleById(link.vehicule), group)) forget("passagers", "fauteuils");
+  }
+  // Le programme d'une mise à disposition n'est pas une adresse d'arrivée, et l'inverse.
+  const chartered = (type?: TripType) => type === "mise-a-disposition";
+  if (link.arrivee && !link.type && chartered(stored.type)) forget("type");
+  if (link.type && !link.arrivee && chartered(link.type) !== chartered(stored.type)) forget("arrivee");
   // Un lien vers le véhicule adapté compte un fauteuil ; le brouillon peut en compter plus.
   if (link.vehicule === "pmr" && (stored.fauteuils ?? 0) > 1) link = { ...link, fauteuils: stored.fauteuils };
   // « Réserver vers Zermatt » alors que le brouillon part de Zermatt.
@@ -289,11 +298,11 @@ export function whatsappMessage(d: Draft, c: Contact): string {
       { label: "Message", value: c.message.trim() },
     ].filter((r) => r.value),
   );
-  return [
+  return wholeCharacters([
     "Bonjour, je souhaite réserver un trajet.",
     lines(trip),
     lines(schedule),
     contact,
     "Pouvez-vous me confirmer le prix et la disponibilité\u00A0? Merci.",
-  ].filter(Boolean).join("\n\n");
+  ].filter(Boolean).join("\n\n"));
 }

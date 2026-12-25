@@ -146,7 +146,7 @@ const sections: LegalSection[] = [
           composez sur la page <Link href="/transport-sur-mesure">Transport sur mesure</Link> et le nom que vous écrivez
           sur le panneau d’accueil de la page <Link href="/business-et-vip">Business et VIP</Link>. Les messages que vous
           préparez sur les pages{" "}
-          <Link href="/last-minute">Last minute</Link> et <Link href="/transport-handicap-et-seniors">Handicap et seniors</Link>{" "}
+          <Link href="/last-minute">Last Minute</Link> et <Link href="/transport-handicap-et-seniors">Handicap et seniors</Link>{" "}
           n’y sont pas gardés.
         </p>
       </>

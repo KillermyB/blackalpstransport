@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { emptyContact, emptyDraft, firstError, groupErrors, mergeDraft, patchDraft, readDraft, schemaErrors, showsTransportNumber, toInput } from "@/components/booking/draft";
+import { emptyContact, emptyDraft, firstError, groupErrors, mergeDraft, patchDraft, readDraft, schemaErrors, showsTransportNumber, toInput, whatsappMessage } from "@/components/booking/draft";
 import { calendarFile } from "@/components/booking/ics";
 
 describe("véhicule proposé", () => {
@@ -80,6 +80,36 @@ it("accepte un numéro copié depuis les contacts", () => {
   const d = { ...emptyDraft, depart: "Granges", arrivee: "Sion", date: "2027-01-14", heure: "08:00" };
   assert.deepEqual(schemaErrors(d, contact), {});
   assert.equal(toInput(d, contact).telephone, "+41 79 000 00 00");
+});
+
+describe("liens suivis après un autre brouillon", () => {
+  it("le véhicule demandé l'emporte sur un groupe trop grand ou un fauteuil", () => {
+    for (const group of [{ passagers: 7 }, { passagers: 3, fauteuils: 1, vehicule: "pmr" as const }]) {
+      const d = mergeDraft(group, { vehicule: "classe-s" });
+      assert.deepEqual([d.vehicule, d.choisi, d.passagers, d.fauteuils], ["classe-s", true, 2, 0]);
+    }
+    assert.equal(mergeDraft({ passagers: 3 }, { vehicule: "classe-s" }).passagers, 3);
+  });
+  it("un programme ne devient pas une adresse, ni l'inverse", () => {
+    const day = { type: "mise-a-disposition" as const, depart: "Sion", arrivee: "Église, apéritif, salle" };
+    assert.equal(mergeDraft(day, { arrivee: "Zermatt" }).type, "aller-simple");
+    assert.equal(mergeDraft(day, { type: "aller-simple" }).arrivee, "");
+    assert.equal(mergeDraft({ depart: "Sion", arrivee: "Zermatt" }, { type: "mise-a-disposition" }).arrivee, "");
+    assert.equal(mergeDraft(day, { type: "mise-a-disposition" }).arrivee, day.arrivee);
+  });
+  it("l'heure du retour peut arriver sans son jour", () => {
+    assert.equal(readDraft({ retourHeure: "18:00" }, "2027-01-01").retourHeure, "18:00");
+  });
+  it("un emoji coupé par la limite ne casse pas le message", () => {
+    const depart = readDraft({ depart: "a".repeat(159) + "\u{1F600}" }, "2027-01-01").depart!;
+    assert.equal(depart, "a".repeat(159));
+    assert.doesNotThrow(() => encodeURIComponent(whatsappMessage({ ...emptyDraft, depart: "x\uD83D" }, emptyContact)));
+    assert.ok(readDraft({ depart: "Hôtel \u{1F600}" }, "2027-01-01").depart!.endsWith("\u{1F600}"));
+  });
+  it("un départ et une arrivée identiques sont signalés", () => {
+    assert.ok(schemaErrors({ ...emptyDraft, depart: "Sion", arrivee: "sion " }, emptyContact).arrivee);
+    assert.equal(schemaErrors({ ...emptyDraft, type: "mise-a-disposition", depart: "Sion", arrivee: "Sion" }, emptyContact).arrivee, undefined);
+  });
 });
 
 describe("fichier pour l’agenda", () => {

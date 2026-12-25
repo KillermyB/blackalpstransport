@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { VehicleId } from "@/lib/fleet";
-import { cleanPasted } from "./clean";
+import { cleanPasted, wholeCharacters } from "./clean";
 import { tripTypes } from "./config";
 
 export { bookingConfig, tripTypes, type TripType } from "./config";
@@ -10,7 +10,7 @@ z.config({ jitless: true });
 
 const vehicleIds = ["classe-s", "classe-v", "sprinter", "pmr"] as const satisfies readonly VehicleId[];
 
-const text = (max: number) => z.string().trim().max(max);
+const text = (max: number) => z.string().overwrite(wholeCharacters).trim().max(max);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choisissez une date.");
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choisissez une heure.");
 
@@ -49,6 +49,8 @@ export const bookingSchema = z
   .superRefine((v, ctx) => {
     if (v.type !== "mise-a-disposition" && v.arrivee.length < 2)
       ctx.addIssue({ code: "custom", path: ["arrivee"], message: "Indiquez le lieu d’arrivée." });
+    else if (v.type !== "mise-a-disposition" && v.arrivee.toLocaleLowerCase("fr") === v.depart.toLocaleLowerCase("fr"))
+      ctx.addIssue({ code: "custom", path: ["arrivee"], message: "Le départ et l’arrivée sont au même endroit." });
     if (v.type === "aller-retour" && (!v.retourDate || !v.retourHeure))
       ctx.addIssue({ code: "custom", path: ["retourDate"], message: "Indiquez la date et l’heure du retour." });
     if (v.type === "mise-a-disposition" && !v.dureeHeures)
