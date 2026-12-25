@@ -1,0 +1,16 @@
+/* Le rail commence sur la marge de la page et sort par la droite. */
+.fleet-rail {
+  --edge: max(clamp(1.25rem, 4vw, 4rem), calc((100vw - 88rem) / 2 + clamp(1.25rem, 4vw, 4rem)));
+  padding-inline: var(--edge);
+  scroll-padding-inline: var(--edge);
+}
+.fleet-rail:focus-visible { outline-offset: -4px; }
+.fleet-slide { width: min(82vw, 26rem); aspect-ratio: 4 / 5; }
+
+@media (min-width: 768px) {
+  .fleet-slide {
+    width: auto;
+    height: clamp(28rem, 72svh, 42rem);
+    aspect-ratio: var(--ratio);
+  }
+}

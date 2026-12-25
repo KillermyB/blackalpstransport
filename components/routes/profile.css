@@ -1,0 +1,6 @@
+/* Les étiquettes attendent que la crête ait pris sa nouvelle forme. */
+@keyframes profile-labels { from { opacity: 0; } }
+.profile-labels { animation: profile-labels 300ms var(--ease-route) 420ms backwards; }
+
+.profile-tabs { scrollbar-width: none; }
+.profile-tabs::-webkit-scrollbar { display: none; }
