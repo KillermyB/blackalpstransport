@@ -90,11 +90,13 @@
 }
 
 @media (min-width: 64rem) {
-  .gmap-stage { position: absolute; inset: 0; height: auto; }
+  /* Fenêtre basse : la carte tient dans l'écran et y reste pendant que la liste défile, l'arrivée choisie se voit toujours. */
+  .gmap { display: grid; grid-template: "map" / minmax(0, 1fr); }
+  .gmap-stage { position: sticky; top: 5rem; height: min(100%, max(26rem, 100svh - 5rem)); min-height: 0; }
   /* Derrière la liste, le relief s'assombrit : le texte se lit sur toutes les montagnes. */
   .gmap-stage::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: calc(max(0px, (100vw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem) + 30rem); background: linear-gradient(90deg, var(--color-laque) 50%, rgb(11 13 15 / 0.8) 78%, transparent); pointer-events: none; }
   .gmap-layer { z-index: 0; }
-  .gmap-text { position: relative; z-index: 1; display: flex; min-height: max(47rem, min(100svh - 5rem, 58rem)); flex-direction: column; justify-content: center; padding-block: 3.5rem; pointer-events: none; }
+  .gmap-text { position: relative; z-index: 1; grid-area: map; display: flex; min-height: min(100svh - 5rem, 58rem); flex-direction: column; justify-content: center; padding-block: 3.5rem; pointer-events: none; }
   .gmap-text :is(.gmap-choice, .gmap-panel) { pointer-events: auto; }
   .gmap-aside { width: 23rem; }
   .gmap h2 { font-size: 2.375rem; }
@@ -105,8 +107,14 @@
   .gmap-row:has(:checked)::after { transform: none; }
   .gmap-row:has(:checked) .gmap-time { color: var(--color-lueur); }
   .gmap-panel { margin-top: 1.25rem; }
-  .gmap-credit { position: absolute; z-index: 1; right: calc(clamp(1.25rem, 4vw, 4rem) + 4rem); bottom: 1.25rem; max-width: 27rem; text-align: right; font-size: 0.75rem; text-shadow: 0 0 3px var(--color-laque), 0 0 5px var(--color-laque); }
+  .gmap-credit { position: sticky; z-index: 1; grid-area: map; place-self: end; margin: 0 calc(clamp(1.25rem, 4vw, 4rem) + 4rem) 1.25rem 0; bottom: 1.25rem; max-width: 27rem; text-align: right; font-size: 0.75rem; color: rgb(243 245 245 / 0.88); text-shadow: 0 0 3px var(--color-laque), 0 0 5px var(--color-laque); }
   .gmap-zoom { display: grid; right: clamp(1.25rem, 4vw, 4rem); bottom: 1.25rem; z-index: 2; }
+}
+@media (min-width: 64rem) and (max-height: 54rem) {
+  .gmap-text { padding-block: 2rem; }
+  .gmap-list { margin-top: 1.25rem; }
+  .gmap-row { min-height: 2.25rem; }
+  .gmap-panel { margin-top: 1rem; }
 }
 @media (hover: hover) and (pointer: fine) {
   .gmap-row:hover { color: var(--color-neige); }
