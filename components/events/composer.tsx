@@ -1,18 +1,12 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, Check, Copy, Minus, Plus, Printer, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Plus, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
-import { fromZurich } from "@/components/booking/dates";
-import { usePrintSheet } from "@/components/business/print-sheet";
+import { toZurich } from "@/components/booking/dates";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { bookingConfig } from "@/lib/booking/config";
-import { pickupIssue } from "@/lib/pickup";
-import { site, telHref } from "@/lib/site";
-import { RunSheet } from "./run-sheet";
 import {
-  dayOf, isNextDay, MAX_ROWS, nextDayLabel, nextRow, occasionById, occasions, readRows, reservation, scheduleMessage, scheduleWhatsapp, shiftRows,
-  shortName, sortRows, summary, TEXT_MAX, vehicleChoices, vehiclesOf,
+  isNextDay, MAX_ROWS, nextDayLabel, nextRow, occasionById, occasions, readRows, scheduleMessage, scheduleWhatsapp, sortRows, TEXT_MAX, vehicleChoices,
   type Departure, type OccasionId,
 } from "./schedule";
 
@@ -48,7 +42,7 @@ function load(): State {
 const noSubscription = () => () => {};
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** L'horaire commencé est gardé le temps de l'onglet : il est encore là au retour de la réservation. */
+/** L'horaire commencé est gardé le temps de l'onglet : il est encore là au retour sur la page. */
 export function Composer() {
   const active = useSyncExternalStore(noSubscription, () => true, () => false);
   return <Board key={active ? "actif" : "serveur"} active={active} />;
@@ -67,7 +61,6 @@ function Board({ active }: { active: boolean }) {
   const [copy, setCopy] = useState<"idle" | "copied" | "manual">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const { print, sheet } = usePrintSheet("A4");
 
   const { occasion, date, people } = state;
   const rows = state.days[occasion] ?? occasionById(occasion).rows;
@@ -132,16 +125,9 @@ function Board({ active }: { active: boolean }) {
     setUndo(null);
     document.getElementById(`${id}-ajouter`)?.focus({ preventScroll: true });
   };
-  const [earlier, later] = [shiftRows(rows, -15), shiftRows(rows, 15)];
-
-  const online = reservation(plan);
   const whatsapp = scheduleWhatsapp(plan);
-  /** Le premier départ du véhicule réservé en ligne. */
-  const own = rows.find((r) => r.vehicle === online.vehicle)!;
-  const ms = date ? fromZurich(dayOf(date, own.time), own.time) : null;
-  const issue = ms !== null && now ? pickupIssue({ ms, date: dayOf(date, own.time), time: own.time, eve: false }, now) : null;
-  const group = Number(people);
-  const several = vehiclesOf(rows).length > 1;
+  // Pendant la frappe, l’année passe par 0002 et 0202 : ce n’est pas encore une date.
+  const past = date >= "2000" && !!now && date < toZurich(now).date;
 
   const copyText = async () => {
     try {
@@ -174,15 +160,6 @@ function Board({ active }: { active: boolean }) {
             ))}
           </div>
         </fieldset>
-        <div role="group" aria-label="Décaler tout l’horaire" className="composer-shift">
-          <span aria-hidden>Décaler tout l’horaire</span>
-          <button type="button" aria-disabled={!earlier} onClick={() => earlier && update(earlier)} aria-label="Avancer tout l’horaire de 15 minutes">
-            <Minus aria-hidden size={18} strokeWidth={1.5} /> 15&nbsp;min
-          </button>
-          <button type="button" aria-disabled={!later} onClick={() => later && update(later)} aria-label="Retarder tout l’horaire de 15 minutes">
-            <Plus aria-hidden size={18} strokeWidth={1.5} /> 15&nbsp;min
-          </button>
-        </div>
       </div>
 
       <div aria-hidden className="run run-head">
@@ -241,10 +218,7 @@ function Board({ active }: { active: boolean }) {
           <Plus aria-hidden size={18} strokeWidth={1.5} /> Ajouter un départ
         </Button>
         {edited && <button type="button" className={quiet} onClick={reset}>Revenir à l’exemple</button>}
-        {!edited && <p className="text-granit">Un exemple à adapter, avec vos heures et vos adresses.</p>}
       </div>
-
-      <p role="status" className="composer-sum">{summary(rows)}</p>
 
       <div className="composer-end">
         <div className="composer-facts">
@@ -273,33 +247,18 @@ function Board({ active }: { active: boolean }) {
           <ButtonLink href={whatsapp.href} onClick={whatsapp.tooLong ? copyText : undefined} variant="black" className="min-h-14">
             Envoyer par WhatsApp <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
           </ButtonLink>
-          <ButtonLink href={issue ? reservation({ ...plan, date: "" }).href : online.href} variant="outline" className="min-h-14">
-            Réserver en ligne <ArrowRight aria-hidden size={18} strokeWidth={1.5} />
-          </ButtonLink>
         </div>
-        <div className="composer-keep">
-          <button type="button" onClick={copyText}>
-            {copy === "copied" ? <Check aria-hidden size={18} strokeWidth={1.5} /> : <Copy aria-hidden size={18} strokeWidth={1.5} />}
-            {copy === "copied" ? "Horaire copié" : "Copier l’horaire"}
-          </button>
-          <button type="button" onClick={print}><Printer aria-hidden size={18} strokeWidth={1.5} /> Imprimer</button>
-          <p role="status" className={copy === "manual" ? "composer-text" : "sr-only"}>
-            {copy === "copied" ? "Horaire copié" : copy === "manual" ? scheduleMessage(plan) : ""}
-          </p>
-        </div>
+        <p role="status" className={copy === "manual" ? "composer-text" : "sr-only"}>
+          {copy === "copied" ? "Horaire copié" : copy === "manual" ? scheduleMessage(plan) : ""}
+        </p>
         <p aria-live="polite" className="composer-note text-granit">
-          {issue === "past" && "Cette date est déjà passée. "}
-          {issue === "far" && "La réservation en ligne s’arrête à un an. Pour cette date, envoyez l’horaire par WhatsApp. "}
-          {issue === "soon" && <>Pour partir dans moins de {bookingConfig.minNoticeHours}&nbsp;heures, appelez-nous au <a href={telHref} className="nums whitespace-nowrap font-medium text-encre underline underline-offset-4">{site.phone}</a>. </>}
-          {!issue && group > 16 && "Le Sprinter prend 16\u00A0personnes. Pour un groupe plus grand, nous cherchons la solution avec vous, avec plusieurs véhicules ou plusieurs trajets. "}
-          {whatsapp.tooLong && "Cet horaire est trop long pour s’écrire tout seul dans WhatsApp\u00A0: il est copié quand vous ouvrez la conversation, il reste à le coller. "}
-          {!issue && !several && online.tooLong && "En ligne, une mise à disposition s’arrête à 14\u00A0heures. "}
-          {!issue && (several
-            ? `En ligne, une demande concerne un seul véhicule, ici ${online.vehicle.startsWith("classe") ? "la" : "le"} ${shortName(online.vehicle)}. Pour toute la journée, envoyez plutôt l’horaire par WhatsApp.`
-            : "Rien n’est réservé à ce stade. Nous vérifions l’horaire et nous vous répondons avec un prix.")}
+          {past
+            ? "Cette date est déjà passée."
+            : whatsapp.tooLong
+              ? "Cet horaire est trop long pour s’écrire tout seul dans WhatsApp\u00A0: il est copié quand vous ouvrez la conversation, il reste à le coller."
+              : "Rien n’est réservé à ce stade. Nous vous répondons avec un prix."}
         </p>
       </div>
-      {sheet(<RunSheet {...plan} />)}
     </div>
   );
 }

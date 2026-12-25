@@ -81,19 +81,3 @@
 }
 .answer-line:hover { border-color: var(--color-encre); }
 .answer-line:focus-visible { outline: 3px solid var(--color-encre); outline-offset: 3px; border-radius: var(--radius-control); }
-
-@media (min-width: 64rem) and (min-height: 46rem) {
-  .notes-sheet { position: sticky; top: 6.5rem; }
-}
-
-/* Imprimée, la page devient la fiche : remplie pour le chauffeur, ou vide pour la compléter à la main. */
-.notes-letterhead { display: none; }
-@media print {
-  body:has(.access) :is(header, footer, .access > :not(#notes), nav, .notes-tools, #notes form),
-  body:has(.access) #notes .wrap > :first-child, body:has(.access) #notes [role="status"] { display: none; }
-  body:has(.access), #notes { background: none; }
-  #notes .wrap, #notes .wrap > div, .notes-sheet { display: block; position: static; margin: 0; padding: 0; background: none; }
-  .notes-letterhead { display: block; margin-bottom: 2rem; font-weight: 500; }
-  .notes-sheet dl > div { min-height: 4.5rem; break-inside: avoid; }
-  .notes-sheet dl > div:last-child { min-height: 8rem; }
-}

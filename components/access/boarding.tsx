@@ -11,8 +11,7 @@ export function Boarding() {
       <div className="wrap grid gap-x-12 gap-y-5 pt-[clamp(4.5rem,9vw,8.5rem)] lg:grid-cols-12 lg:items-end">
         <h2 className="display-xl max-w-[12ch] lg:col-span-7">Comment monter à bord</h2>
         <div className="lg:col-span-5">
-          <h3 className="display-md">À l’arrière, avec la plateforme</h3>
-          <p className="mt-2 max-w-[38ch] text-neige/80">Elle est homologuée pour les fauteuils roulants.</p>
+          <p className="lead max-w-[34ch] text-neige/80">À l’arrière, avec une plateforme homologuée pour les fauteuils roulants.</p>
           <Again of="etapes" />
         </div>
       </div>

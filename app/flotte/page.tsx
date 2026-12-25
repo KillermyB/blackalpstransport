@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Compare } from "@/components/fleet/compare";
 import { Stage } from "@/components/fleet/stage";
 import { Viewer } from "@/components/fleet/viewer";
 import { Adapted, ClasseS, ClasseV, Sprinter } from "@/components/fleet/vehicles";
@@ -20,10 +19,9 @@ export default function FleetPage() {
       <ClasseV />
       <Sprinter />
       <Adapted />
-      <Compare />
       <CtaBand
         title={"Vous hésitez entre deux véhicules\u00A0?"}
-        text="Appelez-nous, ou indiquez dans votre demande le nombre de passagers et les bagages. Nous vérifions la disponibilité et vous donnons le prix."
+        text="Appelez-nous, nous choisissons avec vous."
       />
       <Viewer />
     </>

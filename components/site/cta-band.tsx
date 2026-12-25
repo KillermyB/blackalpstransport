@@ -10,8 +10,8 @@ import { DestinationLine } from "./destination-line";
 export function CtaBand({
   title,
   text = title
-    ? "Envoyez votre demande avec la date et le lieu. Nous vérifions la disponibilité et vous donnons le prix."
-    : "Commencez par le lieu. La date et le véhicule viennent ensuite, puis nous vérifions la disponibilité et vous donnons le prix.",
+    ? "Nous vérifions la disponibilité et vous donnons le prix."
+    : "Commencez par le lieu. Nous vérifions la disponibilité et vous donnons le prix.",
   href = "/reservation",
   action = "Réserver un trajet",
 }: { title?: string; text?: string; href?: string; action?: string }) {

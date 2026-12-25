@@ -2,12 +2,11 @@
 
 import { ArrowRight, Play, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ShareLink } from "@/components/service/share-link";
 import { ButtonLink } from "@/components/ui/button";
 import { destinations, origin, type Destination } from "@/lib/routes";
-import { formatAlt, formatDuration, highest, sample } from "./geometry";
+import { formatDuration, highest, sample } from "./geometry";
 import { ProfileChart, altOnLine } from "./profile-chart";
-import { compareWithStart, kmAt, minutesAt, passage } from "./trip";
+import { kmAt, minutesAt, passage } from "./trip";
 import "./profile.css";
 
 const profiles = new Map(destinations.map((d) => [d.id, sample(d)]));
@@ -23,13 +22,12 @@ const fromHash = () => destinations.find((d) => `#${anchor(d)}` === location.has
 /** Ce qui est dessiné : la forme du profil et la position sur la route, de 0 (Granges) à 1 (arrivée). */
 type View = { alts: number[]; f: number };
 
-function Figure({ term, value, total }: { term: string; value: string; total: string }) {
+function Figure({ term, value }: { term: string; value: string }) {
   return (
     <div className="flex min-w-[6.75rem] flex-col @min-[52rem]:min-w-[7.75rem]">
       <dt className="small text-brume">{term}</dt>
       <dd className="nums">
         <span className="block whitespace-nowrap text-[clamp(1.625rem,1.2rem+1.4vw,2.25rem)] font-[340] leading-[1.2] tracking-[-0.02em] [font-stretch:110%]">{value}</span>
-        <span className="small block whitespace-nowrap text-brume">{total}</span>
       </dd>
     </div>
   );
@@ -168,7 +166,7 @@ export function ProfileExplorer() {
   // Pendant que la crête change de forme, le chiffre suit le tracé affiché.
   const alt = view.alts === altsOf(d) ? now.alt : Math.round(altOnLine(view.alts, view.f) / 10) * 10;
   const arrived = view.f === 1;
-  const plays = ["Arrêter", "Continuer la route", "Faire la route depuis Granges"];
+  const plays = ["Arrêter", "Continuer la route", "Faire la route"];
   const play = plays[playing ? 0 : view.f > 0 && !arrived ? 1 : 2];
   const top = highest(d);
 
@@ -178,9 +176,6 @@ export function ProfileExplorer() {
       <div className="wrap">
         <div data-reveal>
           <h2 id="trajets-titre" className="display-lg">Distances et durées depuis Granges</h2>
-          <p className="lead mt-4 max-w-[60ch] max-lg:text-balance text-neige/80">
-            Choisissez une destination, puis faites glisser le point le long de la route.
-          </p>
         </div>
 
         <div className="mt-8 grid gap-x-14 gap-y-7 max-sm:gap-y-3 lg:mt-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-20">
@@ -224,11 +219,10 @@ export function ProfileExplorer() {
                 <p className="nums profile-alt">
                   {alt}<span className="profile-unit">&nbsp;m</span>
                 </p>
-                <p className="mt-1 text-brume">{compareWithStart(d, alt)}</p>
               </div>
               <dl className="flex gap-x-6 @min-[52rem]:gap-x-10">
-                <Figure term="Durée" value={formatDuration(now.minutes)} total={arrived ? "depuis Granges" : `sur ${formatDuration(d.minutes)}`} />
-                <Figure term="Distance" value={`${now.km}\u00A0km`} total={arrived ? "de route" : `sur ${d.km}\u00A0km`} />
+                <Figure term="Durée" value={formatDuration(now.minutes)} />
+                <Figure term="Distance" value={`${now.km}\u00A0km`} />
               </dl>
             </div>
 
@@ -238,11 +232,11 @@ export function ProfileExplorer() {
               onGlide={(f) => { touched.current = true; glide(d, f, 260); }}
             />
 
-            <div className="profile-play mt-3 flex flex-wrap items-center gap-x-8">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
               <button
                 type="button"
                 onClick={() => { touched.current = true; if (playing) stop(); else drive(d); }}
-                className="-ml-1 inline-flex min-h-11 items-center gap-2.5 rounded-control px-1 font-medium underline decoration-neige/35 underline-offset-[6px] transition-colors duration-200 ease-route hover:decoration-neige motion-reduce:hidden"
+                className="profile-play -ml-1 inline-flex min-h-11 items-center gap-2.5 rounded-control px-1 font-medium underline decoration-neige/35 underline-offset-[6px] transition-colors duration-200 ease-route hover:decoration-neige motion-reduce:hidden"
               >
                 {playing ? <Square aria-hidden size={16} strokeWidth={1.5} /> : <Play aria-hidden size={16} strokeWidth={1.5} />}
                 {/* Les trois libellés occupent la même place : la page ne bouge pas quand la route démarre. */}
@@ -252,36 +246,17 @@ export function ProfileExplorer() {
                   ))}
                 </span>
               </button>
-              <ShareLink
-                path={`/#${anchor(d)}`}
-                title={`De Granges à ${d.name}, Black Alps Transport`}
-                text={`De Granges à ${d.name}\u00A0: ${d.km}\u00A0km, ${formatDuration(d.minutes)} de route.`}
-              >
-                Envoyer ce trajet
-              </ShareLink>
-            </div>
-
-            <div className="mt-6 grid items-end gap-x-12 gap-y-6 border-t border-neige/15 pt-6 @min-[40rem]:grid-cols-[minmax(0,1fr)_auto]">
-              <div className="grid">
-                {/* Toutes les notes occupent la même case : changer de destination ne déplace rien. */}
-                {destinations.map((x) => (
-                  <p key={x.id} aria-hidden={x.id !== d.id} className={`col-start-1 row-start-1 max-w-[46ch] ${x.id === d.id ? "" : "invisible"}`}>{x.note}</p>
-                ))}
-              </div>
-              <ButtonLink href={bookingHref(d)} className="justify-self-start">
+              <ButtonLink href={bookingHref(d)}>
                 Réserver ce trajet <ArrowRight aria-hidden size={18} strokeWidth={1.5} />
               </ButtonLink>
             </div>
+
             <p aria-live="polite" className="sr-only">
               {changed && `${d.name}\u00A0: ${d.km} kilomètres, ${formatDuration(d.minutes)}, point le plus haut ${top.alt} mètres.`}
             </p>
           </div>
 
-          <div className="small max-w-[60ch] text-brume max-sm:mt-4 lg:col-start-1 lg:row-start-2 lg:self-end">
-            <p className="max-[24rem]:min-h-[3em]">Point le plus haut&nbsp;: {top.label ?? origin.name}, {formatAlt(top.alt)}.</p>
-            <p className="mt-2">En filigrane, les autres routes, ramenées à la même largeur.</p>
-            <p className="mt-2">Distances et durées indicatives, sans trafic. Profils et temps de passage simplifiés.</p>
-          </div>
+          <p className="small max-w-[60ch] text-brume max-sm:mt-4 lg:col-start-1 lg:row-start-2 lg:self-end">Durées indicatives, sans trafic.</p>
         </div>
         <noscript>
           <style>{".profile-choice,.profile-play{display:none}"}</style>

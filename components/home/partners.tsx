@@ -1,6 +1,6 @@
 const partners = [
-  { name: "Favela", detail: "À Sierre", href: "https://www.favelabarsierre.ch" },
-  { name: "L’association des étudiants de\u00A0la\u00A0HEG\u00A0Sierre", detail: "Sur Instagram", href: "https://www.instagram.com/ae_heg/" },
+  { name: "Favela", href: "https://www.favelabarsierre.ch" },
+  { name: "L’association des étudiants de\u00A0la\u00A0HEG\u00A0Sierre", href: "https://www.instagram.com/ae_heg/" },
 ];
 
 export function Partners() {
@@ -20,7 +20,7 @@ export function Partners() {
                 <span className="display-md block text-balance underline decoration-encre/25 decoration-1 underline-offset-[0.2em] transition-colors duration-200 group-hover:decoration-(--trace) group-active:decoration-encre">
                   {p.name}
                 </span>
-                <span className="mt-1.5 block text-granit">{p.detail}<span className="sr-only"> (nouvel onglet)</span></span>
+                <span className="sr-only"> (nouvel onglet)</span>
               </a>
             </li>
           ))}

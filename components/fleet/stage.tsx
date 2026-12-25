@@ -115,7 +115,6 @@ export function Stage() {
           <div aria-hidden className="stage-line grid">
             {fleet.map((v) => (
               <p key={v.id} data-on={v.id === id || undefined}>
-                <span className="block max-lg:hidden">{typo(v.tagline)}</span>
                 <span className="block text-brume">{v.id === "pmr" ? `Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à\u00A0bord` : typo(v.capacity)}</span>
               </p>
             ))}
@@ -150,17 +149,6 @@ export function Stage() {
               );
             })}
           </div>
-          <div aria-hidden className="mt-2.5 hidden grid-cols-[repeat(16,minmax(0,1fr))] lg:grid">
-            {(wheelchair ? [{ id, ...range }] : ranges).map((r) => (
-              <span
-                key={r.id}
-                style={{ gridColumn: `span ${r.to - r.from + 1}` }}
-                className={`small transition-colors duration-200 ${r.id === id ? "text-neige" : "text-brume"}`}
-              >
-                {shortName(r.id)}
-              </span>
-            ))}
-          </div>
         </fieldset>
 
         <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-3 sm:mt-5 sm:justify-between">
@@ -183,10 +171,7 @@ export function Stage() {
               </p>
             )}
           </div>
-          <div className="flex w-full gap-3 sm:w-auto">
-            <ButtonLink href={`#${id}`} variant="ghost" className="max-md:hidden">
-              Voir {withArticle[id]}
-            </ButtonLink>
+          <div className="flex w-full sm:w-auto">
             <ButtonLink href={`/reservation?${query}`} variant="snow" className="nums grow">
               Réserver {withArticle[id]} pour {count}
             </ButtonLink>

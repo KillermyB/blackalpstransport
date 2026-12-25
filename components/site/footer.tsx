@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { GrangesNow } from "@/components/sky/granges-now";
 import { LiveLogo } from "@/components/ui/live-logo";
 import { mailHref, mainNav, services, site, telHref, whatsappHref } from "@/lib/site";
 
@@ -59,7 +58,6 @@ export function Footer() {
 
         <div className="mt-6 flex flex-wrap items-baseline gap-x-7 gap-y-1 text-[0.9375rem] text-brume lg:mt-8">
           <p>© {site.legalName}</p>
-          <GrangesNow className="min-h-[2lh] max-xl:order-last max-xl:w-full sm:min-h-[1lh]" />
           <ul className="flex flex-wrap gap-x-7 lg:ml-auto">
             <Item href="/privacy">Protection des données</Item>
             <Item href="/mentions-legales">Mentions légales</Item>
