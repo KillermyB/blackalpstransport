@@ -6,10 +6,10 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { site, telHref, whatsappHref } from "@/lib/site";
 import { whatsappMessage, type Contact, type Draft } from "./draft";
 import { PhoneLink } from "./fields";
-import { Recap } from "./summary";
+import { Ticket } from "./ticket";
 
 /** L'envoi en ligne n'a pas abouti : la demande part par WhatsApp ou téléphone. */
-export function Fallback({ draft, contact, code, onRetry }: { draft: Draft; contact: Contact; code: "not_configured" | "error"; onRetry: () => void }) {
+export function Fallback({ draft, contact, onRetry }: { draft: Draft; contact: Contact; onRetry: () => void }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   return (
@@ -18,9 +18,7 @@ export function Fallback({ draft, contact, code, onRetry }: { draft: Draft; cont
         La réservation en ligne n’est pas disponible pour le moment
       </h3>
       <p className="mt-4 max-w-[56ch] text-neige/85">
-        {code === "not_configured"
-          ? "Votre demande n’a pas été envoyée."
-          : "L’envoi n’a pas abouti et votre demande n’est pas confirmée."}{" "}
+        L’envoi n’a pas abouti et votre demande n’est pas enregistrée.
         Envoyez-la par WhatsApp&nbsp;: le message est déjà rédigé avec tout ce que vous avez saisi. Vous pouvez aussi nous appeler.
       </p>
       <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
@@ -30,13 +28,38 @@ export function Fallback({ draft, contact, code, onRetry }: { draft: Draft; cont
         <ButtonLink href={telHref} variant="ghost" className="nums">
           <Phone aria-hidden size={18} strokeWidth={1.5} /> {site.phone}
         </ButtonLink>
-        {code === "error" && (
-          <button type="button" onClick={onRetry} className="inline-flex min-h-12 items-center justify-center px-3 underline underline-offset-4">
-            Réessayer en ligne
-          </button>
-        )}
+        <button type="button" onClick={onRetry} className="inline-flex min-h-12 items-center justify-center px-3 underline underline-offset-4">
+          Réessayer en ligne
+        </button>
       </div>
     </section>
+  );
+}
+
+/** Agenda non relié : le message est prêt dans WhatsApp, le visiteur l'envoie lui-même. */
+export function Handoff({ draft, contact, onEdit }: { draft: Draft; contact: Contact; onEdit: () => void }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    title.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+  return (
+    <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_26rem]">
+      <div>
+        <h2 ref={title} tabIndex={-1} className="display-lg max-w-[18ch] outline-none">Il reste à appuyer sur Envoyer dans WhatsApp</h2>
+        <p className="lead mt-5 max-w-[46ch]">
+          Le message contient déjà toute votre demande. Nous la recevons dès que vous l’envoyez, puis nous vous répondons avec le prix et la confirmation.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <ButtonLink href={whatsappHref(whatsappMessage(draft, contact))} variant="black" className="min-h-14">
+            <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Ouvrir WhatsApp
+          </ButtonLink>
+          <Button variant="outline" onClick={onEdit} className="min-h-14">Modifier la demande</Button>
+        </div>
+        <p className="mt-8">Pas de WhatsApp&nbsp;? Appelez-nous au <PhoneLink />.</p>
+      </div>
+      <aside aria-label="Votre trajet" className="self-start"><Ticket draft={draft} month={Number(draft.date.slice(5, 7)) || 1} /></aside>
+    </div>
   );
 }
 
@@ -47,7 +70,7 @@ export function Confirmation({ draft, email, reference, onRestart }: { draft: Dr
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   return (
-    <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_24rem]">
+    <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_26rem]">
       <div>
         <h2 ref={title} tabIndex={-1} className="display-lg max-w-[16ch] outline-none">Votre demande est bien arrivée</h2>
         <p className="lead mt-5 max-w-[46ch]">
@@ -73,10 +96,7 @@ export function Confirmation({ draft, email, reference, onRestart }: { draft: Dr
           <Button variant="outline" onClick={onRestart}>Faire une autre demande</Button>
         </div>
       </div>
-      <aside aria-labelledby="b-recap" className="self-start rounded-card bg-laque p-7 text-neige">
-        <h3 id="b-recap" className="display-md mb-5">Votre trajet</h3>
-        <Recap draft={draft} dark />
-      </aside>
+      <aside aria-label="Votre trajet" className="self-start"><Ticket draft={draft} month={Number(draft.date.slice(5, 7)) || 1} /></aside>
     </div>
   );
 }

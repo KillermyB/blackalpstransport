@@ -36,7 +36,7 @@ export function suggest(query: string, exclude = ""): string[] {
 
 /** Aéroport ou gare : le numéro de vol ou de train devient utile. */
 export const isTransportHub = (place: string) =>
-  /\b(aeroport|airport|flughafen|aerodrome|gva|zrh|cointrin|kloten|gare|bahnhof|station|terminal|vol)\b/.test(normalize(place));
+  /\b(aeroport|airport|flughafen|aerodrome|gva|zrh|mxp|malpensa|cointrin|kloten|gare|bahnhof|station|terminal|vol)\b/.test(normalize(place));
 
 /**
  * Route connue du trajet, avec la même règle que le serveur ; un départ encore

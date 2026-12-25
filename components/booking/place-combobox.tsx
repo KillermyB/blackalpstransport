@@ -1,11 +1,11 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import { describedBy, FieldError, fieldId, Hint, inputClass, Label } from "./fields";
+import { useId, useState, type KeyboardEvent } from "react";
 import { suggest } from "./places";
 
 type Props = {
+  id: string;
   name: "depart" | "arrivee";
   label: string;
   value: string;
@@ -14,12 +14,15 @@ type Props = {
   other: string;
   placeholder?: string;
   optional?: boolean;
-  hint?: ReactNode;
-  error?: string;
+  invalid?: boolean;
+  describedBy?: string;
+  /** La liste s'ouvre vers le haut quand le champ est en bas de l'écran */
+  up?: boolean;
+  className?: string;
 };
 
-/** Champ libre avec suggestions (modèle ARIA « combobox » à liste). */
-export function PlaceCombobox({ name, label, value, onValue, other, placeholder, optional, hint, error }: Props) {
+/** Lieu en saisie libre avec suggestions (modèle ARIA « combobox » à liste), dans une barre blanche. */
+export function PlaceCombobox({ id, name, label, value, onValue, other, placeholder, optional, invalid, describedBy, up, className = "" }: Props) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -45,11 +48,13 @@ export function PlaceCombobox({ name, label, value, onValue, other, placeholder,
   };
 
   return (
-    <div className="relative">
-      <Label htmlFor={fieldId(name)} optional={optional}>{label}</Label>
-      <div className="relative">
+    <div className={`relative min-w-0 rounded-[6px] text-encre focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-encre ${invalid ? "outline-2 -outline-offset-2 outline-erreur" : ""} ${className}`}>
+      <label htmlFor={id} className="block cursor-text px-5 pb-3 pt-3">
+        <span className="block text-[0.9375rem] font-medium leading-snug text-granit">
+          {label}{optional && <span className="font-normal"> (facultatif)</span>}
+        </span>
         <input
-          id={fieldId(name)}
+          id={id}
           name={name}
           type="text"
           role="combobox"
@@ -57,9 +62,8 @@ export function PlaceCombobox({ name, label, value, onValue, other, placeholder,
           aria-controls={shown ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy(name, error, hint)}
-          aria-required={optional ? undefined : true}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
@@ -70,29 +74,32 @@ export function PlaceCombobox({ name, label, value, onValue, other, placeholder,
           onClick={() => !value && setOpen(true)}
           onKeyDown={onKeyDown}
           onBlur={close}
-          className={inputClass}
+          className="mt-0.5 h-7 w-full bg-transparent text-[1.0625rem] outline-none placeholder:text-granit"
         />
-        {shown && (
-          <ul id={listId} role="listbox" aria-label={`Suggestions, ${label.toLowerCase()}`} className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-control border border-granit/70 bg-white py-1">
-            {options.map((o, i) => (
-              <li
-                key={o}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === active}
-                onPointerDown={(e) => e.preventDefault()}
-                onClick={() => choose(o)}
-                className={`flex min-h-12 cursor-pointer items-center gap-3 px-4 ${i === active ? "bg-givre" : "hover:bg-neige"}`}
-              >
-                <MapPin aria-hidden size={18} strokeWidth={1.5} className="shrink-0 text-granit" />
-                {o}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <Hint name={name}>{hint}</Hint>
-      <FieldError name={name}>{error}</FieldError>
+      </label>
+      {shown && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={`Suggestions, ${label.toLowerCase()}`}
+          className={`absolute left-0 z-30 w-full min-w-64 overflow-hidden rounded-control border border-granit/50 bg-white py-1 ${up ? "bottom-[calc(100%+0.625rem)]" : "top-[calc(100%+0.625rem)]"}`}
+        >
+          {options.map((o, i) => (
+            <li
+              key={o}
+              id={`${listId}-${i}`}
+              role="option"
+              aria-selected={i === active}
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => choose(o)}
+              className={`flex min-h-12 cursor-pointer items-center gap-3 px-4 ${i === active ? "bg-givre" : "hover:bg-neige"}`}
+            >
+              <MapPin aria-hidden size={18} strokeWidth={1.5} className="shrink-0 text-granit" />
+              {o}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

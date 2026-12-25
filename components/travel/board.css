@@ -1,0 +1,56 @@
+.board { position: relative; isolation: isolate; }
+.board-photo { --focus: 55% 52%; position: relative; height: clamp(15rem, 36svh, 23rem); }
+.board-scrim {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 70%;
+  background: linear-gradient(to top, var(--color-laque) 3%, rgb(11 13 15 / 0.76) 38%, transparent);
+}
+/* Le titre mord sur le bas de la photo. */
+.board-title { margin-top: -4.75rem; }
+
+/* Téléphone : nom et durée sur une ligne, les deux actions dessous. */
+.board-table, .board-table tbody { display: block; }
+.board-table caption { display: block; }
+.board-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 0.625rem 0.75rem;
+  padding-block: 0.875rem 1rem;
+  border-top: 1px solid rgb(243 245 245 / 0.16);
+}
+.board-table tbody { border-bottom: 1px solid rgb(243 245 245 / 0.16); }
+.board-name, .board-time {
+  font-stretch: 125%;
+  font-weight: 340;
+  letter-spacing: -0.015em;
+  text-align: left;
+  line-height: 1.2;
+}
+.board-name { font-size: clamp(1.125rem, 5.8vw, 1.5rem); }
+.board-time { font-size: 1.0625rem; white-space: nowrap; }
+.board-km { color: var(--color-brume); font-size: 0.9375rem; text-align: right; white-space: nowrap; }
+.board-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem; }
+
+@media (min-width: 768px) {
+  .board-photo { --focus: 50% 36%; }
+  .board-title { margin-top: clamp(-11rem, -11vw, -6rem); }
+  .board-row {
+    grid-template-columns: minmax(0, 1fr) 7.5rem 6rem auto;
+    align-items: center;
+    gap: 1.5rem;
+    padding-block: 0.875rem;
+    transition: background-color 200ms var(--ease-route);
+  }
+  .board-actions { grid-column: auto; grid-template-columns: auto auto; }
+  .board-km { font-size: 1.0625rem; text-align: left; }
+  .board-time { font-size: 1.375rem; }
+  .board-name { font-size: 2rem; }
+}
+@media (min-width: 1024px) {
+  .board-photo { --focus: 50% 25%; height: clamp(18rem, 48svh, 34rem); }
+  .board-row { grid-template-columns: minmax(0, 1fr) 13rem 11rem auto; }
+  .board-name { font-size: clamp(2rem, 3vw, 3rem); line-height: 1.1; }
+  .board-time { font-size: clamp(1.5rem, 2vw, 2rem); }
+}

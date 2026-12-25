@@ -1,0 +1,12 @@
+.stations { display: grid; gap: 2.75rem 2rem; }
+.station-climb {
+  position: relative;
+  width: calc(var(--w) * (100% - 6px));
+  height: 6.5rem;
+}
+.station-text { border-top: 1px solid var(--color-laque); padding-top: 1rem; }
+@media (min-width: 640px) { .stations { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1100px) {
+  .stations { grid-template-columns: repeat(4, 1fr); gap: 1.75rem; }
+  .station-climb { height: 13rem; }
+}

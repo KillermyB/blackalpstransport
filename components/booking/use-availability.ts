@@ -5,8 +5,8 @@ import type { AvailabilityResponse } from "@/lib/booking/types";
 import type { VehicleId } from "@/lib/fleet";
 import type { LocalMonth, Range } from "./dates";
 
-type Entry = { configured: boolean; busy: Range[] };
-const nothing: Entry = { configured: false, busy: [] };
+type Entry = { known: boolean; busy: Range[] };
+const nothing: Entry = { known: false, busy: [] };
 
 async function load(key: string, round: number): Promise<Entry> {
   const [vehicule, mois] = key.split("/");
@@ -20,7 +20,7 @@ async function load(key: string, round: number): Promise<Entry> {
     const busy = data.busy
       .map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) }))
       .filter((b) => b.end > b.start);
-    return { configured: true, busy };
+    return { known: true, busy };
   } catch {
     // Sans réponse de l'agenda, le calendrier reste utilisable.
     return nothing;
@@ -56,7 +56,7 @@ export function useAvailability(vehicle: VehicleId | null, months: LocalMonth[])
     ? ("idle" as const)
     : known.some((e) => !e)
       ? ("loading" as const)
-      : known.every((e) => e.configured)
+      : known.every((e) => e.known)
         ? ("live" as const)
         : ("off" as const);
   const refresh = useCallback(() => setRound((r) => r + 1), []);

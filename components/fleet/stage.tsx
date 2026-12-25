@@ -1,0 +1,168 @@
+"use client";
+
+import { Check } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ButtonLink } from "@/components/ui/button";
+import { Photo } from "@/components/ui/photo";
+import { fleet, vehicleById, type VehicleId } from "@/lib/fleet";
+import type { PhotoName } from "@/lib/media";
+import { telHref, site } from "@/lib/site";
+import { typo, withArticle } from "./details";
+import "./stage.css";
+
+const photos: Record<VehicleId, PhotoName> = {
+  "classe-s": "s-lac",
+  "classe-v": "v-automne",
+  sprinter: "sprinter-hiver",
+  pmr: "pmr-exterieur",
+};
+
+const numbers = Array.from({ length: vehicleById("sprinter").maxPassengers }, (_, i) => i + 1);
+const adaptedMax = vehicleById("pmr").maxPassengers;
+const shortName = (id: VehicleId) => vehicleById(id).name.replace("Mercedes ", "");
+
+/** Le plus petit véhicule qui convient ; le Sprinter adapté dès qu'un fauteuil est à bord. */
+const vehicleFor = (n: number, wheelchair: boolean): VehicleId =>
+  wheelchair ? "pmr" : (fleet.find((v) => v.id !== "pmr" && n <= v.maxPassengers)?.id ?? "sprinter");
+
+/** Bornes de chaque véhicule sur la règle, tirées des capacités. */
+const ranges = fleet
+  .filter((v) => v.id !== "pmr")
+  .map((v, i, all) => ({ id: v.id, from: i ? all[i - 1].maxPassengers + 1 : 1, to: v.maxPassengers }));
+
+/** Ouverture de la page Flotte : on dit combien on est, le véhicule qui convient entre en scène. */
+export function Stage() {
+  const [count, setCount] = useState(4);
+  const [wheelchair, setWheelchair] = useState(false);
+  // Les trois autres photos attendent que la première soit affichée.
+  const [warm, setWarm] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setWarm(true), 1200);
+    return () => clearTimeout(t);
+  }, []);
+
+  const id = vehicleFor(count, wheelchair);
+  const vehicle = vehicleById(id);
+  const range = wheelchair ? { from: 1, to: adaptedMax } : ranges.find((r) => r.id === id)!;
+  const query = new URLSearchParams({ passagers: String(count), vehicule: id, ...(wheelchair ? { fauteuils: "1" } : {}) });
+  const capacity = wheelchair
+    ? `Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à bord`
+    : typo(vehicle.capacity);
+
+  const toggle = () => {
+    const next = !wheelchair;
+    setWheelchair(next);
+    setWarm(true);
+    if (next && count > adaptedMax) setCount(adaptedMax);
+  };
+
+  return (
+    <section className="stage relative flex flex-col overflow-hidden bg-laque text-neige">
+      <div className="stage-photos relative flex-1">
+        {fleet.map((v) => {
+          const on = v.id === id;
+          if (!on && !warm && v.id !== "classe-s") return null;
+          return (
+            <div key={v.id} aria-hidden={!on} className="stage-photo" data-vehicle={v.id} data-on={on || undefined}>
+              <Photo
+                name={photos[v.id]}
+                sizes="100vw"
+                quality={82}
+                priority={v.id === "classe-s"}
+                focus="var(--focus)"
+                className="h-full w-full"
+              />
+            </div>
+          );
+        })}
+        <span aria-hidden className="stage-scrim" />
+      </div>
+
+      <div className="wrap relative pb-6 sm:pb-8">
+        <div className="stage-name">
+          <div aria-hidden className="grid">
+            {fleet.map((v) => (
+              <span key={v.id} className="stage-title" data-vehicle={v.id} data-on={v.id === id || undefined}>
+                {shortName(v.id)}
+              </span>
+            ))}
+          </div>
+          <div aria-hidden className="stage-line grid">
+            {fleet.map((v) => (
+              <p key={v.id} data-on={v.id === id || undefined}>
+                <span className="block max-lg:hidden">{typo(v.tagline)}</span>
+                <span className="block text-brume">{v.id === "pmr" ? `Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à bord` : typo(v.capacity)}</span>
+              </p>
+            ))}
+          </div>
+        </div>
+        <p aria-live="polite" className="sr-only">
+          {`Pour ${count} passager${count > 1 ? "s" : ""}\u00A0: ${vehicle.name}. ${capacity}.`}
+        </p>
+
+        <fieldset className="mt-5 min-w-0 sm:mt-7">
+          <legend className="contents">
+            <h1 className="display-md">Notre flotte Mercedes&nbsp;: combien serez-vous&nbsp;?</h1>
+          </legend>
+          <div className="stage-scale nums mt-3 sm:mt-4">
+            {numbers.map((n) => {
+              const off = wheelchair && n > adaptedMax;
+              return (
+                <label key={n} className="stage-digit" data-in={(n >= range.from && n <= range.to) || undefined} data-off={off || undefined}>
+                  <input
+                    type="radio"
+                    name="passagers"
+                    value={n}
+                    checked={n === count}
+                    disabled={off}
+                    onChange={() => {
+                      setCount(n);
+                      setWarm(true);
+                    }}
+                    aria-label={`${n} passager${n > 1 ? "s" : ""}`}
+                    className="sr-only"
+                  />
+                  <span aria-hidden>{n}</span>
+                </label>
+              );
+            })}
+          </div>
+          <div aria-hidden className="mt-2.5 hidden grid-cols-[repeat(16,minmax(0,1fr))] lg:grid">
+            {(wheelchair ? [{ id, ...range }] : ranges).map((r) => (
+              <span
+                key={r.id}
+                style={{ gridColumn: `span ${r.to - r.from + 1}` }}
+                className={`small pl-3.5 transition-colors duration-200 ${r.id === id ? "text-neige" : "text-brume"}`}
+              >
+                {shortName(r.id)}
+              </span>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-8 gap-y-3 sm:mt-5 sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-6">
+            <label className="stage-check">
+              <input type="checkbox" checked={wheelchair} onChange={toggle} className="sr-only" />
+              <span aria-hidden className="stage-box"><Check size={16} strokeWidth={2.25} /></span>
+              Avec un fauteuil roulant à bord
+            </label>
+            {wheelchair && (
+              <p className="small text-brume">
+                Plus de {adaptedMax}&nbsp;passagers&nbsp;? <a href={telHref} className="nums text-neige underline underline-offset-4">{site.phone}</a>
+              </p>
+            )}
+          </div>
+          <div className="flex w-full gap-3 sm:w-auto">
+            <ButtonLink href={`#${id}`} variant="ghost" className="max-md:hidden">
+              Voir {withArticle[id]}
+            </ButtonLink>
+            <ButtonLink href={`/reservation?${query}`} variant="snow" className="nums grow">
+              Réserver {withArticle[id]} pour {count}
+            </ButtonLink>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

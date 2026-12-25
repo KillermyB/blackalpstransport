@@ -13,6 +13,8 @@ export type Draft = {
   bagages: string;
   dureeHeures: number;
   vehicule: VehicleId | null;
+  /** Vrai si le visiteur a choisi le véhicule lui-même ; sinon il est proposé selon le groupe. */
+  choisi: boolean;
   date: string;
   heure: string;
   retourDate: string;
@@ -21,9 +23,7 @@ export type Draft = {
 export type Contact = { nom: string; email: string; telephone: string; message: string; site: string };
 export type FieldName = keyof BookingInput;
 export type Errors = Partial<Record<FieldName, string>>;
-export type StepNumber = 1 | 2 | 3;
 
-export const stepNames: Record<StepNumber, string> = { 1: "Trajet", 2: "Véhicule et horaire", 3: "Coordonnées" };
 export const tripTypeLabels: Record<TripType, string> = {
   "aller-simple": "Aller simple",
   "aller-retour": "Aller-retour",
@@ -32,7 +32,7 @@ export const tripTypeLabels: Record<TripType, string> = {
 
 export const emptyDraft: Draft = {
   type: "aller-simple", depart: "", arrivee: "", passagers: 2, fauteuils: 0, vol: "", bagages: "", dureeHeures: 4,
-  vehicule: null, date: "", heure: "", retourDate: "", retourHeure: "",
+  vehicule: "classe-v", choisi: false, date: "", heure: "", retourDate: "", retourHeure: "",
 };
 export const emptyContact: Contact = { nom: "", email: "", telephone: "", message: "", site: "" };
 
@@ -47,14 +47,20 @@ export function vehicleIssue(v: Vehicle, d: Pick<Draft, "passagers" | "fauteuils
   return null;
 }
 
+/** Le plus petit véhicule où un groupe tient avec ses bagages ; la Classe S reste un choix. */
+export const suggestVehicle = (d: Pick<Draft, "passagers" | "fauteuils">): VehicleId | null =>
+  (["classe-v", "sprinter", "pmr"] as const).find((id) => !vehicleIssue(vehicleById(id), d)) ?? null;
+
 /** Applique une modification et garde l'ensemble cohérent. */
 export function patchDraft(prev: Draft, patch: Partial<Draft>): Draft {
   const d = { ...prev, ...patch };
   if (patch.fauteuils !== undefined) d.passagers = Math.max(d.passagers, d.fauteuils);
   else d.fauteuils = Math.min(d.fauteuils, d.passagers);
-  const fitting = fleet.filter((v) => !vehicleIssue(v, d));
-  if (fitting.length === 1) d.vehicule = fitting[0].id;
-  else if (d.vehicule && !fitting.some((v) => v.id === d.vehicule)) d.vehicule = null;
+  if (patch.vehicule && patch.choisi === undefined) d.choisi = true;
+  if (!d.choisi || !d.vehicule || vehicleIssue(vehicleById(d.vehicule), d)) {
+    d.choisi = false;
+    d.vehicule = suggestVehicle(d);
+  }
   return d;
 }
 
@@ -90,6 +96,8 @@ export function readDraft(raw: Raw, today: LocalDate): Partial<Draft> {
     bagages: str(raw.bagages, 120),
     dureeHeures: int(raw.dureeHeures, 2, 14),
     vehicule: fleet.find((v) => v.id === raw.vehicule)?.id,
+    // Un brouillon garde un véhicule seulement proposé ; un lien le choisit.
+    choisi: raw.choisi === false ? false : undefined,
     date,
     heure: date && hour(raw.heure),
     retourDate,
@@ -147,13 +155,13 @@ export function toInput(d: Draft, c: Contact): BookingInput {
   };
 }
 
-const stepFields: Record<StepNumber, FieldName[]> = {
-  1: ["type", "depart", "arrivee", "vol", "dureeHeures", "passagers", "fauteuils", "bagages"],
-  2: ["vehicule", "date", "heure", "retourDate", "retourHeure"],
-  3: ["nom", "email", "telephone", "message"],
-};
+/** Ordre des champs dans la page. */
+export const fieldOrder: FieldName[] = [
+  "type", "depart", "arrivee", "vol", "date", "heure", "dureeHeures", "retourDate", "retourHeure",
+  "passagers", "fauteuils", "vehicule", "nom", "telephone", "email", "bagages", "message",
+];
 /** Champ en erreur le plus haut dans la page. */
-export const firstError = (step: StepNumber, errors: Errors) => stepFields[step].find((f) => errors[f]);
+export const firstError = (errors: Errors) => fieldOrder.find((f) => errors[f]);
 
 const valid = {
   depart: "Granges", arrivee: "Sion", date: "2030-01-01", heure: "10:00", vehicule: "classe-v", passagers: 1,
@@ -161,11 +169,11 @@ const valid = {
 } as const;
 
 /**
- * Erreurs du schéma partagé, limitées à une étape. Les règles croisées de zod
+ * Erreurs du schéma partagé, dans les mots du formulaire. Les règles croisées de zod
  * ne tournent que si chaque champ est valide : la seconde passe remplace les
  * champs fautifs pour les obtenir aussi.
  */
-export function schemaErrors(step: StepNumber, d: Draft, c: Contact = emptyContact): Errors {
+export function schemaErrors(d: Draft, c: Contact): Errors {
   const errors: Errors = {};
   let input: Raw = { ...toInput(d, c) };
   for (let pass = 0; pass < 2; pass++) {
@@ -183,7 +191,7 @@ export function schemaErrors(step: StepNumber, d: Draft, c: Contact = emptyConta
   const { fauteuils, passagers } = d;
   if (fauteuils > 0 && passagers > adaptedVehicle.maxPassengers)
     errors.passagers = `Le Sprinter adapté accueille jusqu’à ${adaptedVehicle.maxPassengers} passagers. Pour un groupe plus grand, appelez-nous.`;
-  return Object.fromEntries(Object.entries(errors).filter(([f]) => stepFields[step].includes(f as FieldName)));
+  return errors;
 }
 
 export type Row = { label: string; value: string };

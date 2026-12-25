@@ -2,7 +2,7 @@
 
 À faire une fois, en 15 minutes environ, sur un ordinateur. Il faut le compte Gmail de l’entreprise et l’accès au projet sur Vercel.
 
-Le site parlera à un petit programme installé dans votre compte Google. Ce programme crée un agenda « Black Alps · Réservations », y inscrit les demandes et envoie les e-mails. Tant que ces étapes ne sont pas faites, le site propose WhatsApp et le téléphone.
+Le site parlera à un petit programme installé dans votre compte Google. Ce programme crée un agenda « Black Alps · Réservations », y inscrit les demandes et envoie les e-mails. Tant que ces étapes ne sont pas faites, la réservation fonctionne par WhatsApp : le site rédige le message, le client l’envoie.
 
 Selon la langue de votre compte, certains boutons peuvent porter un nom légèrement différent.
 
@@ -107,8 +107,8 @@ Une même adresse de client reçoit au plus cinq copies en six heures, pour que 
 
 | Ce que vous voyez | Quoi faire |
 | --- | --- |
-| « La réservation en ligne n’est pas disponible » et « Votre demande n’a pas été envoyée », sans bouton pour réessayer | Une variable manque, l’adresse ne finit pas par `/exec`, ou le **Redeploy** n’a pas été fait. |
-| Le même titre, avec « L’envoi n’a pas abouti » et **Réessayer en ligne** | Refaites la vérification de l’étape 2, en navigation privée. Si elle réussit, le secret de Vercel n’est sans doute pas celui du script : relancez **installer** pour le relire, corrigez-le dans Vercel, puis **Redeploy**. |
+| Le bouton de la réservation dit toujours « Envoyer par WhatsApp » au lieu de « Envoyer la demande » | Une variable manque, l’adresse ne finit pas par `/exec`, ou le **Redeploy** n’a pas été fait. |
+| « La réservation en ligne n’est pas disponible pour le moment », avec **Réessayer en ligne** | Refaites la vérification de l’étape 2, en navigation privée. Si elle réussit, le secret de Vercel n’est sans doute pas celui du script : relancez **installer** pour le relire, corrigez-le dans Vercel, puis **Redeploy**. |
 | Vous voulez la cause exacte | Dans Vercel, **Logs** : les lignes `[agenda]` la donnent (« unauthorized » : mauvais secret ; « réponse illisible » : mauvais accès au déploiement). |
 | L’agenda a été supprimé | Relancez **installer** : un nouvel agenda vide est créé. |
 | Un e-mail n’arrive pas | L’agenda fait foi. Dans l’éditeur, **Exécutions** (à gauche) montre les erreurs. |

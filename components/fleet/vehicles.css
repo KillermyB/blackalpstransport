@@ -1,0 +1,46 @@
+/* Marge de la page, pour ce qui part du bord de la fenêtre. */
+.strip, .van, .edge-pad { --edge: max(clamp(1.25rem, 4vw, 4rem), calc((100vw - 88rem) / 2 + clamp(1.25rem, 4vw, 4rem))); }
+.edge-pad { padding-inline: var(--edge) 1.25rem; }
+.strip { display: flex; gap: 0.75rem; padding-inline: var(--edge); }
+.strip:focus-visible { outline-offset: -4px; }
+@media (max-width: 767px) {
+  .strip {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--edge);
+    scrollbar-width: none;
+  }
+  .strip::-webkit-scrollbar { display: none; }
+  .strip-item { flex: none; width: 74vw; max-width: 20rem; aspect-ratio: 3 / 4; scroll-snap-align: start; }
+}
+/* Chaque photo garde son format : toutes à la même hauteur, la largeur suit. */
+@media (min-width: 768px) {
+  .strip { gap: 1rem; }
+  .strip-item { flex: var(--ratio) 1 0; aspect-ratio: var(--ratio); min-width: 0; }
+}
+
+.van {
+ 
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding: 0 var(--edge) clamp(4.5rem, 9vw, 8.5rem);
+}
+.van-open { grid-column: 1 / -1; margin-inline: calc(var(--edge) * -1); aspect-ratio: 1; }
+.van-text { grid-column: 1 / -1; padding: 1.75rem 0 2.5rem; }
+.van-snow { grid-column: 1 / -1; aspect-ratio: 4 / 5; }
+.van-face { grid-column: 1 / -1; aspect-ratio: 1; }
+.van-pair { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: inherit; }
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .van-open, .van-snow, .van-face { aspect-ratio: 4 / 3; }
+}
+@media (min-width: 1024px) {
+  .van { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
+  .van-open { grid-column: 6 / -1; grid-row: 1; margin-inline: 0 calc(var(--edge) * -1); aspect-ratio: 1; }
+  .van-text { grid-column: 1 / 6; grid-row: 1; align-self: end; padding: 7rem 1.5rem 3rem 0; }
+  .van-snow { grid-column: 1 / 6; grid-row: 2 / 4; aspect-ratio: auto; }
+  .van-pair { grid-column: 6 / -1; grid-row: 2; }
+  .van-face { grid-column: 6 / -1; grid-row: 3; aspect-ratio: 3 / 2; }
+}

@@ -1,0 +1,3 @@
+/* La photo du trajet change avec le véhicule et la saison : un simple fondu. */
+.ticket-photo { animation: ticket-in 450ms var(--ease-route) both; }
+@keyframes ticket-in { from { opacity: 0; } }
