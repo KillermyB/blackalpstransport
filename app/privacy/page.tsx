@@ -126,7 +126,7 @@ const sections: LegalSection[] = [
         <p>
           Quand vous commencez une réservation, votre saisie est gardée dans la mémoire de session de votre navigateur,
           pour que vous ne la perdiez pas en changeant de page. Elle reste sur votre appareil et disparaît quand vous
-          fermez l’onglet.
+          fermez l’onglet. Le site y note aussi que l’animation d’ouverture a été vue, pour ne pas la rejouer.
         </p>
       </>
     ),

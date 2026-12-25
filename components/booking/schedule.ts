@@ -1,4 +1,4 @@
-import { bookingConfig } from "@/lib/booking/types";
+import { bookingConfig } from "@/lib/booking/config";
 import { addDays, daySlots, fromZurich, maxDate, overlaps, toZurich, type LocalDate, type Range, type Slot } from "./dates";
 import type { Draft, Errors } from "./draft";
 import { emptyRun, matchDestination } from "@/lib/booking/time";

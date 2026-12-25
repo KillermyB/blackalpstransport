@@ -1,0 +1,53 @@
+/* Couverture : le titre part du noir et finit sur la route, sous les pieds d'Emi. */
+.cover-title {
+  font-stretch: 125%;
+  font-weight: 340;
+  font-size: min(15vw, 7.5rem);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
+.cover-shade { background: linear-gradient(to top, var(--color-laque), rgb(11 13 15 / 0.74) 24%, rgb(11 13 15 / 0) 50%); }
+/* Emi va de 42 % à 71 % de la hauteur de la photo : on place son visage à `--clear` du haut du cadre
+   et on agrandit la photo juste assez pour remplir le bas, quel que soit l'écran. */
+.cover-photo {
+  --clear: 8.5rem;
+  container-type: size;
+  height: min(140vw, 72svh, 46rem);
+}
+.cover-portrait {
+  --h: max(133.4cqw, (100cqh - var(--clear)) / 0.58);
+  position: absolute;
+  top: calc(var(--clear) - 0.42 * var(--h));
+  left: 50%;
+  height: var(--h);
+  aspect-ratio: 3 / 4;
+  translate: -50%;
+}
+
+/* Texte posé à côté d'une photo à fond perdu : même marge que le reste du site. */
+.bleed-frame { container-type: inline-size; }
+.bleed-text { padding-inline: calc(max(0px, (100cqw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); }
+
+/* Les dates : la largeur des chiffres grandit avec l'entreprise (axe de largeur d'Archivo). */
+.date-figure { font-weight: 340; line-height: 0.74; letter-spacing: -0.045em; font-variant-numeric: lining-nums; }
+
+/* Téléphone : la crête passe du clair au noir, les dates se lisent dessous. */
+.ridge-stage { --crest: 34cqw; --edge: clamp(1.25rem, 4cqw, 4rem); container-type: inline-size; }
+.ridge-crest { height: var(--crest); }
+
+.house-line { font-stretch: 125%; font-weight: 340; font-size: min(11.2vw, 6rem); line-height: 1; letter-spacing: -0.035em; }
+
+@media (min-width: 1024px) {
+  .cover { height: clamp(40rem, 100svh, 66rem); }
+  .cover-title { font-size: min(8.2vw, 7.4rem); }
+  .cover-shade { background: linear-gradient(to top, rgb(11 13 15 / 0.9), rgb(11 13 15 / 0.66) 26%, rgb(11 13 15 / 0) 46%); }
+  .cover-photo { --clear: 6.75rem; height: auto; }
+
+  /* Ordinateur : chaque date est debout sur un sommet, son texte est dans la montagne. */
+  .ridge-stage { --crest: 25cqw; }
+  .ridge-stage { --edge: min(4cqw + max(0px, (100cqw - 88rem) / 2), 4rem + max(0px, (100cqw - 88rem) / 2), 18cqw); }
+  .ridge-title { margin-bottom: 9.5cqw; }
+  .ridge-date { position: absolute; top: 0; left: var(--x); }
+  .ridge-date h3 { position: absolute; left: 0; bottom: calc(100% - var(--y) * var(--crest) + 1.6cqw); white-space: nowrap; }
+  .ridge-date p { position: absolute; left: 0; top: calc(var(--t) * var(--crest)); width: var(--w); }
+}

@@ -1,21 +1,11 @@
 import { z } from "zod";
 import type { VehicleId } from "@/lib/fleet";
+import { tripTypes } from "./config";
 
-/** Réglages de la réservation en ligne, à un seul endroit. */
-export const bookingConfig = {
-  timeZone: "Europe/Zurich",
-  /** Délai minimal avant le départ ; en dessous, le site invite à appeler. */
-  minNoticeHours: 12,
-  /** Horizon de réservation. */
-  maxDaysAhead: 365,
-  /** Pas des heures proposées, en minutes. */
-  stepMinutes: 15,
-  /** Durée bloquée dans l'agenda quand le temps de route est inconnu. */
-  defaultMinutes: 120,
-} as const;
+export { bookingConfig, tripTypes, type TripType } from "./config";
 
-export const tripTypes = ["aller-simple", "aller-retour", "mise-a-disposition"] as const;
-export type TripType = (typeof tripTypes)[number];
+// Sans cela, zod essaie de compiler ses schémas avec `new Function`, que la politique de sécurité du site refuse.
+z.config({ jitless: true });
 
 const vehicleIds = ["classe-s", "classe-v", "sprinter", "pmr"] as const satisfies readonly VehicleId[];
 

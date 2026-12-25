@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { site, whatsappHref } from "./lib/site";
 
 const dev = process.env.NODE_ENV === "development";
 
@@ -42,6 +43,20 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 82],
     minimumCacheTTL: 60 * 60 * 24 * 31,
+  },
+  async redirects() {
+    const to = (destination: string, ...sources: string[]) =>
+      sources.map((source) => ({ source, destination, permanent: true }));
+    return [
+      // Les pages de l'ancien site ont gardé la même adresse ; seule /home était un doublon de l'accueil.
+      ...to("/", "/home", "/index.html"),
+      ...to("/reservation", "/reserver", "/booking"),
+      ...to("/privacy", "/confidentialite", "/protection-des-donnees"),
+      // Adresses courtes à mettre sur une carte ou une story. Temporaires : le compte peut changer.
+      { source: "/instagram", destination: site.instagram, permanent: false },
+      { source: "/facebook", destination: site.facebook, permanent: false },
+      { source: "/whatsapp", destination: whatsappHref(), permanent: false },
+    ];
   },
   async headers() {
     return [

@@ -8,6 +8,7 @@ export const site = {
   address: { street: "Route du Canal Neuf 33", zip: "3977", city: "Granges", region: "Valais", country: "Suisse" },
   maps: "https://www.google.com/maps/search/?api=1&query=Route+du+Canal+Neuf+33%2C+3977+Granges%2C+Suisse",
   instagram: "https://www.instagram.com/blackalps.official/",
+  instagramHandle: "@blackalps.official",
   facebook: "https://www.facebook.com/people/Black-Alps-Transport/61580020017237/",
 } as const;
 

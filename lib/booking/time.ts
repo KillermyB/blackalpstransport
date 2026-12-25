@@ -1,5 +1,6 @@
 import { destinations, type Destination } from "@/lib/routes";
-import { bookingConfig, type Booking } from "./types";
+import { bookingConfig } from "./config";
+import type { Booking } from "./types";
 
 /** Aides pures (dates, durées, références) : aucun accès réseau ni secret ici. */
 

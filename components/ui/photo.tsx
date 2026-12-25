@@ -26,6 +26,7 @@ export function Photo({ name, sizes, className = "", imgClassName = "", alt, foc
         sizes={sizes}
         quality={quality}
         preload={priority}
+        fetchPriority={priority ? "high" : undefined}
         className={`object-cover ${imgClassName}`}
         style={{ objectPosition: focus ?? p.focus }}
       />

@@ -1,6 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
-import { logo } from "@/lib/media";
+import { Logo } from "@/components/ui/logo";
 import { mailHref, mainNav, services, site, telHref, whatsappHref } from "@/lib/site";
 
 const link = "inline-flex min-h-11 items-center text-neige/80 transition-colors duration-200 hover:text-white lg:min-h-9";
@@ -11,10 +10,14 @@ export function Footer() {
       <div className="wrap">
         <div className="grid grid-cols-[1.25fr_1fr] gap-x-6 gap-y-10 border-t border-neige/12 py-14 sm:gap-x-12 lg:grid-cols-[1.3fr_1fr_0.8fr_auto]">
           <div className="max-sm:col-span-2">
-            <Image src={logo.src} alt="Black Alps Transport" width={logo.width} height={logo.height} sizes="180px" className="logo-crisp h-[72px] w-auto" />
+            <Logo size="large" title="Black Alps Transport" className="h-auto w-[15rem]" />
             <p className="mt-5 max-w-[30ch] text-brume">
               Entreprise familiale de transport avec chauffeur, à Granges en Valais.
             </p>
+            <ul className="mt-5">
+              <li><a className={link} href={site.instagram} target="_blank" rel="noopener noreferrer">Instagram<span className="ml-2 text-brume">{site.instagramHandle}</span></a></li>
+              <li><a className={link} href={site.facebook} target="_blank" rel="noopener noreferrer">Facebook</a></li>
+            </ul>
           </div>
           <nav aria-label="Services">
             <h2 className="font-medium">Services</h2>
@@ -26,8 +29,6 @@ export function Footer() {
             <h2 className="font-medium">Entreprise</h2>
             <ul className="mt-3">
               {mainNav.map((n) => <li key={n.href}><Link className={link} href={n.href}>{n.label}</Link></li>)}
-              <li><a className={link} href={site.instagram} target="_blank" rel="noopener noreferrer">Instagram</a></li>
-              <li><a className={link} href={site.facebook} target="_blank" rel="noopener noreferrer">Facebook</a></li>
             </ul>
           </nav>
           <div className="max-sm:col-span-2">

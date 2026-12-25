@@ -66,13 +66,3 @@ export function photo(name: PhotoName) {
   const { file, w, h, alt, focus, dev } = entries[name] as Entry;
   return { src: local ? dev : CDN + file, width: w, height: h, alt, focus };
 }
-
-export const logo = {
-  src: local ? "/_dev/2.png" : `${CDN}Black+Alps+Transport+S%C3%A0rl+Logo-1920w.png`,
-  width: 500,
-  height: 221,
-};
-
-export const partnerLogos = {
-  favela: local ? null : `${CDN}POSTS+FAVELA+BAR-1920w.png`,
-};

@@ -1,0 +1,25 @@
+.story {
+  --edge: max(clamp(1.25rem, 4vw, 4rem), calc((100vw - 88rem) / 2 + clamp(1.25rem, 4vw, 4rem)));
+  overflow-x: clip;
+}
+.story-quote {
+  padding: clamp(4rem, 7vw, 6.75rem) var(--edge) clamp(2.25rem, 4.5vw, 4.5rem);
+  font-stretch: 125%;
+  font-weight: 320;
+  font-size: min(10.4vw, 7rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+.story-line { display: block; }
+.story-text { display: grid; gap: 1rem; padding: 2rem var(--edge) 4rem; max-width: 40rem; }
+.story-frame { aspect-ratio: 4 / 5; }
+
+@media (min-width: 768px) {
+  .story { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; padding-left: var(--edge); }
+  .story-quote { grid-column: 1 / -1; padding-inline: 0; font-size: min(7.2vw, 6.4rem); }
+  .story-line { white-space: nowrap; }
+  .story-line + .story-line { padding-right: var(--edge); text-align: right; }
+  .story-photo { grid-column: 5 / -1; grid-row: 2; }
+  .story-frame { aspect-ratio: 7 / 5; max-height: 46rem; width: 100%; }
+  .story-text { grid-column: 1 / 5; grid-row: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 0 0 clamp(2.5rem, 4.5vw, 4.5rem); }
+}

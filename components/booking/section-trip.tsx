@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpDown } from "lucide-react";
-import { tripTypes } from "@/lib/booking/types";
+import { tripTypes } from "@/lib/booking/config";
 import { showsTransportNumber, tripTypeLabels, type Draft, type Errors } from "./draft";
 import { describedBy, errorId, fieldId } from "./fields";
 import { PlaceCombobox } from "./place-combobox";

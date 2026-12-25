@@ -19,7 +19,9 @@ export function Seasons() {
   const [active, setActive] = useState<number | null>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => setActive((a) => a ?? seasonOf(new Date().getMonth())), 500);
+    // Pendant l'ouverture du site, la saison attend que le rideau soit levé.
+    const wait = document.documentElement.classList.contains("intro") ? 1500 : 500;
+    const t = setTimeout(() => setActive((a) => a ?? seasonOf(new Date().getMonth())), wait);
     return () => clearTimeout(t);
   }, []);
 
@@ -48,8 +50,8 @@ export function Seasons() {
                 src={p.src}
                 alt=""
                 fill
-                sizes="(max-width: 767px) 70vw, 42vw"
-                quality={82}
+                sizes="(max-width: 767px) 60vw, 42vw"
+                quality={75}
                 loading="eager"
                 fetchPriority="high"
                 className="object-cover"

@@ -19,8 +19,8 @@ export default function HomePage() {
     <>
       <Hero />
       <Services />
-      <ProfileExplorer />
       <Fleet />
+      <ProfileExplorer />
       <Story />
       <Partners />
       <CtaBand />

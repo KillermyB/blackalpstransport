@@ -1,33 +1,83 @@
-.fleet-duo { display: grid; gap: 1.75rem; align-content: start; }
+.fleet { --edge: max(clamp(1.25rem, 4vw, 4rem), calc((100vw - 88rem) / 2 + clamp(1.25rem, 4vw, 4rem))); overflow-x: clip; }
 
-@media (max-width: 1023px) {
-  .fleet-pair {
-    --gutter: clamp(1.25rem, 4vw, 4rem);
-    display: flex;
-    gap: 0.75rem;
-    margin-inline: calc(var(--gutter) * -1);
-    padding-inline: var(--gutter);
-    scroll-padding-inline: var(--gutter);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-  .fleet-pair::-webkit-scrollbar { display: none; }
-  .fleet-pair:focus-visible { outline-offset: -4px; }
-  .fleet-pair > * { flex: 0 0 80%; scroll-snap-align: start; }
-  /* Un élément de grille prend sinon la largeur de son contenu */
-  article:has(> .fleet-pair) > * { min-width: 0; }
+/* La nuit : le plafond noir de la photo se confond avec le fond, le nom est posé dans les étoiles. */
+.fleet-night { display: grid; }
+.fleet-heading { padding: clamp(4.5rem, 7vw, 7rem) var(--edge) 0; max-width: calc(var(--edge) * 2 + 17em); }
+.fleet-van {
+  position: relative;
+  z-index: 1;
+  padding-inline: var(--edge);
+  font-stretch: 125%;
+  font-weight: 300;
+  font-size: min(17.4vw, 19rem);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .fleet-pair > * { flex-basis: calc(50% - 0.375rem); }
-}
+.fleet-van-text { display: grid; gap: 1rem; padding: 1.75rem var(--edge) 3.5rem; }
 
-/* Sur ordinateur, les photos rejoignent la grille de la fiche. */
+@media (max-width: 767px) {
+  .fleet-van { grid-row: 2; grid-column: 1; margin-top: 2.25rem; }
+  .fleet-sky { grid-row: 2; grid-column: 1; aspect-ratio: 4 / 5; mask-image: linear-gradient(transparent, #000 5rem); }
+}
+@media (min-width: 768px) {
+  .fleet-night { grid-template-rows: auto auto 1fr; }
+  .fleet-sky { grid-area: 1 / 1 / 4 / 2; aspect-ratio: 1.46; max-height: 82rem; }
+  .fleet-heading { grid-area: 1 / 1; position: relative; z-index: 1; }
+  .fleet-van { grid-area: 2 / 1; margin-top: clamp(0.5rem, 2vw, 2rem); margin-left: -0.06em; }
+  .fleet-van-text { grid-template-columns: 1fr 1.4fr; gap: 1.5rem 3rem; padding-block: 2.25rem 3.75rem; }
+}
 @media (min-width: 1024px) {
-  .fleet-pair { display: contents; }
-  .fleet-duo { grid-template-columns: 1.9fr 1fr; gap: 2rem; }
-  .fleet-duo-main { grid-column: 1 / -1; }
-  .fleet-duo-text { grid-column: 1; grid-row: 2; }
-  .fleet-duo-inner { grid-column: 2; grid-row: 2; align-self: start; }
+  .fleet-van-text { grid-template-columns: 4fr 5fr auto; align-items: start; }
+}
+
+/* Le jour : trois véhicules, trois échelles. */
+.fleet-day { padding: 0 var(--edge) clamp(4rem, 7vw, 6.75rem); }
+
+@media (max-width: 767px) {
+  .fleet-day { display: grid; gap: 3.5rem; }
+  .fleet-s { display: grid; grid-template-columns: minmax(0, 1fr) 36vw; gap: 1.5rem 1rem; }
+  .fleet-s-main { grid-column: 1 / -1; margin-inline: calc(var(--edge) * -1); }
+  .fleet-s-main figcaption { padding-inline: var(--edge); }
+  .fleet-s-lake { aspect-ratio: 4 / 3; }
+  .fleet-s-inner { grid-row: 2; grid-column: 2; aspect-ratio: 3 / 4; }
+  .fleet-s-actions { grid-column: 1 / -1; }
+  .fleet-bus figure { margin-left: calc(var(--edge) * -1); }
+  .fleet-bus figcaption { padding-left: var(--edge); }
+  .fleet-bus-photo { aspect-ratio: 1; }
+  .fleet-bus-text { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
+  .fleet-pmr { display: grid; grid-template-columns: 42vw minmax(0, 1fr); gap: 1.5rem 1.125rem; align-items: center; }
+  .fleet-pmr-photo { aspect-ratio: 3 / 4; }
+  .fleet-pmr-actions { grid-column: 1 / -1; }
+}
+@media (min-width: 768px) {
+  .fleet-day { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; }
+  .fleet-s { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; grid-template-rows: auto auto 1fr; }
+  .fleet-s-main { grid-column: 5 / -1; grid-row: 1 / 4; margin-right: calc(var(--edge) * -1); }
+  .fleet-s-lake { aspect-ratio: 4 / 3; width: 100%; max-height: 44rem; }
+  .fleet-s-intro { grid-column: 1 / 5; padding-top: clamp(2rem, 4.5vw, 4.5rem); }
+  .fleet-s-actions { grid-column: 1 / 5; margin-top: 1.5rem; }
+  .fleet-s-inner { grid-column: 1 / 4; aspect-ratio: 4 / 5; align-self: end; margin-top: 2.5rem; }
+  .fleet-bus { grid-column: 1 / 7; margin-top: clamp(2.5rem, 4vw, 4rem); }
+  .fleet-bus figure { margin-left: calc(var(--edge) * -1); }
+  .fleet-bus figcaption { padding-left: var(--edge); }
+  .fleet-bus-photo { aspect-ratio: 1.4; width: 100%; max-height: 42rem; }
+  .fleet-bus-text { display: grid; gap: 1.5rem; margin-top: 1.75rem; }
+  .fleet-pmr { grid-column: 8 / -1; display: flex; flex-direction: column; }
+  .fleet-pmr-photo { flex: 1; min-height: 45vw; }
+  .fleet-pmr-intro { margin-top: 1.75rem; }
+  .fleet-pmr-actions { margin-top: 1.5rem; }
+}
+@media (min-width: 1024px) {
+  .fleet-bus { grid-column: 1 / 8; }
+  .fleet-pmr { grid-column: 9 / -1; margin-top: -5vw; }
+  .fleet-pmr-photo { min-height: 34vw; }
+}
+@media (min-width: 1280px) {
+  .fleet-bus-text { grid-template-columns: 1fr auto; align-items: end; }
+  .fleet-pmr { margin-top: -1.5vw; }
+}
+/* Très petits téléphones : le nom garde sa place à côté de la photo. */
+@media (max-width: 22.4rem) {
+  .fleet-s { grid-template-columns: minmax(0, 1fr) 29vw; }
 }

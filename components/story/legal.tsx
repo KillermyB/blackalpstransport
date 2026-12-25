@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { CtaBand } from "@/components/site/cta-band";
-import { PageHero } from "@/components/site/page-hero";
 
 export type LegalSection = { id: string; title: string; body: ReactNode };
 
@@ -10,7 +9,12 @@ export function LegalPage({ title, lead, updated, sections }: {
 }) {
   return (
     <>
-      <PageHero title={title} lead={<p>{lead}</p>} />
+      <section className="bg-laque text-neige">
+        <div className="wrap pb-16 pt-36 lg:pb-20 lg:pt-44">
+          <h1 className="display-xl max-w-[18ch]">{title}</h1>
+          <p className="lead mt-6 max-w-[52ch] text-neige/80">{lead}</p>
+        </div>
+      </section>
       <section className="bg-neige">
         <div className="wrap section-y grid gap-x-12 gap-y-14 lg:grid-cols-12">
           <nav aria-label="Sommaire" className="lg:col-span-4">

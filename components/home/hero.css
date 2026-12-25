@@ -41,6 +41,10 @@
 .hero-ridge { animation: ridge-rise 1200ms var(--ease-route) both; }
 .hero-ridge-line { animation: ridge-draw 1800ms 200ms cubic-bezier(0.45, 0, 0.2, 1) both; }
 .hero-text { animation: hero-text 800ms 350ms var(--ease-route) both; }
+/* Après l’ouverture : le dessin de la crête attend que le rideau se lève. */
+.intro .hero-ridge { animation-delay: 1000ms; }
+.intro .hero-ridge-line { animation-delay: 1150ms; }
+.intro .hero-text { animation-delay: 950ms; }
 @keyframes ridge-rise { from { transform: translateY(36px); } }
 @keyframes ridge-draw { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
 @keyframes hero-text { from { opacity: 0; transform: translateY(14px); } }

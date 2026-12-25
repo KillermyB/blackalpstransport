@@ -1,6 +1,6 @@
 "use client";
 
-import { bookingConfig } from "@/lib/booking/types";
+import { bookingConfig } from "@/lib/booking/config";
 import type { FieldName } from "./draft";
 import { formatTime } from "./dates";
 import { describedBy, FieldError, fieldId, PhoneLink } from "./fields";

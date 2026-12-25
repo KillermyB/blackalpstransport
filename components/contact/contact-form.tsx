@@ -2,8 +2,9 @@
 
 import { MessageCircle } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from "react";
+import { TextLink } from "@/components/service/text-link";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { contactSchema, type ContactResponse } from "@/lib/booking/types";
+import type { ContactResponse } from "@/lib/booking/types";
 import { mailHref, site, telHref, whatsappHref } from "@/lib/site";
 
 const names = ["nom", "email", "telephone", "message"] as const;
@@ -41,6 +42,9 @@ const compose = (v: Values) =>
 
 const isName = (key: unknown): key is Name => names.includes(key as Name);
 
+/** Les règles de validation se chargent dès que l'on touche au formulaire, pas avec la page. */
+const loadSchema = () => import("@/lib/booking/types");
+
 export function ContactForm() {
   const [values, setValues] = useState<Values>(empty);
   const [errors, setErrors] = useState<Errors>({});
@@ -67,7 +71,14 @@ export function ContactForm() {
     event.preventDefault();
     if (status.kind === "sending") return;
     const trap = String(new FormData(event.currentTarget).get("site") ?? "");
-    const parsed = contactSchema.safeParse({ ...values, site: trap });
+    let parsed;
+    try {
+      const { contactSchema } = await loadSchema();
+      parsed = contactSchema.safeParse({ ...values, site: trap });
+    } catch {
+      setStatus({ kind: "failed", reason: "error" });
+      return;
+    }
     if (!parsed.success) {
       const next: Errors = {};
       for (const issue of parsed.error.issues) {
@@ -116,16 +127,18 @@ export function ContactForm() {
 
   if (status.kind === "sent") {
     return (
-      <div ref={resultRef} tabIndex={-1} role="status" className="outline-none">
-        <h2 className="display-md">Votre message est parti</h2>
-        <p className="mt-4 max-w-[46ch]">
-          Nous vous répondons à l’adresse <span className="font-medium break-words">{status.email}</span> ou par
-          téléphone. En cas d’urgence, appelez-nous au{" "}
-          <a href={telHref} className="nums whitespace-nowrap underline underline-offset-4">{site.phone}</a>.
-        </p>
-        <Button variant="outline" className="mt-7" onClick={() => setStatus({ kind: "idle" })}>
-          Écrire un autre message
-        </Button>
+      <div ref={resultRef} tabIndex={-1} role="status" className={`${spread} outline-none`}>
+        <h2 className={`${heading} lg:col-span-5`}>Votre message est parti</h2>
+        <div className="lg:col-span-6 lg:col-start-7">
+          <p className="lead max-w-[46ch]">
+            Nous vous répondons à l’adresse <span className="font-medium break-words">{status.email}</span> ou par
+            téléphone. En cas d’urgence, appelez-nous au{" "}
+            <a href={telHref} className="nums whitespace-nowrap underline underline-offset-4">{site.phone}</a>.
+          </p>
+          <Button variant="outline" className="mt-7" onClick={() => setStatus({ kind: "idle" })}>
+            Écrire un autre message
+          </Button>
+        </div>
       </div>
     );
   }
@@ -135,14 +148,20 @@ export function ContactForm() {
   const failed = status.kind === "failed" ? failure[status.reason] : null;
 
   return (
-    <>
-      <h2 className="display-md">Écrire un message</h2>
-      <p className="mt-2 mb-8 text-granit">Les quatre champs sont obligatoires.</p>
-      <form ref={formRef} onSubmit={onSubmit} action="/api/contact" method="post" noValidate className="grid gap-6">
+    <div className={spread}>
+      <div className="lg:col-span-5">
+        <h2 className={heading}>Écrire un message</h2>
+        <p className="mt-5 max-w-[34ch] text-granit">
+          Les quatre champs sont obligatoires. Pour un trajet, la réservation en ligne vous demande aussi la date, le lieu
+          et le véhicule.
+        </p>
+        <TextLink href="/reservation" className="mt-3">Réserver un trajet</TextLink>
+      </div>
+      <form ref={formRef} onSubmit={onSubmit} action="/api/contact" method="post" noValidate onFocus={() => void loadSchema().catch(() => {})} className="relative grid gap-9 lg:col-span-6 lg:col-start-7">
         <Field name="nom" label="Nom" error={errors.nom}>
           {(p) => <input {...p} type="text" autoComplete="name" maxLength={100} value={values.nom} onChange={(e) => set("nom", e.target.value)} className={control(errors.nom)} />}
         </Field>
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-9 sm:grid-cols-2">
           <Field name="email" label="E-mail" error={errors.email}>
             {(p) => <input {...p} type="email" autoComplete="email" maxLength={160} value={values.email} onChange={(e) => set("email", e.target.value)} className={control(errors.email)} />}
           </Field>
@@ -151,7 +170,7 @@ export function ContactForm() {
           </Field>
         </div>
         <Field name="message" label="Message" error={errors.message}>
-          {(p) => <textarea {...p} rows={6} maxLength={2000} value={values.message} onChange={(e) => set("message", e.target.value)} className={`${control(errors.message)} min-h-40 resize-y py-3 leading-normal`} />}
+          {(p) => <textarea {...p} rows={4} maxLength={2000} value={values.message} onChange={(e) => set("message", e.target.value)} className={`${control(errors.message)} min-h-36 resize-y py-2 leading-normal`} />}
         </Field>
 
         {/* Champ piège pour les robots : invisible, hors tabulation. */}
@@ -184,18 +203,22 @@ export function ContactForm() {
           </Button>
           <p className="small max-w-[36ch] text-granit">
             Vos données servent à vous répondre.{" "}
-            <a href="/privacy" className="inline-block py-1 underline underline-offset-4 hover:text-encre">Protection des données</a>
+            <a href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-encre">Protection des données</a>
           </p>
         </div>
         <p role="status" className="sr-only">{sending ? "Envoi en cours" : ""}</p>
       </form>
-    </>
+    </div>
   );
 }
 
+const spread = "grid gap-x-12 gap-y-12 lg:grid-cols-12";
+const heading = "display-xl max-w-[9ch]";
+
+/** Des lignes à remplir, comme sur une carte de correspondance. */
 const control = (error?: string) =>
-  `block min-h-12 w-full rounded-control border bg-white px-4 text-[1.0625rem] text-encre transition-colors duration-150 focus:border-encre focus-visible:outline-offset-1 ${
-    error ? "border-erreur" : "border-encre/50 hover:border-encre"
+  `block min-h-12 w-full rounded-none border-b bg-transparent text-[1.1875rem] text-encre transition-colors duration-150 focus:border-encre focus-visible:outline-offset-4 ${
+    error ? "border-erreur" : "border-encre/55 hover:border-encre"
   }`;
 
 type ControlProps = {
@@ -212,7 +235,7 @@ function Field({
   const id = `contact-${name}`;
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block font-medium">{label}</label>
+      <label htmlFor={id} className="small mb-1.5 block text-granit">{label}</label>
       {children({
         id, name, required: true, "aria-invalid": Boolean(error),
         "aria-describedby": error ? `${id}-erreur` : undefined,

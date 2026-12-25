@@ -1,12 +1,11 @@
 "use client";
 
 import { ChevronDown, Menu, Phone, X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { logo } from "@/lib/media";
+import { Logo } from "@/components/ui/logo";
 import { mainNav, services, site, telHref } from "@/lib/site";
 
 export function Header() {
@@ -79,7 +78,7 @@ export function Header() {
       />
       <div className="wrap flex h-20 items-center justify-between gap-6">
         <Link href="/" className="shrink-0" aria-label="Black Alps Transport, accueil">
-          <Image src={logo.src} alt="" width={logo.width} height={logo.height} sizes="136px" preload className="logo-crisp h-[54px] w-auto" />
+          <Logo className="h-[58px] w-auto" />
         </Link>
 
         <nav aria-label="Navigation principale" className="hidden items-center gap-1 lg:flex">
@@ -154,7 +153,7 @@ export function Header() {
         className="m-0 h-dvh max-h-none w-full max-w-none bg-laque text-neige backdrop:bg-laque"
       >
         <div className="wrap flex h-20 items-center justify-between">
-          <Image src={logo.src} alt="" width={logo.width} height={logo.height} sizes="136px" className="logo-crisp h-[54px] w-auto" />
+          <Logo className="h-[58px] w-auto" />
           <button
             type="button"
             onClick={() => setMenuOpen(false)}
@@ -185,6 +184,10 @@ export function Header() {
               <Phone aria-hidden size={18} strokeWidth={1.5} /> {site.phone}
             </ButtonLink>
           </div>
+          <p className="mt-6 flex flex-wrap gap-x-6">
+            <a className="inline-flex min-h-11 items-center text-neige/80" href={site.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>
+            <a className="inline-flex min-h-11 items-center text-neige/80" href={site.facebook} target="_blank" rel="noopener noreferrer">Facebook</a>
+          </p>
         </nav>
       </dialog>
     </header>
