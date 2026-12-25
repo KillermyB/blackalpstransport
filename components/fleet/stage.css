@@ -122,5 +122,5 @@
   .stage-line { padding-bottom: 0.5rem; }
   .stage-line > * { align-self: end; }
   .stage-scale { grid-template-columns: repeat(16, minmax(0, 1fr)); }
-  .stage-digit { height: 4.5rem; justify-content: flex-start; padding-left: 0.875rem; font-size: clamp(1.625rem, 2.3vw, 2.25rem); }
+  .stage-digit { height: 4.5rem; font-size: clamp(1.625rem, 2.3vw, 2.25rem); }
 }

@@ -2,6 +2,7 @@
 
 import { ArrowRight, ArrowUpRight, Check, Copy, Minus, Plus, Printer, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { fromZurich } from "@/components/booking/dates";
 import { usePrintSheet } from "@/components/business/print-sheet";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -123,7 +124,7 @@ function Board({ active }: { active: boolean }) {
   };
   const reset = () => {
     setUndo({ said: "Votre horaire est remplacé par l’exemple.", days: state.days });
-    setState((s) => ({ ...s, days: { ...s.days, [s.occasion]: undefined } }));
+    flushSync(() => setState((s) => ({ ...s, days: { ...s.days, [s.occasion]: undefined } })));
     document.getElementById(`${id}-ajouter`)?.focus({ preventScroll: true });
   };
   const restore = () => {
@@ -175,10 +176,10 @@ function Board({ active }: { active: boolean }) {
         </fieldset>
         <div role="group" aria-label="Décaler tout l’horaire" className="composer-shift">
           <span aria-hidden>Décaler tout l’horaire</span>
-          <button type="button" disabled={!earlier} onClick={() => earlier && update(earlier)} aria-label="Avancer tout l’horaire de 15 minutes">
+          <button type="button" aria-disabled={!earlier} onClick={() => earlier && update(earlier)} aria-label="Avancer tout l’horaire de 15 minutes">
             <Minus aria-hidden size={18} strokeWidth={1.5} /> 15&nbsp;min
           </button>
-          <button type="button" disabled={!later} onClick={() => later && update(later)} aria-label="Retarder tout l’horaire de 15 minutes">
+          <button type="button" aria-disabled={!later} onClick={() => later && update(later)} aria-label="Retarder tout l’horaire de 15 minutes">
             <Plus aria-hidden size={18} strokeWidth={1.5} /> 15&nbsp;min
           </button>
         </div>
@@ -290,7 +291,7 @@ function Board({ active }: { active: boolean }) {
           {issue === "past" && "Cette date est déjà passée. "}
           {issue === "far" && "La réservation en ligne s’arrête à un an. Pour cette date, envoyez l’horaire par WhatsApp. "}
           {issue === "soon" && <>Pour partir dans moins de {bookingConfig.minNoticeHours}&nbsp;heures, appelez-nous au <a href={telHref} className="nums whitespace-nowrap font-medium text-encre underline underline-offset-4">{site.phone}</a>. </>}
-          {!issue && group > 16 && "Le Sprinter prend 16\u00A0personnes. Pour un groupe plus grand, nous prévoyons plusieurs véhicules ou plusieurs trajets. "}
+          {!issue && group > 16 && "Le Sprinter prend 16\u00A0personnes. Pour un groupe plus grand, nous cherchons la solution avec vous, avec plusieurs véhicules ou plusieurs trajets. "}
           {whatsapp.tooLong && "Cet horaire est trop long pour s’écrire tout seul dans WhatsApp\u00A0: il est copié quand vous ouvrez la conversation, il reste à le coller. "}
           {!issue && !several && online.tooLong && "En ligne, une mise à disposition s’arrête à 14\u00A0heures. "}
           {!issue && (several

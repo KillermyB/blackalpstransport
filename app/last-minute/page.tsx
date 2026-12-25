@@ -23,7 +23,7 @@ export default function LastMinutePage() {
       <Share />
       <CtaBand
         title="Un autre jour, une autre heure"
-        text="Hors de ces offres, vous choisissez votre date, votre heure et votre véhicule. Nous vous répondons avec le prix et la confirmation."
+        text="Hors de ces offres, vous choisissez votre date, votre heure et votre véhicule. Nous vérifions la disponibilité et vous donnons le prix."
       />
     </>
   );

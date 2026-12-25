@@ -42,9 +42,9 @@
   border: 1px solid rgb(16 20 22 / 0.25); border-radius: var(--radius-control); color: var(--color-encre);
   transition: border-color 150ms, background-color 150ms, opacity 150ms;
 }
-.composer-shift button:hover { border-color: rgb(16 20 22 / 0.6); }
+@media (hover: hover) { .composer-shift button:not([aria-disabled="true"]):hover { border-color: rgb(16 20 22 / 0.6); } }
 .composer-shift button:active { background: var(--color-givre); }
-.composer-shift button:disabled { opacity: 0.4; pointer-events: none; }
+.composer-shift button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
 
 .runs { border-top: 1px solid var(--color-encre); }
 .runs .run { position: relative; padding: 1rem 0 1.125rem; border-bottom: 1px solid rgb(16 20 22 / 0.15); background: var(--color-neige); }
@@ -107,7 +107,7 @@
   display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.5rem; font-weight: 500;
   text-decoration: underline 1px rgb(16 20 22 / 0.35); text-underline-offset: 6px; transition: text-decoration-color 200ms;
 }
-.composer-keep button:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .composer-keep button:hover { text-decoration-color: var(--trace); text-decoration-thickness: 2px; } }
 .composer-text { flex-basis: 100%; margin-top: 0.75rem; padding: 1rem; background: var(--color-givre); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 
 /* L'horaire imprimé (run-sheet.tsx). */
@@ -149,7 +149,7 @@
 @media (min-width: 64rem) {
   .composer { margin-top: 4rem; }
   .composer-top { grid-template-columns: 1fr auto; align-items: center; }
-  .run { grid-template-columns: 13.5rem minmax(0, 6fr) minmax(0, 3.2fr) 8.5rem 2.75rem; column-gap: clamp(1.25rem, 2.6vw, 2.5rem); }
+  .run { grid-template-columns: 13.5rem minmax(0, 5.4fr) minmax(0, 3.8fr) 8.5rem 2.75rem; column-gap: clamp(1.25rem, 2.6vw, 2.5rem); }
   .run-head { display: grid; padding-bottom: 0.75rem; color: var(--color-granit); }
   .runs .run { padding-block: 1.125rem; border: 0; align-items: end; }
   .runs .run:last-child { padding-bottom: 2rem; }

@@ -18,7 +18,7 @@ export function RunSheet({ occasion, rows, date, people }: Plan) {
             <Logo size="large" />
             <p className="run-sheet-title">{occasionById(occasion).label}</p>
             {isRealDate(date) && <p className="run-sheet-date">{formatDate(date)}</p>}
-            <p>{summary(rows)}{people && `, environ ${people}\u00A0personnes`}</p>
+            <p>{summary(rows)}{people && `, environ ${people}\u00A0personne${Number(people) > 1 ? "s" : ""}`}</p>
           </td>
         </tr>
         {rows.map((r, i) => (

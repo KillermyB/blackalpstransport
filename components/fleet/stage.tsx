@@ -155,7 +155,7 @@ export function Stage() {
               <span
                 key={r.id}
                 style={{ gridColumn: `span ${r.to - r.from + 1}` }}
-                className={`small pl-3.5 transition-colors duration-200 ${r.id === id ? "text-neige" : "text-brume"}`}
+                className={`small transition-colors duration-200 ${r.id === id ? "text-neige" : "text-brume"}`}
               >
                 {shortName(r.id)}
               </span>

@@ -23,7 +23,7 @@ export function SideDoor() {
             <span className="block">qu’il vous faut</span>
           </h2>
           <div data-reveal className="max-w-[40ch]">
-            <p className="text-[1.375rem] leading-snug">Pour monter et pour vous installer. Le chauffeur est là pour vous aider.</p>
+            <p className="text-[1.375rem] leading-snug">Pour monter et pour vous installer. Dites-nous l’aide dont vous avez besoin, nous la prévoyons avec vous.</p>
             <h3 className="mt-8 font-medium">Sur le côté, par la porte avec marchepied</h3>
             <p className="mt-2 text-encre/85">
               Pour les personnes qui marchent, avec ou sans aide, et pour celles qui les accompagnent. Le marchepied rend la montée

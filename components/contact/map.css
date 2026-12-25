@@ -3,7 +3,7 @@
 
 /* Sur téléphone, le plan est plus large que l'écran et l'est du pays sort du cadre : Granges reste lisible au centre. */
 .gmap-sheet { overflow: clip; margin-block: 1.5rem 0.5rem; }
-.gmap-plan { position: relative; isolation: isolate; width: 158%; margin-left: -3%; background: var(--color-neige); }
+.gmap-plan { position: relative; isolation: isolate; width: 158%; margin-left: 0; background: var(--color-neige); }
 @media (min-width: 40rem) { .gmap-plan { width: 112%; } }
 @media (min-width: 64rem) {
   .gmap-edge { padding-right: 2.5rem; }
@@ -39,6 +39,16 @@
 .gmap-name[data-to="crans-montana"] > span { left: auto; right: -0.75rem; bottom: 0.35rem; }
 @media (min-width: 80rem) { .gmap-name[data-to="zermatt"] > span { left: auto; right: 0; top: -1.6rem; } }
 .gmap-home > span { left: 0.35rem; top: -0.1rem; color: var(--color-lueur); }
+
+@media (max-width: 79.99rem) {
+  .gmap-name[data-to="geneve-aeroport"] > span { top: 0.5rem; left: -1.9rem; translate: none; }
+  .gmap-name[data-to="zermatt"] > span { top: 0.75rem; }
+}
+@media (min-width: 80rem) {
+  .gmap-name[data-to="saas-fee"] > span { left: 1.1rem; }
+  /* La durée de Verbier s'écrit à la place du nom de Zermatt. */
+  .gmap:has([data-to="verbier"]:is(:hover, :focus-visible)) .gmap-name[data-to="zermatt"] { --rest: 0; }
+}
 
 /* Quand un trajet est allumé, les autres noms s'effacent un peu. */
 .gmap:has([data-to]:is(:hover, :focus-visible)) .gmap-name { --rest: 0.45; }

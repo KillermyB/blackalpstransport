@@ -17,14 +17,14 @@ export function Interior() {
       <div className="cabin-spread">
         <figure className="cabin-main">
           <Photo name="s-interieur-arriere" sizes="(max-width: 1023px) 100vw, 60vw" className="cabin-frame" focus="50% 58%" />
-          <figcaption className="small text-granit">Places arrière de la Classe S, en cuir clair matelassé, avec écrans.</figcaption>
+          <figcaption className="small text-granit">Places arrière de la Classe&nbsp;S, en cuir clair matelassé, avec écrans.</figcaption>
         </figure>
         <div className="cabin-text">
           <h2 className="display-xl" data-reveal>Travailler ou se reposer</h2>
           <p className="lead mt-6 max-w-[34ch]">
             Relisez un dossier, passez un appel, ou fermez les yeux jusqu’à l’arrivée.
           </p>
-          <p className="mt-5 max-w-[36ch] text-granit">Vos conversations, vos invités et vos déplacements restent confidentiels.</p>
+          <p className="mt-5 max-w-[36ch] text-granit">Ce que vous dites à bord ne regarde que&nbsp;vous.</p>
         </div>
         <figure className="cabin-detail">
           <Photo name="s-console" sizes="(max-width: 1023px) 56vw, 24vw" className="aspect-[3/4]" focus="50% 62%" />
@@ -56,7 +56,7 @@ export function Interior() {
         </ul>
         <div className="mt-10 grid gap-x-12 gap-y-4 lg:mt-14 lg:grid-cols-12 lg:items-end">
           <p className="max-w-[58ch] text-granit lg:col-span-7">
-            Adresse exacte, entrée à utiliser, état de la route, marge pour le trafic&nbsp;: nous voyons ces détails avant de venir. Pour
+            Adresse exacte, entrée à utiliser, état de la route, marge pour le trafic&nbsp;: nous vérifions ces détails avant de venir. Pour
             plusieurs navettes le même jour, nous préparons le plan des trajets avec vous.
           </p>
           <p className="flex flex-wrap gap-x-8 gap-y-1 lg:col-span-5 lg:justify-end">

@@ -5,8 +5,8 @@ export const typo = (s: string) => s.replace(/'/g, "’").replace(/ ([:;?!])/g, 
 
 /** « Mercedes Classe S » devient « la Classe S » dans les boutons. */
 export const withArticle: Record<VehicleId, string> = {
-  "classe-s": "la Classe S",
-  "classe-v": "la Classe V",
+  "classe-s": "la Classe\u00A0S",
+  "classe-v": "la Classe\u00A0V",
   sprinter: "le Sprinter",
   pmr: "le Sprinter adapté",
 };

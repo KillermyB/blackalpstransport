@@ -16,8 +16,8 @@ export function Guests() {
             Souhaitez-vous que le chauffeur attende avec un&nbsp;panneau&nbsp;?
           </h3>
           <p className="mt-3 max-w-[44ch] text-granit">
-            Écrivez le nom&nbsp;: il part avec votre demande, sur un panneau prêt à afficher. Nous vous confirmons si c’est possible en
-            même temps que le prix.
+            Écrivez le nom&nbsp;: il part avec votre demande, sur un panneau prêt à afficher. Avec le prix,
+            nous vous disons si c’est&nbsp;possible.
           </p>
         </div>
         <figure className="guests-photo">

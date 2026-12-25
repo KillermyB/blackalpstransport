@@ -26,7 +26,7 @@ export function Footer() {
   return (
     <footer className="site-footer bg-laque pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-neige sm:pb-8">
       <div className="wrap">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 border-t border-neige/15 pt-10 sm:gap-x-12 lg:grid-cols-[minmax(0,2.1fr)_auto_auto_auto] lg:gap-x-[clamp(2.5rem,5vw,5.5rem)] lg:pt-14">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 pt-10 sm:gap-x-12 lg:grid-cols-[minmax(0,2.1fr)_auto_auto_auto] lg:gap-x-10 xl:grid-cols-[calc((100%+3rem)*7/12-3rem)_auto_auto_max-content] xl:justify-between xl:gap-x-12 lg:pt-14">
           <div className="max-lg:col-span-2">
             <h2 className={heading}>Nous joindre</h2>
             <a href={telHref} className="nums display-lg mt-2 inline-block py-1 sm:whitespace-nowrap">
@@ -59,7 +59,7 @@ export function Footer() {
 
         <div className="mt-6 flex flex-wrap items-baseline gap-x-7 gap-y-1 text-[0.9375rem] text-brume lg:mt-8">
           <p>© {site.legalName}</p>
-          <GrangesNow className="min-h-[2lh] max-lg:order-last max-lg:w-full sm:min-h-[1lh]" />
+          <GrangesNow className="min-h-[2lh] max-xl:order-last max-xl:w-full sm:min-h-[1lh]" />
           <ul className="flex flex-wrap gap-x-7 lg:ml-auto">
             <Item href="/privacy">Protection des données</Item>
             <Item href="/mentions-legales">Mentions légales</Item>

@@ -162,6 +162,8 @@ export function Viewer() {
   };
 
   const onKey = (e: KeyboardEvent) => {
+    // Alt + flèche reste le retour du navigateur.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const to = { ArrowLeft: goal.current - 1, ArrowRight: goal.current + 1, Home: 0, End: (shown?.items.length ?? 1) - 1 }[e.key];
     if (to !== undefined) go(to);
     // Les touches de défilement ne doivent pas faire bouger la page cachée derrière.

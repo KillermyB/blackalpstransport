@@ -168,6 +168,8 @@ export function ProfileExplorer() {
   // Pendant que la crête change de forme, le chiffre suit le tracé affiché.
   const alt = view.alts === altsOf(d) ? now.alt : Math.round(altOnLine(view.alts, view.f) / 10) * 10;
   const arrived = view.f === 1;
+  const plays = ["Arrêter", "Continuer la route", "Faire la route depuis Granges"];
+  const play = plays[playing ? 0 : view.f > 0 && !arrived ? 1 : 2];
   const top = highest(d);
 
   return (
@@ -243,7 +245,12 @@ export function ProfileExplorer() {
                 className="-ml-1 inline-flex min-h-11 items-center gap-2.5 rounded-control px-1 font-medium underline decoration-neige/35 underline-offset-[6px] transition-colors duration-200 ease-route hover:decoration-neige motion-reduce:hidden"
               >
                 {playing ? <Square aria-hidden size={16} strokeWidth={1.5} /> : <Play aria-hidden size={16} strokeWidth={1.5} />}
-                {playing ? "Arrêter" : view.f > 0 && !arrived ? "Continuer la route" : "Faire la route depuis Granges"}
+                {/* Les trois libellés occupent la même place : la page ne bouge pas quand la route démarre. */}
+                <span className="grid text-left">
+                  {plays.map((label) => (
+                    <span key={label} aria-hidden={label !== play} className={`col-start-1 row-start-1 ${label === play ? "" : "invisible"}`}>{label}</span>
+                  ))}
+                </span>
               </button>
               <ShareLink
                 path={`/#${anchor(d)}`}

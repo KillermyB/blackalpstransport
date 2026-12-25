@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, type PointerEvent, type ReactNode } from "react";
 import { RIDGE, front, nearest, order, ridge, seasonAt, wrap, type SeasonId } from "./seasons-year";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -91,6 +91,16 @@ export function SeasonsStage({ open, names, children }: { open: SeasonId; names:
     };
   }, [check, chosen, draw, open]);
 
+  // L'événement du navigateur, pas `onChange` : le glissement coche les boutons sans passer par React,
+  // qui croirait ensuite l'ancien choix toujours coché et ne dirait rien.
+  const onPick = useEffectEvent(() => void choose(chosen()));
+  useEffect(() => {
+    const el = stage.current!;
+    const pick = () => onPick();
+    el.addEventListener("change", pick);
+    return () => el.removeEventListener("change", pick);
+  }, []);
+
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || !e.isPrimary) return;
     cancelAnimationFrame(frame.current);
@@ -157,11 +167,11 @@ export function SeasonsStage({ open, names, children }: { open: SeasonId; names:
         <legend className="sr-only">Saison</legend>
         <span className="seasons-mark" aria-hidden="true" />
         <span className="seasons-mark seasons-mark-next" aria-hidden="true" />
-        {order.map((id, i) => (
+        {order.map((id) => (
           <label key={id} className="seasons-name">
             <input
-              type="radio" name="saison" value={id} defaultChecked={id === open} autoComplete="off"
-              aria-describedby={`saison-${id}`} onChange={() => choose(i)}
+              type="radio" name="saison" value={id} data-pick={id} defaultChecked={id === open} autoComplete="off"
+              aria-describedby={`saison-${id}`}
             />
             {names[id]}
           </label>

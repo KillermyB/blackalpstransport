@@ -79,6 +79,8 @@ export function Relay() {
   };
   /** Au clavier, d'année en année. */
   const onKeyDown = (e: KeyboardEvent) => {
+    // Alt + flèche reste le retour du navigateur.
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const now = Math.round(year);
     const to = { ArrowRight: now + 1, ArrowUp: now + 1, ArrowLeft: now - 1, ArrowDown: now - 1, PageUp: now + 4, PageDown: now - 4, Home: FIRST, End: LAST }[e.key];
     if (to === undefined) return;

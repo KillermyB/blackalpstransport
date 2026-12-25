@@ -23,14 +23,14 @@ export function DestinationLine({ children }: { children?: ReactNode }) {
         id="aller-a" name="arrivee" label="Je vais à" placeholder="Ville ou aéroport" className="place-line place-line-large"
         value={arrivee} other={depart} onValue={setArrivee} describedBy="aller-a-route"
       />
-      <p id="aller-a-route" aria-live="polite" className="nums mt-3 min-h-[2lh] text-brume sm:min-h-[1lh]">
+      <p id="aller-a-route" aria-live="polite" className="small nums mt-2 min-h-[1lh] text-brume">
         {route && (
           <>
             {depart.trim() ? "" : "Depuis Granges\u00A0: "}{route.km}&nbsp;km, environ {formatDuration(route.minutes)} sans trafic.
           </>
         )}
       </p>
-      <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+      <div className="mt-4 grid sm:mt-6 grid-cols-1 gap-x-12 gap-y-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <PlaceCombobox
           id="partir-de" name="depart" label="En partant de" placeholder="Adresse ou ville" optional className="place-line"
           value={depart} other={arrivee} onValue={setDepart}

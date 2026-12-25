@@ -45,14 +45,14 @@ html:not(.js) .seasons-js { display: none; }
 .seasons-texts { display: grid; padding: 1.25rem var(--edge) 0; }
 .seasons-text { grid-area: 1 / 1; visibility: hidden; opacity: 0; }
 
-.seasons:has([value="printemps"]:checked) { --p: 0; }
-.seasons:has([value="ete"]:checked) { --p: 1; }
-.seasons:has([value="automne"]:checked) { --p: 2; }
-.seasons:has([value="hiver"]:checked) { --p: 3; }
-.seasons:has([value="printemps"]:checked) [data-season="printemps"],
-.seasons:has([value="ete"]:checked) [data-season="ete"],
-.seasons:has([value="automne"]:checked) [data-season="automne"],
-.seasons:has([value="hiver"]:checked) [data-season="hiver"] { display: block; visibility: visible; opacity: 1; }
+.seasons:has([data-pick="printemps"]:checked) { --p: 0; }
+.seasons:has([data-pick="ete"]:checked) { --p: 1; }
+.seasons:has([data-pick="automne"]:checked) { --p: 2; }
+.seasons:has([data-pick="hiver"]:checked) { --p: 3; }
+.seasons:has([data-pick="printemps"]:checked) [data-season="printemps"],
+.seasons:has([data-pick="ete"]:checked) [data-season="ete"],
+.seasons:has([data-pick="automne"]:checked) [data-season="automne"],
+.seasons:has([data-pick="hiver"]:checked) [data-season="hiver"] { display: block; visibility: visible; opacity: 1; }
 .seasons-text { transition: opacity 260ms var(--ease-route); }
 
 @media (min-width: 64rem) {

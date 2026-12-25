@@ -129,7 +129,8 @@ export function Header() {
           <button
             type="button"
             {...invoke("show-modal")}
-            onClick={() => !menuRef.current?.open && menuRef.current?.showModal()}
+            // Le navigateur qui connaît `command` ouvre le menu lui-même.
+            onClick={() => !("command" in HTMLButtonElement.prototype) && !menuRef.current?.open && menuRef.current?.showModal()}
             aria-label="Ouvrir le menu"
             aria-haspopup="dialog"
             className="-mr-3 inline-flex size-12 items-center justify-center rounded-control lg:hidden"
@@ -153,7 +154,7 @@ export function Header() {
               <button
                 type="button"
                 {...invoke("close")}
-                onClick={closeMenu}
+                onClick={() => menuRef.current?.open && !("command" in HTMLButtonElement.prototype) && closeMenu()}
                 aria-label="Fermer le menu"
                 className="-mr-3 inline-flex size-12 items-center justify-center rounded-control"
               >

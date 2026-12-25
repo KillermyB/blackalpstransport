@@ -6,8 +6,8 @@ import { Photo } from "@/components/ui/photo";
 import "./outings.css";
 
 const groups = [
-  { size: "1 à 3", vehicle: "Classe S", query: "vehicule=classe-s" },
-  { size: "4 à 7", vehicle: "Classe V", query: "vehicule=classe-v&passagers=4" },
+  { size: "1 à 3", vehicle: "Classe\u00A0S", query: "vehicule=classe-s" },
+  { size: "4 à 7", vehicle: "Classe\u00A0V", query: "vehicule=classe-v&passagers=4" },
   { size: "8 à 16", vehicle: "Sprinter", query: "vehicule=sprinter&passagers=8" },
 ];
 

@@ -24,13 +24,25 @@ export function DriverNotes() {
 
   const shares = useSyncExternalStore(() => () => {}, canShare, () => false);
 
-  const sync = () => {
+  const sync = useEffectEvent(() => {
     if (form.current) setAnswers(readAnswers(new FormData(form.current)));
-  };
-  const syncEarly = useEffectEvent(sync);
+  });
   useEffect(() => {
-    const frame = requestAnimationFrame(() => syncEarly());
+    const frame = requestAnimationFrame(() => sync());
     return () => cancelAnimationFrame(frame);
+  }, []);
+
+  // Les événements du navigateur, pas `onChange` : après « Tout effacer », React croirait la même
+  // réponse encore cochée et la fiche resterait vide.
+  useEffect(() => {
+    const el = form.current!;
+    const read = () => sync();
+    el.addEventListener("input", read);
+    el.addEventListener("change", read);
+    return () => {
+      el.removeEventListener("input", read);
+      el.removeEventListener("change", read);
+    };
   }, []);
 
   useEffect(() => {
@@ -74,7 +86,6 @@ export function DriverNotes() {
           <form
             ref={form}
             autoComplete="off"
-            onChange={sync}
             onSubmit={(e) => e.preventDefault()}
             onReset={() => { setAnswers(noAnswers); setNotice("cleared"); sheet.current?.focus(); }}
             id="notes-questions"

@@ -32,7 +32,7 @@ export function Hero() {
     <section className="une bg-laque text-neige" suppressHydrationWarning>
       <HeroNight />
       <picture>
-        <source media="(max-aspect-ratio: 1/1)" srcSet={tallSet} sizes="max(100vw, 64vh)" />
+        <source media="(max-aspect-ratio: 1/1)" srcSet={tallSet} sizes="max(100vw, 61.3vh)" />
         {/* eslint-disable-next-line jsx-a11y/alt-text -- alt vient de getImageProps */}
         <img {...wideImg} className="une-plate une-photo" />
       </picture>

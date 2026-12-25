@@ -39,11 +39,11 @@ export function Board() {
                   <td role="cell" className="board-time">{formatDuration(a.minutes)}</td>
                   <td role="cell" className="board-km">{a.km}&nbsp;km</td>
                   <td role="cell" className="board-actions">
-                    <Link href={`/reservation?arrivee=${place}`} className={`${action} bg-neige text-laque [--btn-fill:var(--color-lueur)] [--btn-ink:var(--color-laque)]`}>
+                    <Link prefetch={false} href={`/reservation?arrivee=${place}`} className={`${action} bg-neige text-laque [--btn-fill:var(--color-lueur)] [--btn-ink:var(--color-laque)]`}>
                       Y aller<span className="sr-only">&nbsp;: {a.name}</span>
                       <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
                     </Link>
-                    <Link href={`/reservation?depart=${place}`} className={`${action} border border-neige/30 [--btn-fill:var(--color-neige)] [--btn-ink:var(--color-laque)]`}>
+                    <Link prefetch={false} href={`/reservation?depart=${place}`} className={`${action} border border-neige/30 [--btn-fill:var(--color-neige)] [--btn-ink:var(--color-laque)]`}>
                       En revenir<span className="sr-only">&nbsp;: {a.name}</span>
                       <ArrowDownLeft aria-hidden size={18} strokeWidth={1.5} />
                     </Link>
