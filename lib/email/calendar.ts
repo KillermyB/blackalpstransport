@@ -21,7 +21,7 @@ export function confirmedCalendar(t: TripMail, created: number): string {
     ].join("\n");
     return [
       "BEGIN:VEVENT",
-      `UID:${icalUid(start, l.sens)}`,
+      `UID:${icalUid(start, l.sens, t.vehicule)}`,
       "SEQUENCE:1",
       `DTSTAMP:${icalStamp(created)}`,
       `DTSTART:${icalStamp(start)}`,

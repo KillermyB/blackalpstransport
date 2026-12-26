@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CtaBand } from "@/components/site/cta-band";
+import { LegalToc } from "./legal-toc";
 
 export type LegalSection = { id: string; title: string; body: ReactNode };
 
@@ -20,15 +21,7 @@ export function LegalPage({ title, lead, updated, sections }: {
           <nav aria-label="Sommaire" className="lg:col-span-4">
             <div className="lg:sticky lg:top-28">
               <h2 className="font-medium">Sur cette page</h2>
-              <ul className="mt-3">
-                {sections.map((s) => (
-                  <li key={s.id}>
-                    <a href={`#${s.id}`} className="inline-flex min-h-11 items-center leading-snug text-granit underline decoration-transparent underline-offset-4 transition-colors duration-200 hover:text-encre hover:decoration-encre">
-                      {s.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <LegalToc items={sections.map(({ id, title }) => ({ id, title }))} />
             </div>
           </nav>
           <div className="lg:col-span-7 lg:col-start-6">
@@ -51,7 +44,7 @@ export function LegalPage({ title, lead, updated, sections }: {
       </section>
       <CtaBand
         title="Une question sur ces pages&nbsp;?"
-        text="Écrivez-nous ou appelez-nous, nous vous répondons directement."
+        text="Écrivez-nous ou appelez-nous."
         href="/contact"
         action="Nous écrire"
       />

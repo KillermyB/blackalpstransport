@@ -86,6 +86,7 @@ L’adresse `reservation@` n’a pas besoin d’exister : quand un client répon
 | --- | --- | --- |
 | Demande bien arrivée | le client | tout de suite après sa demande ; il dit que rien n’est encore réservé |
 | Demande à confirmer | toi | au même moment, avec le bouton pour confirmer ou refuser |
+| Demande corrigée, à confirmer | toi | avec l’agenda Google, quand le client change un détail avant ta réponse ; il remplace le précédent |
 | Trajet confirmé | le client | quand tu confirmes, avec ton mot (prix, nom du chauffeur) et un fichier pour son agenda |
 | Pas disponible | le client | quand tu refuses |
 | Rappel | le client | la veille du trajet à 18 h ; un pour l’aller et un pour le retour |
@@ -99,10 +100,14 @@ Pour écrire au client, réponds simplement à la demande : ta réponse part che
 ## À savoir
 
 - **Le rappel se programme 30 jours à l’avance au plus.** Si tu confirmes un trajet plus lointain, il n’y a pas de rappel automatique, et la page te le dit. Pour un aller-retour, chaque trajet compte à part.
-- **Une demande reçoit une seule réponse.** Toucher deux fois « Confirmer » n’envoie pas deux e-mails. Sans l’agenda Google, cette protection dure 24 heures : ne rouvre pas un vieux lien pour confirmer de nouveau.
+- **Chaque e-mail « à confirmer » reçoit une seule réponse.** Toucher deux fois « Confirmer » n’envoie pas deux e-mails. Si tu rouvres le lien plus tard, la page montre la réponse déjà donnée.
+- **Sans l’agenda Google, le site oublie.** Seul l’appareil avec lequel tu as répondu s’en souvient. Après 24 heures, un vieux lien ouvert ailleurs pourrait envoyer une deuxième réponse : ne l’utilise plus.
+- **Le client corrige sa demande.** Avec l’agenda Google, tu reçois « Demande corrigée », et l’ancien lien ne répond plus. Sans l’agenda, tu reçois un deuxième e-mail avec la même référence, et les deux liens marchent : réponds toujours depuis le dernier.
+- **Un trajet passé ne se confirme plus.** Le client ne reçoit rien.
+- **Un numéro étranger sans indicatif n’a pas de bouton WhatsApp.** `06 12 34 56 78` peut venir de plusieurs pays : le message risquerait d’arriver chez un inconnu. Appelle, ou écris par e-mail.
 - **Le lien est privé.** Celui qui l’a peut répondre à ta place : ne transfère pas ces e-mails. Il cesse de marcher trois jours après le trajet.
 - **Changer la clé Resend annule les anciens liens.** Le site ne les reconnaît plus. Réponds alors aux demandes en cours depuis l’e-mail, et annule les rappels dans Resend si besoin.
-- **Un trajet déplacé dans l’agenda** ne change pas le rappel déjà programmé. Préviens le client, et annule ce rappel dans Resend.
+- **Un trajet déplacé dans l’agenda avant ta réponse** : la page te montre la nouvelle heure, et c’est elle que le client reçoit. **Après ta confirmation**, rien ne part et le rappel garde l’ancienne heure : préviens le client, et annule ce rappel dans Resend.
 
 ## Limites du compte gratuit
 
@@ -112,7 +117,7 @@ Une fois la limite du jour atteinte :
 - avec l’agenda Google, la demande y est inscrite et ton compte Gmail te prévient ;
 - sans l’agenda, le client voit que l’envoi n’a pas abouti et peut t’écrire par WhatsApp.
 
-Une même adresse reçoit au plus cinq copies en six heures, pour que personne ne puisse inonder la boîte de quelqu’un d’autre.
+Une même adresse reçoit au plus cinq copies en six heures, pour que personne ne puisse inonder la boîte de quelqu’un d’autre. Une même connexion internet envoie au plus une vingtaine de demandes par jour.
 
 ## Facultatif : freiner les envois abusifs
 

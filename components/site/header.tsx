@@ -3,11 +3,12 @@
 import { ChevronDown, Menu, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { LiveLogo } from "@/components/ui/live-logo";
 import { Logo } from "@/components/ui/logo";
 import { mainNav, services, site, telHref } from "@/lib/site";
+import { bookingHref } from "./booking-href";
 
 const social = [
   { href: site.instagram, label: "Instagram" },
@@ -24,7 +25,8 @@ export function Header() {
   const [solid, setSolid] = useState(false);
   const servicesRef = useRef<HTMLDetailsElement>(null);
   const menuRef = useRef<HTMLDialogElement>(null);
-  const hover = useRef({ timer: 0, openedAt: -Infinity });
+  const hover = useRef({ timer: 0, openedAt: -Infinity, scrollY: 0 });
+  const reservedAt = useRef(-Infinity);
 
   const closeServices = () => servicesRef.current?.removeAttribute("open");
   const closeMenu = () => menuRef.current?.close();
@@ -40,14 +42,29 @@ export function Header() {
       }
     }, open ? 90 : 220);
   };
+  /** Flèches haut et bas : du mot « Services » au premier lien, puis d'un lien à l'autre. */
+  const walkServices = (e: KeyboardEvent<HTMLDetailsElement>) => {
+    const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" && e.currentTarget.open ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    e.currentTarget.open = true;
+    const stops = [...e.currentTarget.querySelectorAll<HTMLElement>("summary, a")];
+    stops[stops.indexOf(e.target as HTMLElement) + step]?.focus({ preventScroll: true });
+  };
 
   useEffect(() => {
-    const onScroll = () => setSolid(window.scrollY > 24);
+    const onScroll = () => {
+      setSolid(window.scrollY > 24);
+      // La liste ne suit pas la lecture : au-delà d'un petit défilement, elle se referme.
+      if (!servicesRef.current?.open || Math.abs(window.scrollY - hover.current.scrollY) < 80) return;
+      if (servicesRef.current.contains(document.activeElement)) servicesRef.current.querySelector("summary")?.focus({ preventScroll: true });
+      closeServices();
+    };
     onScroll();
     const onDown = (e: globalThis.PointerEvent) => {
       if (!servicesRef.current?.contains(e.target as Node)) closeServices();
     };
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || !servicesRef.current?.open) return;
       closeServices();
       servicesRef.current.querySelector("summary")?.focus();
@@ -55,7 +72,9 @@ export function Header() {
     // Un lien vers la page déjà ouverte (logo, menus, pied de page) remonte en haut, ce que Next ne fait pas.
     const onClick = (e: globalThis.MouseEvent) => {
       const a = e.target instanceof Element && e.target.closest<HTMLAnchorElement>("a[href]");
-      if (!a || a.target || e.ctrlKey || e.metaKey || e.shiftKey || a.href.split("#")[0] !== location.href.split("#")[0]) return;
+      if (!a || a.target || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.pathname !== location.pathname) return;
+      // La page ouverte peut avoir gardé un choix dans son adresse (/flotte?personnes=9) : c'est la même page.
+      if (a.search && a.search !== location.search) return;
       // Le défilement doux est réservé à ces deux cas. En CSS sur toute la page, il se rejouait à chaque retour arrière.
       const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!a.hash) window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "instant" });
@@ -88,6 +107,7 @@ export function Header() {
   }, []);
 
   const linkCls = "inline-flex h-11 items-center rounded-control px-3 text-[0.9688rem]";
+  const booking = pathname === "/reservation";
   const link = (href: string) => ({ href, "aria-current": pathname === href ? ("page" as const) : undefined });
 
   return (
@@ -96,15 +116,15 @@ export function Header() {
       className="site-header safe-x group/header fixed inset-x-0 top-0 z-50 text-neige transition-colors delay-150 duration-200 has-[details[open]]:bg-laque has-[details[open]]:delay-0 data-solid:bg-laque data-solid:delay-0 forced-colors:bg-[Canvas]"
     >
       {/* Voile neutre : le menu reste lisible sur la neige, le ciel ou une façade rouge.
-          L’accueil a le sien, sur sa photo. */}
+          L’accueil a le sien, sur sa photo ; la page handicap a déjà du noir sous le menu. */}
       <span
         aria-hidden
         className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-laque/85 via-laque/65 via-45% to-transparent transition-opacity duration-200 group-has-[details[open]]/header:opacity-0 group-has-[details[open]]/header:delay-200 group-data-solid/header:opacity-0 group-data-solid/header:delay-200 ${
-          pathname === "/" ? "opacity-0" : ""
+          ["/", "/transport-handicap-et-seniors"].includes(pathname) ? "opacity-0" : ""
         }`}
       />
       <div className="wrap flex h-20 items-center justify-between gap-6">
-        <LiveLogo progress className="h-[58px] w-auto" linkClassName="shrink-0" />
+        <LiveLogo progress className="h-[58px] w-auto" linkClassName="header-logo shrink-0" />
 
         <nav aria-label="Navigation principale" className="hidden items-center gap-1 lg:flex">
           <details
@@ -112,6 +132,8 @@ export function Header() {
             className="services-menu group relative"
             onPointerEnter={(e) => hoverServices(e, true)}
             onPointerLeave={(e) => hoverServices(e, false)}
+            onToggle={() => { hover.current.scrollY = window.scrollY; }}
+            onKeyDown={walkServices}
             onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && closeServices()}
           >
             <summary
@@ -121,7 +143,7 @@ export function Header() {
               className={`${linkCls} cursor-pointer list-none gap-1.5 [&::-webkit-details-marker]:hidden`}
             >
               <span className="nav-label">Services</span>
-              <ChevronDown aria-hidden size={16} strokeWidth={1.5} className="transition-[rotate,translate] duration-200 group-open:rotate-180 group-[:not([open])]:group-has-[summary:hover]:translate-y-0.5" />
+              <ChevronDown aria-hidden size={16} strokeWidth={1.5} className="transition-[rotate,translate] duration-[260ms] ease-route group-open:rotate-180 group-[:not([open])]:group-has-[summary:hover]:translate-y-0.5" />
             </summary>
             <ul onClick={closeServices} className="absolute left-0 top-[calc(100%+1.125rem)] w-[26rem] rounded-b-card border border-t-0 border-neige/10 bg-roche p-2 before:absolute before:inset-x-0 before:-top-[1.125rem] before:h-[1.125rem]">
               {services.map((s) => (
@@ -142,11 +164,22 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <a href={telHref} className="nums hidden h-11 items-center gap-2 px-3 text-[0.9688rem] sm:inline-flex">
+          <a
+            href={telHref}
+            // Un double clic sur « Réserver » tomberait sur le téléphone, qui vient de prendre sa place.
+            onClick={(e) => performance.now() - reservedAt.current < 800 && e.preventDefault()}
+            className={`nums hidden h-11 items-center gap-2 px-3 text-[0.9688rem] sm:inline-flex ${booking ? "lg:translate-x-3" : ""}`}
+          >
             <Phone aria-hidden size={16} strokeWidth={1.5} />
             <span className="nav-label"><span className="sr-only">Appeler le </span>{site.phone}</span>
           </a>
-          <ButtonLink href="/reservation" variant="snow" className="max-sm:hidden">
+          {/* Sur la réservation, il ramènerait au début. Sa place reste prise, à gauche du téléphone, pour que le menu ne bouge pas. */}
+          <ButtonLink
+            href={bookingHref(pathname)}
+            variant="snow"
+            onClick={() => { reservedAt.current = performance.now(); }}
+            className={`max-sm:hidden ${booking ? "invisible order-first" : ""}`}
+          >
             Réserver
           </ButtonLink>
           <button
@@ -213,7 +246,7 @@ export function Header() {
               <ButtonLink href={telHref} variant="ghost" className="nums">
                 <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">Appeler le </span>{site.phone}
               </ButtonLink>
-              <ButtonLink href="/reservation" variant="snow">Réserver un trajet</ButtonLink>
+              {!booking && <ButtonLink href={bookingHref(pathname)} variant="snow">Réserver un trajet</ButtonLink>}
             </div>
           </div>
         </div>

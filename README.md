@@ -23,6 +23,10 @@ L’agenda et Resend fonctionnent ensemble ou séparément. Sans `GOOGLE_SCRIPT_
 
 En option, une règle de limite de requêtes sur `/api/*` dans le pare-feu Vercel protège mieux des envois abusifs que les compteurs en mémoire du site : voir la fin du même document.
 
+## Passer sur blackalpstransport.com
+
+Le site vit pour l’instant sur une adresse `vercel.app`, cachée à Google. Marche à suivre, dans l’ordre : [docs/BASCULE-DU-DOMAINE.md](docs/BASCULE-DU-DOMAINE.md). Les photos sont encore servies depuis l’hébergement de l’ancien site : ne pas le résilier avant de les avoir copiées dans `public/`, avec leur nouvelle adresse dans `lib/media.ts`.
+
 ## Où changer quoi
 
 | Contenu | Fichier |
@@ -31,7 +35,11 @@ En option, une règle de limite de requêtes sur `/api/*` dans le pare-feu Verce
 | Véhicules et capacités | `lib/fleet.ts` |
 | Photos | `lib/media.ts` |
 | Destinations, durées, altitudes | `lib/routes.ts` |
+| Titre et description dans Google | bloc `metadata` de `app/<page>/page.tsx` |
+| Image affichée quand on partage un lien | `app/<page>/opengraph-image.tsx`, mise en page dans `lib/share-image.tsx` |
+| Fiche de l’entreprise lue par Google | `components/site/json-ld.tsx` |
+| Protection des données, mentions légales | `app/privacy/page.tsx`, `app/mentions-legales/page.tsx` |
 | Délai minimal, horizon, pas horaire | `lib/booking/config.ts` |
 | Textes des e-mails | `lib/email/templates.ts` |
 
-Les photos sont encore servies depuis l’hébergement de l’ancien site. Avant de le résilier, il faut les copier dans `public/` et adapter `lib/media.ts`.
+`tests/referencement.test.ts` vérifie que chaque page garde un titre et une description uniques, à la bonne longueur, et figure dans le plan du site. Une donnée de plus gardée dans le navigateur ou envoyée à un service doit être ajoutée à la page Protection des données.

@@ -52,6 +52,8 @@
   /* Sous l'en-tête fixe. Pas de scroll-padding-top sur html : Next croirait alors le haut
      de page masqué et ferait défiler chaque nouvelle page de plusieurs centaines de pixels. */
   :where([id], a, button, input, select, textarea, summary, [tabindex]) { scroll-margin-top: 6rem; }
+  /* Au clavier, l'anneau de l'élément atteint ne colle pas au bas de la fenêtre. */
+  :where(a, button, input, select, textarea, summary) { scroll-margin-bottom: 1.5rem; }
   h1, h2, h3, h4 { text-wrap: balance; }
   p, li, dd { text-wrap: pretty; }
   figcaption { text-wrap: balance; }
@@ -128,9 +130,10 @@
 .services-menu::details-content {
   opacity: 0;
   transform: translateY(-4px);
-  transition: opacity 180ms var(--ease-route), transform 180ms var(--ease-route), content-visibility 180ms allow-discrete;
+  transition: opacity 150ms var(--ease-route), transform 150ms var(--ease-route), content-visibility 150ms allow-discrete;
 }
-.services-menu[open]::details-content { opacity: 1; transform: none; }
+/* À l'ouverture, la liste existe tout de suite : la flèche bas peut y poser le focus. */
+.services-menu[open]::details-content { opacity: 1; transform: none; transition-property: opacity, transform; }
 
 /* Menu du téléphone : le rideau de l'ouverture, dans l'autre sens. */
 .site-menu {
@@ -151,10 +154,13 @@ html:has(.site-menu[open]) { overflow: hidden; }
 ::view-transition-group(en-tete), ::view-transition-group(barre) { animation: none; z-index: 1; }
 ::view-transition-old(en-tete), ::view-transition-old(barre) { display: none; }
 ::view-transition-new(en-tete), ::view-transition-new(barre) { animation: none; }
+/* La réservation n'a pas cette barre : elle s'éteint avec l'ancienne page, au lieu de disparaître une image trop tôt. */
+::view-transition-old(barre):only-child { display: block; animation: page-out 240ms var(--ease-route) both; }
 /* L'ancienne page reste pleine dessous : si les deux fondaient, le blanc du fond passerait entre deux pages noires. */
 ::view-transition-old(.page) { animation: none; }
 ::view-transition-new(.page) { animation: page-in 240ms var(--ease-route) both; }
 @keyframes page-in { from { opacity: 0; } }
+@keyframes page-out { to { opacity: 0; } }
 
 /* Ouverture : le logo se trace, puis le rideau se lève. Une fois par visite ; la classe
    `intro` est posée par le script de app/layout.tsx. Le rideau ne bloque jamais les clics. */
@@ -181,8 +187,16 @@ html:has(.site-menu[open]) { overflow: hidden; }
   to { clip-path: polygon(0 0, 100% 0, 100.0% calc(0% + 0 * var(--c)), 75.5% calc(0% + -128 * var(--c)), 60.7% calc(0% + -68 * var(--c)), 57.5% calc(0% + -77 * var(--c)), 40.5% calc(0% + 0 * var(--c)), 23.5% calc(0% + -81 * var(--c)), 17.5% calc(0% + -54 * var(--c)), 13.0% calc(0% + -58 * var(--c)), 0.0% calc(0% + -13 * var(--c))); visibility: hidden; }
 }
 
+/* Trois durées pour tout ce qui répond : 150 ms (couleur, appui), 260 ms (flèche, petit pas), 420 ms (trait, biais). */
+
 /* Boutons : au survol, le noir et le blanc s'inversent, coupés en biais comme la pente de la crête. */
-.btn { position: relative; isolation: isolate; overflow: hidden; }
+.btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* Le mot change de couleur d'un coup, quand le biais passe dessus : plus lent, il pâlirait blanc sur blanc. */
+  transition: color 70ms linear 40ms, border-color 150ms var(--ease-route), scale 150ms var(--ease-route);
+}
 .btn::before {
   content: "";
   position: absolute;
@@ -190,8 +204,10 @@ html:has(.site-menu[open]) { overflow: hidden; }
   z-index: -1;
   background: var(--btn-fill);
   transform: translateX(-102%) skewX(-28deg);
-  transition: transform 460ms var(--ease-route);
+  transition: transform 420ms var(--ease-route);
 }
+/* Le biais passe par-dessus et inverse tout ce qu'il couvre : chaque lettre est coupée au bon endroit, comme les chiffres de Notre histoire. */
+.btn-invert::before { z-index: 1; mix-blend-mode: difference; }
 
 /* Le trait est à l'opposé du fond : blanc sur la laque, noir sur la neige. */
 :root { --trace: var(--color-encre); --trace-ink: var(--color-neige); }
@@ -208,9 +224,9 @@ html:has(.site-menu[open]) { overflow: hidden; }
   background: var(--trace);
   transform: scaleX(0);
   transform-origin: right;
-  transition: transform 520ms var(--ease-route);
+  transition: transform 420ms var(--ease-route);
 }
-.trace-row > :first-child { transition: translate 320ms var(--ease-route); }
+.trace-row > :first-child { transition: translate 260ms var(--ease-route); }
 
 /* Liens du menu et du pied de page : un trait de route se dessine de gauche à droite. Il reste sous la page ouverte. */
 .nav-label { position: relative; display: inline-block; }
@@ -222,7 +238,7 @@ html:has(.site-menu[open]) { overflow: hidden; }
   background: currentColor;
   transform: scaleX(0);
   transform-origin: right;
-  transition: transform 360ms var(--ease-route);
+  transition: transform 420ms var(--ease-route);
 }
 [aria-current] > .nav-label::after { transform: none; }
 
@@ -288,6 +304,38 @@ html:not(.js) .site-header { background: var(--color-laque); }
 }
 @keyframes logo-route { from { transform: translateX(var(--from, -100%)); } to { transform: none; } }
 
+/* Fin de page : la petite crête de l'en-tête passe le relais à la grande, qui se trace avec les
+   derniers pixels du défilement et touche son bord droit au dernier. Sans prise en charge, ou si
+   les animations sont réduites, les deux restent simplement affichées. `max()` : sur une page
+   presque sans défilement, le logo ne disparaît pas dès le haut. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .header-logo {
+      animation: header-logo-out linear both;
+      animation-timeline: scroll(root);
+      animation-range: max(20%, 100% - 24rem) max(60%, 100% - 14rem);
+    }
+    /* On le cherche à la souris ou au clavier : il revient. */
+    .header-logo:is(:hover, :focus-visible) { animation: none; }
+    .footer-ridge {
+      stroke-dasharray: 1;
+      animation: footer-ridge linear both;
+      animation-timeline: scroll(root);
+      animation-range: calc(100% - 13rem) calc(100% - 1rem);
+    }
+    @media (min-width: 40rem) { .footer-ridge { animation-range-start: calc(100% - 24rem); } }
+  }
+}
+@keyframes header-logo-out { to { opacity: 0; } }
+@keyframes footer-ridge { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Contraste forcé (Windows) : le trait de la page ouverte et du survol garde sa forme, les boutons leur réponse. */
+@media (forced-colors: active) {
+  .nav-label::after, .trace-row::after { forced-color-adjust: none; background: Highlight; }
+  .btn::before { display: none; }
+  .btn:is(:hover, :active) { border-color: Highlight; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 1ms !important;
@@ -303,7 +351,11 @@ html:not(.js) .site-header { background: var(--color-laque); }
 /* Sur papier : de l'encre sur blanc, sans les éléments d'écran. Les feuilles faites pour
    l'impression (.print-sheet) gardent leurs propres règles. */
 @media print {
-  .skip-link, .site-header, .mobile-bar, .site-footer, .loader { display: none !important; }
+  html, body { background: #fff !important; }
+  .skip-link, .mobile-bar, .site-footer, .loader { display: none !important; }
+  /* L'en-tête devient celui d'une lettre : le logo et le téléphone, en haut de la première page. */
+  .site-header { position: static !important; }
+  .site-header :is(nav, dialog, button, .btn, .logo-route), .site-header > span { display: none !important; }
   html:not(:has(.print-sheet)) *::before, html:not(:has(.print-sheet)) *::after, html:not(:has(.print-sheet)) * { color: #000 !important; background-color: transparent !important; }
   .js [data-reveal] { opacity: 1; transform: none; }
   h1, h2, h3 { break-after: avoid; }

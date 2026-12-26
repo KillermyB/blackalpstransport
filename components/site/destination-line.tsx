@@ -5,25 +5,32 @@ import { useState, type ReactNode } from "react";
 import { formatDuration } from "@/components/booking/dates";
 import { PlaceCombobox } from "@/components/booking/place-combobox";
 import { knownRoute } from "@/components/booking/places";
+import { RouteLine } from "@/components/routes/route-line";
 import { Button } from "@/components/ui/button";
 import "./destination-line.css";
 
 /**
- * Une grande ligne à compléter, qui ouvre la réservation avec le trajet déjà écrit.
+ * Une grande ligne à compléter, qui ouvre la réservation avec le trajet déjà écrit. Dès que la destination
+ * est reconnue, le trait du champ descend et prend le relief de la route.
  * Sans JavaScript, c'est un formulaire ordinaire vers /reservation?arrivee=…&depart=…
  */
 export function DestinationLine({ children }: { children?: ReactNode }) {
   const [arrivee, setArrivee] = useState("");
   const [depart, setDepart] = useState("");
   const route = arrivee.trim() ? knownRoute(depart, arrivee) : undefined;
+  // Vers Granges, la même route se lit dans l'autre sens.
+  const back = route && knownRoute("", arrivee) !== route;
 
   return (
     <Form action="/reservation" className="mt-10 lg:mt-14">
       <PlaceCombobox
-        id="aller-a" name="arrivee" label="Je vais à" placeholder="Ville ou aéroport" className="place-line place-line-large"
+        id="aller-a" name="arrivee" label="Je vais à" placeholder="Ville ou aéroport" className={`place-line place-line-large ${route ? "place-routed" : ""}`}
         value={arrivee} other={depart} onValue={setArrivee} describedBy="aller-a-route"
       />
-      <p id="aller-a-route" aria-live="polite" className="small nums mt-2 min-h-[1lh] text-brume">
+      <div aria-hidden="true" className="place-route">
+        {route && <RouteLine key={route.id} route={route} className={back ? "place-route-back" : ""} />}
+      </div>
+      <p id="aller-a-route" aria-live="polite" className="small nums mt-1 min-h-[1lh] text-brume">
         {route && (
           <>
             {depart.trim() ? "" : "Depuis Granges\u00A0: "}{route.km}&nbsp;km, environ {formatDuration(route.minutes)} sans trafic.

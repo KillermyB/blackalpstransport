@@ -41,7 +41,6 @@ const entries = {
   "v-jardin": e(19, "IMG_5973-1920w.jpeg", 1920, 2560, "50% 50%", "Mercedes Classe V noire de profil dans la cour d’un jardin"),
 
   // Sprinter
-  "sprinter-coteaux": e(8, "IMG_0618-1920w.jpeg", 1920, 2560, "50% 58%", "Mercedes Sprinter noir devant des vignes d’automne et des sommets"),
   "sprinter-interieur": e(56, "IMG_9673+%281%29-1920w.jpeg", 1920, 2560, "55% 55%", "Intérieur du Sprinter, sièges en cuir noir matelassé à surpiqûres"),
   "sprinter-prairie": e(54, "IMG_3647-1920w.jpeg", 1920, 1440, "48% 60%", "Mercedes Sprinter noir sur une route de montagne en été"),
   "sprinter-montagnes": e(29, "IMG_2858-5a46f9e1-1920w.jpeg", 1920, 2560, "55% 58%", "Mercedes Sprinter noir au-dessus de la vallée du Rhône"),

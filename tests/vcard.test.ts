@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { flight, frame, pointAt, readLine } from "@/components/contact/map-camera";
+import { flight, frame, hold, pointAt, readLine, scaled } from "@/components/contact/map-camera";
 import { legs, trips, world } from "@/components/contact/map-data";
+import { compose, mailTo, missing } from "@/components/contact/message";
 import { companyCard, fold } from "@/components/contact/vcard";
 import { destinations } from "@/lib/routes";
 
@@ -68,5 +69,39 @@ describe("page contact", () => {
     const left = 700 + (1000 - v.x) * v.k;
     const right = 700 + (3000 - v.x) * v.k;
     assert.ok(left >= 399.9 && right <= 1350.1 && Math.abs(left - 400 - (1350 - right)) < 0.1);
+  });
+
+  it("agrandir garde le point visé à sa place, et glisser ne quitte pas le réseau", () => {
+    const v = { x: 15000, y: 11000, k: 0.03 };
+    const home = { x: 18719, y: 14879 };
+    const near = scaled(scaled(v, 0.09, home), 0.27, home);
+    for (const key of ["x", "y"] as const) assert.ok(Math.abs((home[key] - v[key]) * v.k - (home[key] - near[key]) * near.k) < 1e-6);
+
+    const box = { x0: 10000, y0: 4000, x1: 26000, y1: 19000 };
+    const room = { left: 400, top: 100, right: 50, bottom: 50, width: 1400, height: 800 };
+    // Une vue cadrée ne bouge pas ; une vue perdue ramène le milieu de la place libre au bord du réseau.
+    const framed = frame(box, room, 10);
+    const kept = hold(framed, box, room);
+    for (const key of ["x", "y"] as const) assert.ok(Math.abs(kept[key] - framed[key]) < 1e-6);
+    const lost = hold({ x: -90000, y: 90000, k: 0.1 }, box, room);
+    assert.ok(Math.abs(lost.x - (box.x0 - 175 / 0.1)) < 1e-6);
+    assert.ok(Math.abs(lost.y - (box.y1 - 25 / 0.1)) < 1e-6);
+  });
+});
+
+describe("message de contact", () => {
+  const values = { nom: " Anne Favre ", email: "", telephone: "", message: "Bonjour,\nun trajet ?  " };
+
+  it("se compose sans ligne vide pour ce qui n'est pas demandé", () => {
+    assert.equal(compose(values), "Bonjour,\nun trajet ?\n\nAnne Favre");
+    assert.equal(compose({ ...values, telephone: "079 111 22 33", email: "a@b.ch" }), "Bonjour,\nun trajet ?\n\nAnne Favre\n079 111 22 33\na@b.ch");
+    // Un emoji coupé par la limite de longueur ferait échouer l'adresse.
+    assert.doesNotThrow(() => mailTo(compose({ ...values, message: "Merci \ud83d" })));
+    assert.ok(mailTo("a\nb").endsWith("body=a%0D%0Ab"));
+  });
+
+  it("ne demande que le nom et le message", () => {
+    assert.deepEqual(missing(values), {});
+    assert.deepEqual(Object.keys(missing({ ...values, nom: " ", message: "Ok" })), ["nom", "message"]);
   });
 });

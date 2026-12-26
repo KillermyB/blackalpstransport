@@ -5,9 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { telHref, whatsappHref } from "@/lib/site";
+import { bookingHref } from "./booking-href";
 
-/** Barre d'action fixe sur téléphone, absente de la page de réservation. Elle s'efface devant
-    une section qui porte déjà les mêmes boutons, marquée `data-own-actions`. */
+/** Barre d'action fixe sur téléphone, absente de la page de réservation. Elle s'efface tant qu'un
+    bloc qui a ses propres boutons, marqué `data-own-actions`, est sous les yeux. */
 export function MobileBar() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
@@ -19,10 +20,16 @@ export function MobileBar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   useEffect(() => {
-    const own = document.querySelector("[data-own-actions]");
-    if (!own) return;
-    const io = new IntersectionObserver(([entry]) => setDoubled(entry.isIntersecting), { rootMargin: "-50% 0px -40% 0px" });
-    io.observe(own);
+    const seen = new Set<Element>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target);
+        setDoubled(seen.size > 0);
+      },
+      // Quand le bloc arrive au tiers bas de l'écran, et jusqu'à ce qu'il passe sous l'en-tête.
+      { rootMargin: "-15% 0px -30% 0px" },
+    );
+    document.querySelectorAll("[data-own-actions]").forEach((el) => io.observe(el));
     return () => {
       io.disconnect();
       setDoubled(false);
@@ -44,7 +51,7 @@ export function MobileBar() {
         <a href={whatsappHref()} target="_blank" rel="noopener noreferrer" aria-label="Écrire sur WhatsApp" className={`${item} border border-neige/20`}>
           <MessageCircle aria-hidden size={20} strokeWidth={1.5} />
         </a>
-        <Link href="/reservation" className={`${item} bg-neige text-laque`}>Réserver un trajet</Link>
+        <Link href={bookingHref(pathname)} className={`${item} border border-neige bg-neige text-laque focus-visible:outline-neige`}>Réserver un trajet</Link>
       </div>
     </nav>
   );

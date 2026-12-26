@@ -1,6 +1,7 @@
 /** Garde-fous communs aux routes d'API : origine, taille, cadence. */
 
 const MAX_BODY_BYTES = 16 * 1024;
+export const DAY_MS = 86_400_000;
 
 export function json(body: unknown, status = 200, cacheControl = "private, no-store"): Response {
   return Response.json(body, { status, headers: { "Cache-Control": cacheControl } });

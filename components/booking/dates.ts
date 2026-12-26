@@ -75,27 +75,8 @@ export function addMonths(month: LocalMonth, count: number): LocalMonth {
   return `${Math.floor(index / 12)}-${pad((index % 12) + 1)}`;
 }
 
-export function daysInMonth(month: LocalMonth): number {
-  const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m, 0)).getUTCDate();
-}
-
-/** Même jour dans un autre mois, ramené à la fin du mois si besoin (31 → 30). */
-export function shiftMonths(date: LocalDate, count: number): LocalDate {
-  const month = addMonths(monthOf(date), count);
-  return `${month}-${pad(Math.min(Number(date.slice(8)), daysInMonth(month)))}`;
-}
-
 /** 0 = lundi … 6 = dimanche */
 export const weekday = (date: LocalDate): number => (new Date(toUtcDay(date)).getUTCDay() + 6) % 7;
-
-/** Semaines du mois, lundi en premier ; `null` hors du mois. */
-export function monthWeeks(month: LocalMonth): (LocalDate | null)[][] {
-  const cells: (LocalDate | null)[] = Array(weekday(`${month}-01`)).fill(null);
-  for (let d = 1; d <= daysInMonth(month); d++) cells.push(`${month}-${pad(d)}`);
-  while (cells.length % 7) cells.push(null);
-  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
-}
 
 export const minDate = (a: LocalDate, b: LocalDate) => (a < b ? a : b);
 export const maxDate = (a: LocalDate, b: LocalDate) => (a > b ? a : b);
@@ -129,6 +110,8 @@ const utc = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr
 const longDate = utc({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const shortDate = utc({ weekday: "short", day: "numeric", month: "long" });
 const monthName = utc({ month: "long", year: "numeric" });
+const dayMonth = utc({ day: "numeric", month: "long" });
+const dayName = utc({ weekday: "long" });
 /** "1 mars" → "1er mars" */
 const ordinal = (s: string) => s.replace(/(^|\s)1(\s)/, "$11er$2");
 
@@ -136,12 +119,23 @@ const ordinal = (s: string) => s.replace(/(^|\s)1(\s)/, "$11er$2");
 export const formatDate = (date: LocalDate) => ordinal(longDate.format(toUtcDay(date)));
 /** "ven. 1er janvier" */
 export const formatDateShort = (date: LocalDate) => ordinal(shortDate.format(toUtcDay(date)));
+/** "1er janvier" */
+export const formatDayMonth = (date: LocalDate) => ordinal(dayMonth.format(toUtcDay(date)));
 /** "janvier 2027" */
 export const formatMonth = (month: LocalMonth) => monthName.format(toUtcDay(`${month}-01`));
 /** "08:15" → "8 h 15" */
 export function formatTime(time: LocalTime): string {
   const [h, m] = time.split(":");
   return `${Number(h)}\u00A0h${m === "00" ? "" : `\u00A0${m}`}`;
+}
+/**
+ * "dans la nuit de vendredi à samedi" avant 5 h du matin, sinon rien : « samedi à 1 h »
+ * se lit volontiers comme la fin de la soirée du samedi.
+ */
+export function nightNote(date: LocalDate, time: LocalTime): string {
+  if (!date || !time || time >= "05:00") return "";
+  const name = (d: LocalDate) => dayName.format(toUtcDay(d));
+  return `dans la nuit de ${name(addDays(date, -1))} à ${name(date)}`;
 }
 /** 115 → "1 h 55" */
 export function formatDuration(minutes: number): string {

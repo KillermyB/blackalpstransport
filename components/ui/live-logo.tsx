@@ -16,7 +16,8 @@ const RAISE = { k: 170, c: 17 };
  *
  * `progress` : la crête s'éclaire aussi au fil de la page, en CSS seul (.logo-route dans globals.css).
  * Au survol, le point part alors de là où on en est dans la page, et y revient.
- * `wordmark` : la crête et « Black Alps » seuls, recadrés au plus juste pour le pied de page.
+ * `wordmark` : la crête et « Black Alps » seuls, recadrés au plus juste pour le pied de page. La crête
+ * s'y trace avec les derniers pixels de la page (.footer-ridge dans globals.css).
  */
 export function LiveLogo({ size = "small", progress = false, wordmark = false, className = "", linkClassName = "" }: { size?: keyof typeof logoPaths; progress?: boolean; wordmark?: boolean; className?: string; linkClassName?: string }) {
   const p = logoPaths[size];
@@ -137,7 +138,7 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
       onBlur={() => leave()}
     >
       <svg ref={svg} viewBox={viewBox} className={className} fill="currentColor" overflow="visible" aria-hidden="true">
-        <path ref={ridge} d={p.ridge} fill="none" stroke="currentColor" strokeWidth={p.stroke} strokeMiterlimit={8} />
+        <path ref={ridge} d={p.ridge} pathLength={1} className={wordmark ? "footer-ridge" : undefined} fill="none" stroke="currentColor" strokeWidth={p.stroke} strokeMiterlimit={8} />
         <g ref={light} className="live-logo-light">
           <path ref={lit} d="" fill="none" stroke="currentColor" strokeWidth={p.stroke * 2} strokeMiterlimit={8} />
           <circle ref={dot} r={p.stroke * 2.1} />

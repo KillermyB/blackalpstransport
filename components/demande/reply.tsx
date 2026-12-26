@@ -4,7 +4,7 @@ import { Loader2, MessageCircle } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { inputClass } from "@/components/booking/fields";
 import { Button } from "@/components/ui/button";
-import type { RequestAction, TripMail } from "@/lib/email/types";
+import type { AskedTime, RequestAction, TripMail } from "@/lib/email/types";
 import { answerMessage, chatHref, NOTE_MAX } from "./text";
 
 export type Answer = Exclude<RequestAction, "lire">;
@@ -53,6 +53,8 @@ const states = { confirmer: "confirme", refuser: "refuse", annuler: "annule" } a
 
 type Props = {
   trip: TripMail;
+  /** Heures d'origine, si l'agenda en donne d'autres */
+  demande?: AskedTime[];
   answer: Answer;
   note: string;
   onNote: (note: string) => void;
@@ -64,7 +66,7 @@ type Props = {
 };
 
 /** Deuxième temps d'une réponse, au même endroit : un mot facultatif, puis l'envoi. */
-export function ReplyStep({ trip, answer, note, onNote, onBack, onSend, sending, failure, dark = false }: Props) {
+export function ReplyStep({ trip, demande, answer, note, onNote, onBack, onSend, sending, failure, dark = false }: Props) {
   const w = words[answer];
   const id = useId();
   const title = useRef<HTMLHeadingElement>(null);
@@ -85,6 +87,7 @@ export function ReplyStep({ trip, answer, note, onNote, onBack, onSend, sending,
   }, [failure]);
 
   const soft = dark ? "text-brume" : "text-granit";
+  const chat = failure && chatHref(trip.telephone, answerMessage(trip, states[answer], note, demande));
   return (
     <section
       aria-labelledby={`${id}-titre`}
@@ -109,20 +112,18 @@ export function ReplyStep({ trip, answer, note, onNote, onBack, onSend, sending,
         className={`${inputClass} max-h-48 resize-none py-3 leading-snug [field-sizing:content] ${dark ? "focus-visible:outline-neige" : ""}`}
       />
       <p id={`${id}-aide`} className={`small mt-1 flex justify-between gap-4 ${soft}`}>
-        <span>Il part tel quel dans l’e-mail.</span>
+        <span>Il part tel quel dans l’e-mail.{answer === "confirmer" && " Le client attend le prix."}</span>
         <span className="nums shrink-0"><span className="sr-only">Signes utilisés&nbsp;: </span>{note.length}&nbsp;/&nbsp;{NOTE_MAX}</span>
       </p>
 
       {failure && (
         <div ref={alert} role="alert" tabIndex={-1} className={`mt-3 border-t pt-3 outline-none ${dark ? "border-erreur-clair text-erreur-clair" : "border-erreur text-erreur"}`}>
-          <p className="font-medium leading-snug">{(failure.code === "error" && failure.message) || failures[failure.code]}</p>
-          <a
-            href={chatHref(trip.telephone, answerMessage(trip, states[answer], note))}
-            target="_blank" rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"
-          >
-            <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Envoyer cette réponse par WhatsApp
-          </a>
+          <p className="font-medium leading-snug">{((failure.code === "error" || failure.code === "expired") && failure.message) || failures[failure.code]}</p>
+          {chat && (
+            <a href={chat} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4">
+              <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Envoyer cette réponse par WhatsApp
+            </a>
+          )}
         </div>
       )}
 

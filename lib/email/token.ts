@@ -38,11 +38,11 @@ const trip = z.strictObject({
   passagers: z.number().int().min(1).max(16),
   fauteuils: z.number().int().min(0).max(4),
   bagages: text(120),
-  vol: text(20),
+  vol: text(40),
   nom: text(100),
   email: z.email().max(160),
   telephone: text(30),
-  message: text(1000),
+  message: text(1300),
 });
 const reminder = z.strictObject({ sens, id: z.string().regex(/^[\w-]{1,100}$/), envoi: instant });
 const content = z.strictObject({
@@ -50,6 +50,8 @@ const content = z.strictObject({
   rappels: z.array(reminder).max(2),
   /** Création de la demande : date stable du fichier d'agenda. */
   cree: z.number().int(),
+  /** Début de l'empreinte de la demande : l'agenda dit si le client l'a corrigée depuis. */
+  print: z.string().regex(/^[0-9a-f]{12}$/).optional(),
   expire: z.number().int(),
   trip,
 });

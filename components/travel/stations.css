@@ -1,32 +1,76 @@
-.stations { display: grid; gap: 1.75rem 2rem; }
+.stations { display: grid; gap: 2.25rem 2rem; }
+.station { position: relative; }
 .station-climb {
   position: relative;
   width: calc(var(--w) * (100% - 6px));
   height: 5rem;
 }
-/* Téléphone : nom et durée sur une ligne, comme au tableau des départs. */
-.station-text {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  column-gap: 0.75rem;
-  border-top: 1px solid var(--color-laque);
-  padding-top: 0.75rem;
+/* Le sommet : vide au repos, plein quand la route y arrive. */
+.station-summit {
+  position: absolute;
+  left: 100%;
+  width: 0.625rem;
+  height: 0.625rem;
+  translate: -50% 50%;
+  border-radius: 50%;
+  background: var(--color-neige);
+  box-shadow: 0 0 0 2px var(--color-laque);
+  transition: background-color 150ms var(--ease-route);
 }
-.station-text > a { flex-basis: 100%; }
+/* Le filet s'épaissit d'un bout à l'autre, comme les lignes de liste du site ; il dépasse le dessin et suit toute la colonne. */
+.station-climb::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: calc(100% / var(--w) + 6px);
+  height: 3px;
+  background: var(--color-laque);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 520ms var(--ease-route);
+}
+/* Nom, durée et flèche, comme au tableau des départs. */
+.station-text {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  column-gap: 0.875rem;
+  border-top: 1px solid var(--color-laque);
+  padding-block: 0.875rem;
+}
+.station-link::after { content: ""; position: absolute; inset: 0; }
+.station-link:focus-visible { outline: none; }
+.station-link:focus-visible::after { outline: 2px solid var(--color-encre); outline-offset: 4px; border-radius: 4px; }
+.station-arrow { transition: translate 260ms var(--ease-route); }
+
 @media (min-width: 40rem) {
   .stations { grid-template-columns: 1fr 1fr; gap: 2.75rem 2rem; }
   .station-climb { height: 6.5rem; }
-  .station-text { display: block; padding-top: 1rem; }
-  .station-figures { margin-top: 0.25rem; }
+  .station-text { grid-template-columns: 1fr auto; row-gap: 0.125rem; padding-block: 1rem 0.5rem; }
+  .station-figures { grid-row: 2; }
 }
 @media (min-width: 68.75rem) {
-  .stations { grid-template-columns: repeat(4, 1fr); gap: 1.75rem; }
+  /* Colonnes strictement égales : c'est ce qui met les quatre dessins à la même échelle. */
+  .stations { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.75rem; }
   .station-climb { height: 13rem; }
-  /* Les quatre liens sur une même ligne, quelle que soit la longueur du texte. */
-  .station, .station-text { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
-  .station-climb { flex-shrink: 0; }
-  .station-text { flex: 1; align-self: stretch; justify-content: flex-start; }
-  .station-text > a { margin-top: auto; }
+  .station h3 { font-size: clamp(1.375rem, 2.1vw, 1.875rem); }
 }
+
+/* La montée se trace une fois en arrivant à l'écran, puis à chaque visite de la souris ou du clavier. */
+.js .station-climb[data-reveal] { opacity: 1; transform: none; }
+.js .station-climb > svg { clip-path: inset(-2px 100% -2px 0); }
+.js .station-climb[data-reveal="in"] > svg { clip-path: inset(-2px -2px -2px 0); transition: clip-path 900ms var(--ease-route); }
+.js .station-climb:not([data-reveal="in"]) > .station-summit { opacity: 0; }
+.js .station-climb[data-reveal="in"] > .station-summit { transition: opacity 260ms 420ms var(--ease-route), background-color 150ms var(--ease-route); }
+.station:has(:focus-visible) .station-climb::after, .station:active .station-climb::after { transform: none; transform-origin: left; }
+.station:has(:focus-visible) .station-climb > svg { animation: station-climb 700ms var(--ease-route); }
+.station:has(:focus-visible) .station-climb > .station-summit { background: var(--color-laque); transition-delay: 420ms; }
+@media (hover: hover) {
+  .station:hover .station-climb::after { transform: none; transform-origin: left; }
+  .station:hover .station-climb > svg { animation: station-climb 700ms var(--ease-route); }
+  .station:hover .station-climb > .station-summit { background: var(--color-laque); transition-delay: 420ms; }
+  .station:hover .station-arrow { translate: 0.25rem 0; }
+}
+@keyframes station-climb { from { clip-path: inset(-2px 100% -2px 0); } }
+@media print { .js .station-climb > svg { clip-path: none; } }

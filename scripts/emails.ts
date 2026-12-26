@@ -63,6 +63,9 @@ const contact: ContactMail = {
   message: "Bonjour,\n\nNous organisons une sortie pour vingt personnes au mois de juin et nous cherchons deux véhicules pour la journée.\n\nPouvez-vous me rappeler pour en parler ?",
 };
 
+/** Le nom du panneau arrive en tête du message, comme le formulaire l'envoie. */
+const board: TripMail = { ...geneve, message: `Panneau\u00A0: Famille Rey\n\nNous arrivons avec un enfant de quatre ans.` };
+
 const lien = `${mailSiteUrl()}/demande#exemple-de-jeton`;
 const note = "Le prix est celui convenu au téléphone. Votre chauffeur s’appelle Dominique : il vous attend devant l’entrée, dans un van noir.";
 
@@ -76,6 +79,9 @@ const mails: { id: string; group: string; name: string; mail: Email }[] = [
   { id: "7-nouvelle-demande", group: "À l’entreprise", name: "Nouvelle demande", mail: nouvelleDemande(zermatt, { lien, agenda: true }) },
   { id: "8-confirmation-entreprise", group: "À l’entreprise", name: "Confirmation", mail: confirmationEntreprise(geneve, { lien, rappel: at("2027-07-15", "18:00") }) },
   { id: "9-nouveau-message", group: "À l’entreprise", name: "Nouveau message", mail: nouveauMessage(contact) },
+  { id: "2c-heure-changee", group: "Autres cas", name: "Trajet confirmé, heure changée", mail: trajetConfirme(zermatt, { note, demande: [{ sens: "aller", debut: at("2027-01-02", "09:00") }] }) },
+  { id: "7b-demande-corrigee", group: "Autres cas", name: "Demande corrigée, avec un panneau", mail: nouvelleDemande(board, { lien, agenda: true, corrected: true }) },
+  { id: "7c-numero-etranger", group: "Autres cas", name: "Nouvelle demande, numéro sans indicatif", mail: nouvelleDemande({ ...chartered, telephone: "06 00 00 00 00" }, { lien, agenda: false }) },
   { id: "2b-aller-retour-confirme", group: "Autres cas", name: "Aller-retour confirmé, sans mot", mail: trajetConfirme(geneve, { note: "" }) },
   { id: "4b-rappel-du-retour", group: "Autres cas", name: "Rappel du retour", mail: rappelVeille(geneve, { sens: "retour", note: "" }) },
   { id: "1b-mise-a-disposition", group: "Autres cas", name: "Mise à disposition, route inconnue", mail: demandeRecue(chartered) },

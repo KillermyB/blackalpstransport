@@ -1,6 +1,9 @@
 import { formatDate, formatDuration, formatTime, toZurich } from "@/components/booking/dates";
+import { movedTimes } from "@/components/demande/text";
 import { highest, formatAlt } from "@/components/routes/geometry";
 import type { TripType } from "@/lib/booking/config";
+import { readBoard } from "@/lib/booking/board";
+import { international, telLink } from "@/lib/booking/phone";
 import { matchDestination } from "@/lib/booking/time";
 import { vehicleById } from "@/lib/fleet";
 import { origin, type Destination } from "@/lib/routes";
@@ -9,7 +12,7 @@ import {
   actions, caption, details, line, mailSiteUrl, paragraph, prose, quote, reachUs, remark, renderEmail, timetable, title, unlink,
   type Block, type Detail, type Picture, type Stop,
 } from "./layout";
-import type { ContactMail, Email, MailLeg, TripMail } from "./types";
+import type { AskedTime, ContactMail, Email, MailLeg, TripMail } from "./types";
 
 /**
  * Les neuf e-mails du site. Fonctions pures : elles rendent un objet, un HTML et un texte, et n'envoient rien.
@@ -93,18 +96,21 @@ function tripDetails(t: TripMail, value: (s: string) => string): Detail[] {
     { label: "Véhicule", value: vehicleById(t.vehicule).name },
     { label: "Passagers", value: people(t) },
     { label: "Vol ou train", value: value(t.vol) },
+    { label: "Panneau", value: value(readBoard(t.message).panneau) },
     { label: "Bagages", value: value(t.bagages) },
   ];
 }
 /** Pour l'entreprise : les mêmes faits en moins de lignes, et le message du client dans le tableau. */
 function denseDetails(t: TripMail): Detail[] {
+  const { panneau, message } = readBoard(t.message);
   return [
     { label: "Programme", value: chartered(t) ? line(first(t).arrivee) : "" },
     { label: "Véhicule", value: `${vehicleById(t.vehicule).name}, ${party(t)}` },
     { label: "Vol ou train", value: line(t.vol) },
+    { label: "Panneau", value: line(panneau) },
     { label: "Bagages", value: line(t.bagages) },
     { label: "Référence", value: `${line(t.reference)}, ${typeLabels[t.type].toLowerCase()}` },
-    { label: "Message", value: prose(t.message) },
+    { label: "Message", value: prose(message) },
   ];
 }
 const reference = (t: TripMail): Detail => ({ label: "Référence", value: line(t.reference) });
@@ -135,7 +141,7 @@ export function demandeRecue(t: TripMail): Email {
     blocks: [
       legend,
       title("Votre demande est bien arrivée"),
-      paragraph(`${hello(t)}\nNous vérifions le trajet, puis nous vous répondons avec le prix et la confirmation. En attendant, rien n’est encore réservé.`),
+      paragraph(`${hello(t)}\nNous vérifions le trajet, puis nous vous répondons avec le prix et la confirmation. D’ici là, rien n’est réservé.`),
       timetable(stops(t, t.trajets, safe)),
       details([...tripDetails(t, safe), reference(t)]),
       reachUs(`Une erreur, un changement${NB}? ${reply}`, about(t)),
@@ -144,18 +150,21 @@ export function demandeRecue(t: TripMail): Email {
   });
 }
 
-export function trajetConfirme(t: TripMail, o: { note: string }): Email {
+/** `demande` : les heures que le client avait choisies, si l'entreprise en a retenu d'autres. */
+export function trajetConfirme(t: TripMail, o: { note: string; demande?: AskedTime[] }): Email {
   const { picture, legend } = opening(first(t));
+  const changes = movedTimes(t, o.demande).map(({ which, text }) => `L’heure${which && ` ${which}`} a changé${NB}: ${text}.`).join("\n");
   return renderEmail({
     subject: `Votre trajet est confirmé · ${shortWhen(first(t).debut)}`,
-    preview: chartered(t)
+    preview: changes || (chartered(t)
       ? `Nous venons vous chercher à l’adresse indiquée. Référence ${line(t.reference)}.`
-      : `${safe(first(t).depart)} à ${safe(first(t).arrivee)}. Référence ${line(t.reference)}.`,
+      : `${safe(first(t).depart)} → ${safe(first(t).arrivee)}. Référence ${line(t.reference)}.`),
     picture,
     blocks: [
       legend,
       title("Votre trajet est confirmé"),
       paragraph(`${hello(t)}\nC’est réservé. Le trajet est joint à cet e-mail, pour votre agenda.`),
+      changes ? paragraph(changes) : null,
       quote(o.note, site.name),
       timetable(stops(t, t.trajets, safe)),
       details([...tripDetails(t, safe), reference(t)]),
@@ -209,7 +218,7 @@ export function rappelVeille(t: TripMail, o: { sens: "aller" | "retour"; note: s
     blocks: [
       legend,
       title(`Demain, ${time}`, "large"),
-      paragraph(`${hello(t)}\n${what} est prévu ${dayOf(leg.debut)}. Voici l’essentiel pour demain.`),
+      paragraph(`${hello(t)}\n${what} est prévu demain, ${dayOf(leg.debut)}. Voici l’essentiel.`),
       quote(o.note, site.name),
       details([
         { label: "Rendez-vous", value: safe(leg.depart), big: true },
@@ -257,15 +266,6 @@ export function messageRecu(c: ContactMail): Email {
 
 /* ---------- À l'entreprise ---------- */
 
-/** Numéro international, ou null quand l'indicatif ne se devine pas. */
-function international(phone: string): string | null {
-  const s = phone.replace(/\(0\)/g, "").replace(/[^\d+]/g, "");
-  if (s.startsWith("+")) return s.slice(1);
-  if (s.startsWith("00")) return s.slice(2);
-  // Un numéro national n'est suisse à coup sûr que s'il ressemble à un mobile suisse.
-  return /^07[4-9]\d{7}$/.test(s) ? `41${s.slice(1)}` : null;
-}
-
 function clientDetails(c: { nom: string; email: string; telephone: string }, words: string, subject: string): Detail[] {
   const phone = line(c.telephone);
   const mail = line(c.email);
@@ -276,7 +276,7 @@ function clientDetails(c: { nom: string; email: string; telephone: string }, wor
       label: "Client",
       value: line(c.nom),
       links: [
-        { href: `tel:${intl ? `+${intl}` : phone.replace(/\D/g, "")}`, label: phone },
+        { href: telLink(phone), label: phone },
         ...(wa ? [{ href: wa, label: "WhatsApp", plain: `WhatsApp\u00A0: https://wa.me/${intl}` }] : []),
         { href: mailto(mail, subject), label: mail },
       ],
@@ -296,15 +296,17 @@ const forDriver = (agenda: boolean) => (leg: MailLeg) => {
   return [far, agenda ? `Agenda bloqué jusqu’à ${timeOf(leg.fin)}` : ""].filter(Boolean).join("\n");
 };
 
-export function nouvelleDemande(t: TripMail, o: { lien: string; agenda: boolean }): Email {
+/** `corrected` : le client a renvoyé la même demande, corrigée, avant la réponse. */
+export function nouvelleDemande(t: TripMail, o: { lien: string; agenda: boolean; corrected?: boolean }): Email {
   return renderEmail({
     internal: true,
-    subject: `À confirmer · ${shortWhen(first(t).debut)} · ${shortName(t.nom)} · ${line(t.reference)}`,
-    preview: `${typeLabels[t.type]}, ${party(t)}, ${vehicleById(t.vehicule).name}. ${line(first(t).depart)}${chartered(t) ? "" : ` à ${line(first(t).arrivee)}`}.`,
+    subject: `${o.corrected ? "Corrigée, à" : "À"} confirmer · ${shortWhen(first(t).debut)} · ${shortName(t.nom)} · ${line(t.reference)}`,
+    preview: `${typeLabels[t.type]}, ${party(t)}, ${vehicleById(t.vehicule).name}. ${line(first(t).depart)}${chartered(t) ? "" : ` → ${line(first(t).arrivee)}`}.`,
     picture: strip,
     blocks: [
-      title("Nouvelle demande", "compact"),
-      paragraph(o.agenda ? "Elle est notée dans l’agenda, à confirmer." : `Elle n’est pas dans l’agenda${NB}: pensez à l’y noter.`, 6),
+      title(o.corrected ? "Demande corrigée" : "Nouvelle demande", "compact"),
+      paragraph(o.corrected ? "Le client a corrigé sa demande. Répondez depuis cet e-mail\u00A0: il remplace le précédent."
+        : o.agenda ? "Elle est notée dans l’agenda, à confirmer." : `Elle n’est pas dans l’agenda${NB}: pensez à l’y noter.`, 6),
       timetable(stops(t, t.trajets, line, forDriver(o.agenda)), 20),
       actions([{ href: o.lien, label: "Confirmer ou refuser", main: true }], 0),
       details([...clientDetails(t, companyWords(t), companySubject(t)), ...denseDetails(t)], { top: 8, dense: true }),

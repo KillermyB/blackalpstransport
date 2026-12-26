@@ -35,14 +35,25 @@ function mayCopy(address: string): boolean {
 }
 
 export type Notified = { company: boolean; client: boolean };
+export type Sending = {
+  /** Empreinte de la demande */
+  print: string;
+  /** Inscrite dans l'agenda */
+  agenda: boolean;
+  /** Elle remplace une demande envoyée plus tôt */
+  corrected?: boolean;
+};
+/** Sans agenda, la même demande renvoyée plus tard doit arriver : l'entreprise a pu la refuser, puis s'arranger par téléphone. */
+const RESEND_MS = 10 * 60_000;
 
 /** Nouvelle demande : l'entreprise d'abord, c'est ce message qui compte ; la copie du client ensuite. */
-export async function notifyBooking(request: Request, trip: TripMail, print: string, agenda: boolean): Promise<Notified> {
-  const jeton = sealToken({ etat: "attente", rappels: [], cree: Date.now(), trip });
-  const key = `demande/${trip.reference}/${print.slice(0, 40)}`;
+export async function notifyBooking(request: Request, trip: TripMail, { print, agenda, corrected = false }: Sending): Promise<Notified> {
+  const now = Date.now();
+  const jeton = sealToken({ etat: "attente", rappels: [], cree: now, print: print.slice(0, 12), trip });
+  const key = `demande/${trip.reference}/${print.slice(0, 40)}${agenda ? "" : `/${Math.floor(now / RESEND_MS)}`}`;
   let company = false;
   if (jeton) {
-    const email = nouvelleDemande(trip, { lien: requestLink(request, jeton), agenda });
+    const email = nouvelleDemande(trip, { lien: requestLink(request, jeton), agenda, corrected });
     company = isSent(await sendEmail({ to: companyAddress(), replyTo: trip.email, email }, { key: `${key}/entreprise`, label: "nouvelle demande", budgetMs: 12_000 }));
   } else {
     console.error("[e-mails] nouvelle demande : lien impossible à créer");

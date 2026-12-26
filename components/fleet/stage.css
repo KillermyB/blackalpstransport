@@ -88,6 +88,11 @@
 .stage-digit:has(:focus-visible) { outline: 2px solid var(--color-neige); outline-offset: 3px; z-index: 1; }
 @media (hover: hover) {
   .stage-digit:not([data-off], :has(:checked)):hover { background: rgb(255 255 255 / 0.1); color: var(--color-neige); }
+  /* Viser le 12 éclaire le filet de 8 à 16 : on voit quel véhicule viendra avant de choisir. */
+  .stage-scale:has([data-of="classe-s"]:hover) [data-of="classe-s"]:not([data-in]),
+  .stage-scale:has([data-of="classe-v"]:hover) [data-of="classe-v"]:not([data-in]),
+  .stage-scale:has([data-of="sprinter"]:hover) [data-of="sprinter"]:not([data-in]) { border-color: rgb(255 255 255 / 0.7); }
+  .stage-check:not(:has(:checked)):hover .stage-box { border-color: var(--color-neige); background: rgb(255 255 255 / 0.14); }
 }
 
 .stage-check { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.75rem; cursor: pointer; }
@@ -99,7 +104,7 @@
   border: 1px solid rgb(255 255 255 / 0.55);
   border-radius: 5px;
   color: transparent;
-  transition: background-color 200ms var(--ease-route), color 200ms var(--ease-route);
+  transition: background-color 150ms var(--ease-route), border-color 150ms var(--ease-route), color 150ms var(--ease-route);
 }
 .stage-check:has(:checked) .stage-box { background: var(--color-neige); border-color: var(--color-neige); color: var(--color-laque); }
 .stage-check:has(:focus-visible) { outline: 2px solid var(--color-neige); outline-offset: 4px; border-radius: 4px; }
@@ -111,7 +116,9 @@
 @media (max-width: 63.99rem) and (max-height: 500px) {
   .stage { min-height: 0; }
   .stage-photos { flex: none; height: 12rem; min-height: 0; }
-  .stage-title, .stage-title[data-vehicle="pmr"] { font-size: 4.5rem; }
+  /* Bornés par la largeur : à 400 %, le nom ne sort pas de l'écran. */
+  .stage-title { font-size: min(4.5rem, 17.4vw); }
+  .stage-title[data-vehicle="pmr"] { font-size: min(4.5rem, 10.4vw); }
 }
 @media (min-width: 64rem) {
   .stage { min-height: max(100svh, 42rem); }
@@ -119,7 +126,9 @@
   .stage-name { grid-template-columns: 1fr minmax(0, 24rem); align-items: end; margin-top: clamp(-7.5rem, -7vw, -5rem); }
   .stage-title { font-size: clamp(6rem, min(11.5vw, 19svh), 12rem); line-height: 0.95; }
   .stage-title[data-vehicle="pmr"] { font-size: clamp(4.5rem, min(7.4vw, 15svh), 8rem); }
-  .stage-line { padding-bottom: 0.5rem; }
+  /* À l'aplomb du bouton « Réserver ». */
+  .stage-line { justify-items: end; padding-bottom: 0.5rem; text-align: right; }
+  .stage-photo[data-vehicle="pmr"] { --focus: 50% 49%; }
   .stage-line > * { align-self: end; }
   .stage-scale { grid-template-columns: repeat(16, minmax(0, 1fr)); }
   .stage-digit { height: 4.5rem; font-size: clamp(1.625rem, 2.3vw, 2.25rem); }

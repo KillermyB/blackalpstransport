@@ -1,35 +1,76 @@
-/* Marge de la page, pour ce qui part du bord de la fenêtre. */
-.strip, .van, .edge-pad { --edge: max(clamp(1.25rem, 4vw, 4rem), calc((100vw - 88rem) / 2 + clamp(1.25rem, 4vw, 4rem))); }
-.edge-pad { padding-inline: var(--edge) 1.25rem; }
-.strip { display: flex; gap: 0.75rem; padding-inline: var(--edge); }
-@media (max-width: 47.99rem) {
-  .strip {
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--edge);
-    scrollbar-width: none;
-  }
-  .strip::-webkit-scrollbar { display: none; }
-  .strip-item { flex: none; width: 74vw; max-width: 20rem; aspect-ratio: 3 / 4; scroll-snap-align: start; }
+/* Marge de la page, pour ce qui part du bord de la fenêtre ; air entre deux véhicules. */
+:is(.berline, .van, .bus) { --edge: max(clamp(1.25rem, 4vw, 4rem), calc((100vw - 88rem) / 2 + clamp(1.25rem, 4vw, 4rem))); }
+:is(#classe-s, #classe-v, #sprinter, #pmr) { --air: clamp(4.5rem, 8vw, 7.5rem); padding-bottom: var(--air); scroll-margin-top: 5rem; }
+
+/* Classe S : une affiche. La carrosserie est détourée sur la photo, un peu en deçà de son bord ; le haut
+   se perd dans le noir. Tracé dans le repère de la photo (1052 × 1448), coupée sous le pare-chocs. */
+.berline { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.berline-car {
+  grid-area: 1 / 1;
+  width: min(100%, 36rem);
+  aspect-ratio: 1052 / 1010;
 }
-/* Chaque photo garde son format : toutes à la même hauteur, la largeur suit. */
-@media (min-width: 48rem) {
-  .strip { gap: 1rem; }
-  .strip-item { flex: var(--ratio) 1 0; aspect-ratio: var(--ratio); min-width: 0; }
+/* Elle sort de la nuit sans bouger. */
+.js .berline-car[data-reveal] { transform: none; transition: opacity 1400ms ease-out; }
+.berline-photo {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1052 1010' preserveAspectRatio='none'%3E%3ClinearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' x2='0' y1='0' y2='190'%3E%3Cstop stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Cfilter id='f' x='-5%25' y='-5%25' width='110%25' height='110%25'%3E%3CfeGaussianBlur stdDeviation='6'/%3E%3C/filter%3E%3Cpath filter='url(%23f)' fill='url(%23g)' d='M112 -40 118 130 114 188 101 246 86 304 72 369 54 427 37 463 28 514 25 579 27 666 34 746 47 822 66 877 105 913 171 937 234 952 318 964 421 971 515 974 610 971 715 963 798 947 860 929 926 915 981 872 1001 820 1016 735 1019 652 1017 567 1011 509 998 458 976 415 963 350 948 284 930 219 913 169 905 116 892 -40ZM32 46l21-16 42 5 14 37 3 53-22-6-48-26-11-21ZM915 49l17-23 48 3 16 20v21l-32 18-40 17-12-20Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+/* Centré sur l'étoile du capot, un peu à gauche du milieu de la photo. */
+.berline-name { grid-area: 1 / 1; z-index: 1; align-self: start; margin-top: min(21%, 7.75rem); translate: -1.3% 0; text-align: center; pointer-events: none; }
+.berline-text, .berline-book { width: 100%; padding-inline: 1.25rem; text-align: center; }
+.berline-text { max-width: 32rem; margin-top: 1rem; }
+.berline-book { display: grid; justify-content: center; margin-top: 1.75rem; }
+.berline .zoom-mark { right: max(1.25rem, 3%); bottom: 4.5%; }
+
+/* On vise la voiture ou son bouton : une lumière passe sur le capot, inclinée comme la pente de la crête. */
+.berline-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 -70%;
+  width: 40%;
+  background: linear-gradient(to right, transparent, rgb(255 255 255 / 0.26) 60%, transparent);
+  mix-blend-mode: screen;
+  transform: skewX(-28deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .berline:has(a:hover) .berline-photo::after { transform: translateX(520%) skewX(-28deg); transition: transform 1700ms cubic-bezier(0.35, 0.1, 0.4, 1); }
+  .berline .zoom:hover img { scale: none; }
 }
 
+.berline-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 3.5rem; }
+.berline-pair > * { aspect-ratio: 3 / 4; }
+
+@media (min-width: 48rem) {
+  .berline-pair { gap: 1rem; }
+  .berline-pair > * { aspect-ratio: 1; }
+}
+@media (min-width: 64rem) {
+  /* L'affiche tient dans l'écran, sous l'en-tête : la phrase et le bouton de part et d'autre du pare-chocs. */
+  .berline { --car: max(30rem, min(50vw, 46rem, 103.8svh - 5.5rem)); grid-template-columns: minmax(0, 1fr) var(--car) minmax(0, 1fr); padding-inline: var(--edge); }
+  .berline-car { grid-area: 1 / 2; width: 100%; }
+  .berline-name { grid-area: 1 / 2; margin-top: calc(var(--car) * 0.235); }
+  .berline-text { grid-area: 1 / 1; max-width: 15rem; text-align: left; }
+  .berline-book { grid-area: 1 / 3; justify-content: end; }
+  .berline-text, .berline-book { align-self: end; justify-self: stretch; margin: 0 0 calc(var(--car) * 0.045); padding: 0; }
+  .berline .zoom-mark { right: 0; bottom: calc(4.5% + 0.375rem); }
+  .berline-pair { margin-top: 4rem; }
+}
+
+/* Classe V : le plafond se fond dans la page, le texte est assis à côté. */
 .van {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-  padding: 0 var(--edge) clamp(4.5rem, 9vw, 8.5rem);
+  padding-inline: var(--edge);
 }
-.van-open { grid-column: 1 / -1; margin-inline: calc(var(--edge) * -1); }
+.van-open { margin-inline: calc(var(--edge) * -1); }
+.van-open .sky-frame { mask-image: linear-gradient(to top, transparent, #000 22%); }
 .van-open .sky-bar { padding: 0.5rem var(--edge); }
-.van-text { grid-column: 1 / -1; padding: 1.5rem 0 2.5rem; }
-.van-inside { grid-column: 1 / -1; aspect-ratio: 4 / 5; }
-.van-face { grid-column: 1 / -1; aspect-ratio: 1; }
+/* Téléphone : le plafond laisse voir le nom et le bouton dans le même écran. */
+@media (max-width: 39.99rem) { .van-open .sky-frame { aspect-ratio: 1.15; } }
+.van-text { padding: 1rem 0 2.5rem; }
+.van-inside { aspect-ratio: 4 / 5; }
+.van-face { aspect-ratio: 1; }
 
 @media (min-width: 40rem) and (max-width: 63.99rem) {
   .van-inside, .van-face { aspect-ratio: 4 / 3; }
@@ -37,8 +78,55 @@
 @media (min-width: 64rem) {
   .van { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
   .van-open { grid-column: 6 / -1; grid-row: 1; margin-inline: 0 calc(var(--edge) * -1); }
+  .van-open .sky-frame {
+    mask-image: linear-gradient(to right, transparent, #000 16%), linear-gradient(to top, transparent, #000 22%);
+    mask-composite: intersect;
+  }
   .van-open .sky-bar { padding: 0.75rem var(--edge) 0.75rem 0; }
   .van-text { grid-column: 1 / 6; grid-row: 1; align-self: end; padding: 7rem 1.5rem 3rem 0; }
   .van-inside { grid-column: 1 / 6; grid-row: 2; aspect-ratio: auto; }
   .van-face { grid-column: 6 / -1; grid-row: 2; aspect-ratio: 1; }
+}
+
+/* Sprinter : une route sur toute la largeur, qui sort du noir et y retourne. */
+.bus { display: grid; grid-template-columns: minmax(0, 1fr); }
+.bus-road { grid-area: 1 / 1; aspect-ratio: 4 / 5; }
+.bus-photo { mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 52%, transparent 96%); }
+.bus-text { grid-area: 2 / 1; z-index: 1; margin-top: -5.5rem; pointer-events: none; }
+.bus-text a { pointer-events: auto; }
+.bus-road .zoom-mark { right: var(--edge); bottom: 7rem; }
+.bus-inside { margin-top: 3.5rem; aspect-ratio: 4 / 5; }
+
+@media (min-width: 40rem) {
+  .bus-road { aspect-ratio: 4 / 3; }
+  .bus-inside { aspect-ratio: 2 / 1; }
+}
+/* Téléphone couché : le nom arrive dans le premier écran. */
+@media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 500px) { .bus-road { aspect-ratio: auto; height: 70svh; } }
+@media (min-width: 64rem) {
+  .bus-road { aspect-ratio: auto; height: clamp(28rem, 100svh - 5rem, 62vw); }
+  .bus-photo { mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 62%, transparent); }
+  /* Un voile à gauche, sous le texte seulement : le bus reste en plein jour. */
+  .bus::before { content: ""; grid-area: 1 / 1; z-index: 1; width: 58%; background: linear-gradient(to right, rgb(10 10 10 / 0.82), transparent); pointer-events: none; }
+  .bus-text { grid-area: 1 / 1; align-self: end; margin-top: 0; padding-bottom: 2.25rem; }
+  .bus-road .zoom-mark { bottom: 2.75rem; }
+  .bus-inside { margin-top: 2.5rem; }
+}
+
+/* Viser « Réserver » rapproche le bus. */
+.bus-photo img { transition: scale 900ms var(--ease-route); }
+@media (hover: hover) and (pointer: fine) { .bus:has(.btn:hover) .bus-photo img { scale: 1.025; } }
+
+/* Sprinter adapté : le texte et les deux accès sur une même ligne, entiers dans l'écran. */
+#pmr { scroll-margin-top: 6rem; }
+.adapted { display: grid; gap: 2.5rem 1rem; }
+.adapted-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2rem; }
+
+@media (min-width: 48rem) {
+  .adapted { grid-template-columns: 1fr 1fr; }
+  .adapted-text { grid-column: 1 / -1; }
+}
+@media (min-width: 64rem) {
+  .adapted { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .adapted-text { grid-column: auto; justify-content: space-between; padding-bottom: calc(0.75rem + 1.55 * clamp(1.125rem, 1.05rem + 0.35vw, 1.3125rem)); }
 }

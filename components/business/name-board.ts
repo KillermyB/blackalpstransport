@@ -59,16 +59,8 @@ export function caretInField(raw: string, line: number, at: number): number {
   return Math.min(raw.length, n + (raw.length - raw.trimStart().length));
 }
 
-const inline = ({ name, second }: Sign) => [cleanName(name), cleanName(second)].filter(Boolean).join(", ");
-
-/**
- * Le départ écrit dans la réservation. Le lieu vient en dernier : c'est le dernier nom
- * reconnu qui donne la route, et un invité peut s'appeler Montana.
- */
-export const departWithBoard = (place: string, sign: Sign) => {
-  const text = inline(sign);
-  return text ? `Panneau «\u00A0${text}\u00A0», ${place}` : place;
-};
+/** Ce qui est écrit sur le panneau, en une ligne : la réservation le reçoit à part du lieu de départ. */
+export const boardText = ({ name, second }: Sign) => [cleanName(name), cleanName(second)].filter(Boolean).join(", ");
 
 /**
  * Adresse du panneau prêt à montrer. Le nom est après le #, une partie que le navigateur
@@ -93,7 +85,7 @@ export function boardMessage(place: string, sign: Sign, origin: string) {
   return [
     "Bonjour, un chauffeur peut-il attendre mon invité avec un panneau à son nom\u00A0?",
     [
-      `Nom sur le panneau\u00A0: ${inline(sign) || "à préciser"}`,
+      `Nom sur le panneau\u00A0: ${boardText(sign) || "à préciser"}`,
       `Lieu d’arrivée\u00A0: ${place}`,
       "Jour et heure d’arrivée\u00A0: à préciser",
     ].join("\n"),

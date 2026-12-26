@@ -1,6 +1,6 @@
 /* La photo garde sa largeur entière et son bord haut : les points tombent toujours juste. */
 /* Plafond et interrupteur tiennent ensemble dans l'écran, sous l'en-tête. */
-.sky { scroll-margin-top: 5rem; }
+.sky, .sky-frame { scroll-margin-top: 5rem; }
 .sky-frame { position: relative; overflow: hidden; width: 100%; aspect-ratio: 1; max-height: max(20rem, 100svh - 10rem); }
 .sky-photo { position: absolute; inset: 0 0 auto; aspect-ratio: 1086 / 1448; isolation: isolate; }
 

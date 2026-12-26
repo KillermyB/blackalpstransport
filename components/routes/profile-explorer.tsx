@@ -1,10 +1,10 @@
 "use client";
 
-import { ArrowRight, Play, Square } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Play, Square } from "lucide-react";
+import { memo, useCallback, useEffect, useRef, useState, type Ref } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { destinations, origin, type Destination } from "@/lib/routes";
-import { formatDuration, highest, sample } from "./geometry";
+import { formatAlt, formatDuration, highest, sample } from "./geometry";
 import { ProfileChart, altOnLine } from "./profile-chart";
 import { kmAt, minutesAt, passage } from "./trip";
 import "./profile.css";
@@ -24,7 +24,7 @@ type View = { alts: number[]; f: number };
 
 function Figure({ term, value }: { term: string; value: string }) {
   return (
-    <div className="flex min-w-[6.75rem] flex-col @min-[52rem]:min-w-[7.75rem]">
+    <div className="flex min-w-[6.75rem] flex-col @min-[38rem]:last:items-end @min-[52rem]:min-w-[7.75rem]">
       <dt className="small text-brume">{term}</dt>
       <dd className="nums">
         <span className="block whitespace-nowrap text-[clamp(1.625rem,1.2rem+1.4vw,2.25rem)] font-[340] leading-[1.2] tracking-[-0.02em] [font-stretch:110%]">{value}</span>
@@ -32,6 +32,57 @@ function Figure({ term, value }: { term: string; value: string }) {
     </div>
   );
 }
+
+/** La réponse à la question du titre, en grand : « 1 h 50 », les unités en petit. */
+function Duration({ minutes }: { minutes: number }) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return (
+    <p className="nums profile-time">
+      {h > 0 && <>{h}<span className="profile-unit">&nbsp;h{m > 0 && "\u00A0"}</span></>}
+      {h === 0 ? <>{m}<span className="profile-unit">&nbsp;min</span></> : m > 0 && String(m).padStart(2, "0")}
+    </p>
+  );
+}
+
+type ChoiceProps = { id: string; list: Ref<HTMLDivElement>; onChoose: (d: Destination) => void; onPeek: (id: string | null) => void };
+
+/** La liste des destinations. À part, pour ne pas être recalculée à chaque image pendant que la route se fait. */
+const Choice = memo(function Choice({ id, list, onChoose, onPeek }: ChoiceProps) {
+  return (
+    <fieldset className="profile-choice min-w-0">
+      <legend className="sr-only">Destination au départ de Granges</legend>
+      <div
+        ref={list}
+        className="profile-tabs relative -mx-[clamp(1.25rem,4vw,4rem)] flex overflow-x-auto overscroll-x-contain px-[clamp(1.25rem,4vw,4rem)] max-lg:gap-x-6 lg:mx-0 lg:block lg:overflow-visible lg:border-t lg:border-neige/15 lg:px-0"
+      >
+        {destinations.map((x) => (
+          <label
+            key={x.id}
+            onPointerEnter={(e) => e.pointerType === "mouse" && onPeek(x.id)}
+            onPointerLeave={() => onPeek(null)}
+            className="group relative flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-4 whitespace-nowrap border-b-2 border-transparent text-brume transition-colors duration-200 ease-route hover:text-neige has-checked:border-neige forced-colors:has-checked:underline has-checked:text-neige has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-neige lg:border-b lg:border-neige/15 lg:has-checked:border-neige/15 lg:has-focus-visible:outline-offset-2"
+          >
+            <input
+              type="radio"
+              name="trajet"
+              value={x.id}
+              checked={x.id === id}
+              autoComplete="off"
+              onChange={() => onChoose(x)}
+              className="absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none opacity-0"
+            />
+            <span className="flex items-center gap-3">
+              <span aria-hidden="true" className="hidden size-2 rounded-full bg-neige/20 transition-colors duration-200 group-hover:bg-neige/60 group-has-checked:bg-neige lg:block" />
+              {x.name}
+            </span>
+            <span aria-hidden="true" className="nums small hidden lg:block">{formatDuration(x.minutes)}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+});
 
 /** Signature du site : la route du trajet choisi, que l'on parcourt du doigt, l'altitude sous les yeux. */
 export function ProfileExplorer() {
@@ -151,11 +202,11 @@ export function ProfileExplorer() {
     };
   }, [select]);
 
-  const choose = (next: Destination) => {
+  const choose = useCallback((next: Destination) => {
     select(next);
     // L'adresse suit le choix sans empiler d'étapes : « Retour » quitte bien la page.
     history.replaceState(null, "", `#${anchor(next)}`);
-  };
+  }, [select]);
   const move = (f: number) => {
     touched.current = true;
     stop();
@@ -171,58 +222,24 @@ export function ProfileExplorer() {
   const top = highest(d);
 
   return (
-    <section aria-labelledby="trajets-titre" className="relative overflow-x-clip bg-laque pb-[clamp(4.5rem,9vw,8.5rem)] pt-[clamp(4rem,6vw,6rem)] text-neige">
+    <section aria-labelledby="trajets-titre" className="profile relative overflow-x-clip bg-laque pb-[clamp(4.5rem,9vw,8.5rem)] pt-[clamp(4rem,6vw,6rem)] text-neige">
       {destinations.map((x) => <span key={x.id} id={anchor(x)} className="absolute top-0 scroll-mt-16" />)}
       <div className="wrap">
         <div data-reveal>
           <h2 id="trajets-titre" className="display-lg">Distances et durées depuis Granges</h2>
         </div>
 
-        <div className="mt-8 grid gap-x-14 gap-y-7 max-sm:gap-y-3 lg:mt-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-20">
-          <fieldset className="profile-choice min-w-0">
-            <legend className="sr-only">Destination au départ de Granges</legend>
-            <div
-              ref={list}
-              className="profile-tabs relative -mx-[clamp(1.25rem,4vw,4rem)] flex overflow-x-auto overscroll-x-contain px-[clamp(1.25rem,4vw,4rem)] max-lg:gap-x-6 lg:mx-0 lg:block lg:overflow-visible lg:border-t lg:border-neige/15 lg:px-0"
-            >
-              {destinations.map((x) => (
-                <label
-                  key={x.id}
-                  onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(x.id)}
-                  onPointerLeave={() => setPeek(null)}
-                  className="group relative flex min-h-12 shrink-0 cursor-pointer items-center justify-between gap-4 whitespace-nowrap border-b-2 border-transparent text-brume transition-colors duration-200 ease-route hover:text-neige has-checked:border-neige forced-colors:has-checked:underline has-checked:text-neige has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-neige lg:border-b lg:border-neige/15 lg:has-checked:border-neige/15 lg:has-focus-visible:outline-offset-2"
-                >
-                  <input
-                    type="radio"
-                    name="trajet"
-                    value={x.id}
-                    checked={x.id === d.id}
-                    autoComplete="off"
-                    onChange={() => choose(x)}
-                    className="absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none opacity-0"
-                  />
-                  <span className="flex items-center gap-3">
-                    <span aria-hidden="true" className="hidden size-2 rounded-full bg-neige/20 transition-colors duration-200 group-has-checked:bg-neige lg:block" />
-                    {x.name}
-                  </span>
-                  <span aria-hidden="true" className="nums small hidden lg:block">{formatDuration(x.minutes)}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+        <div className="profile-grid mt-8 grid gap-x-14 gap-y-7 max-sm:gap-y-3 lg:mt-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-20">
+          <Choice id={d.id} list={list} onChoose={choose} onPeek={setPeek} />
 
           <div className="@container min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-            {/* L'altimètre : lu à voix haute par le curseur, donc muet ici. */}
+            {/* Lu à voix haute par le curseur, donc muet ici. */}
             <p className="profile-place">{arrived && d.onward ? `${now.place}, ${d.onward}` : now.place}</p>
             <div className="flex flex-col gap-x-8 gap-y-4 @min-[38rem]:flex-row @min-[38rem]:items-end @min-[38rem]:justify-between">
-              <div>
-                <p className="nums profile-alt">
-                  {alt}<span className="profile-unit">&nbsp;m</span>
-                </p>
-              </div>
+              <Duration minutes={now.minutes} />
               <dl className="flex gap-x-6 @min-[52rem]:gap-x-10">
-                <Figure term="Durée" value={formatDuration(now.minutes)} />
                 <Figure term="Distance" value={`${now.km}\u00A0km`} />
+                <Figure term="Altitude" value={formatAlt(alt)} />
               </dl>
             </div>
 
@@ -232,7 +249,7 @@ export function ProfileExplorer() {
               onGlide={(f) => { touched.current = true; glide(d, f, 260); }}
             />
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+            <div className="profile-actions mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
               <button
                 type="button"
                 onClick={() => { touched.current = true; if (playing) stop(); else drive(d); }}
@@ -246,9 +263,7 @@ export function ProfileExplorer() {
                   ))}
                 </span>
               </button>
-              <ButtonLink href={bookingHref(d)}>
-                Réserver ce trajet <ArrowRight aria-hidden size={18} strokeWidth={1.5} />
-              </ButtonLink>
+              <ButtonLink href={bookingHref(d)} className="max-sm:w-full">Réserver ce trajet</ButtonLink>
             </div>
 
             <p aria-live="polite" className="sr-only">

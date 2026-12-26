@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createReference, emptyRun, matchDestination, monthRange, overlaps, planTrip, tripMinutes, zurichToUtc } from "@/lib/booking/time";
+import { createReference, emptyRun, matchDestination, monthRange, planTrip, tripMinutes, zurichToUtc } from "@/lib/booking/time";
 import { bookingConfig } from "@/lib/booking/types";
 import { destinations } from "@/lib/routes";
 
@@ -61,19 +61,17 @@ describe("durée des trajets", () => {
     assert.equal(matchDestination("Pension Edelweiss, Lausanne", "Genève"), undefined);
   });
 
+  it("lit la ville, même quand la rue porte le nom d'une autre", () => {
+    const at = (place: string) => matchDestination("Granges", place)?.name;
+    assert.equal(at("Genève, rue de Lausanne 45"), "Genève Aéroport");
+    assert.equal(at("Rue de Lausanne 45, 1201 Genève"), "Genève Aéroport");
+    assert.equal(at("Verbier, chemin de Sion 2"), "Verbier");
+    assert.equal(at("Bern Strasse 3, Visp"), undefined);
+  });
+
   it("chaque destination du site est reconnue par son nom et ses variantes", () => {
     for (const d of destinations)
       for (const name of [d.name, ...d.aliases]) assert.equal(tripMinutes("Granges", name), d.minutes, `${d.id} : ${name}`);
-  });
-});
-
-describe("chevauchement", () => {
-  const r = (a: number, b: number) => ({ start: new Date(a), end: new Date(b) });
-  it("détecte les conflits, pas les plages qui se touchent", () => {
-    assert.equal(overlaps(r(0, 10), r(5, 15)), true);
-    assert.equal(overlaps(r(0, 10), r(2, 3)), true);
-    assert.equal(overlaps(r(0, 10), r(10, 20)), false);
-    assert.equal(overlaps(r(10, 20), r(0, 10)), false);
   });
 });
 

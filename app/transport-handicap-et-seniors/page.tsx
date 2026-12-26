@@ -4,14 +4,14 @@ import { DriverNotes } from "@/components/access/driver-notes";
 import { AccessHero } from "@/components/access/hero";
 import { Outings } from "@/components/access/outings";
 import { SideDoor } from "@/components/access/side-door";
-import { CtaBand } from "@/components/site/cta-band";
+import { site } from "@/lib/site";
 import "@/components/access/access.css";
 
 export const metadata: Metadata = {
-  title: "Transport PMR et seniors en Valais",
+  title: "Transport PMR et fauteuil roulant, Valais",
   description:
-    "Transport de personnes en fauteuil roulant et de seniors en Valais. Véhicule à plateforme homologuée, pour un rendez-vous médical ou une sortie.",
-  alternates: { canonical: "/transport-handicap-et-seniors" },
+    "Personnes en fauteuil roulant et seniors\u00A0: transport à Sion, à Sierre et en Valais. Plateforme homologuée, pour un rendez-vous médical ou une sortie.",
+  alternates: { canonical: `${site.url}/transport-handicap-et-seniors` },
 };
 
 const booking = "/reservation?vehicule=pmr";
@@ -23,12 +23,7 @@ export default function HandicapPage() {
       <Boarding />
       <SideDoor />
       <DriverNotes />
-      <Outings />
-      <CtaBand
-        title="Réservez un transport adapté"
-        href={booking}
-        action="Réserver le Sprinter adapté"
-      />
+      <Outings booking={booking} />
     </div>
   );
 }

@@ -18,7 +18,7 @@ export function calendarFile(d: Draft, now: number, reference?: string): string 
   const minutes = chartered ? d.dureeHeures * 60 : (matchDestination(from, to)?.minutes ?? UNKNOWN);
   const { trip, schedule } = tripRows(d);
   const notes = [
-    `Demande à confirmer. Le trajet est réservé seulement quand ${site.name} vous a répondu.`,
+    `Demande à confirmer. Le trajet est réservé une fois que ${site.name} vous l’a confirmé.`,
     [...(reference ? [{ label: "Référence", value: reference }] : []), ...trip, ...schedule].map((r) => `${r.label}\u00A0: ${r.value}`).join("\n"),
     `Une question\u00A0? ${site.phone}`,
   ].join("\n\n");
@@ -29,7 +29,7 @@ export function calendarFile(d: Draft, now: number, reference?: string): string 
     const what = chartered ? `chauffeur depuis ${a}` : `${a} → ${b}`;
     return [
       "BEGIN:VEVENT",
-      `UID:${icalUid(start, leg)}`,
+      `UID:${icalUid(start, leg, d.vehicule ?? "trajet")}`,
       `DTSTAMP:${icalStamp(now)}`,
       `DTSTART:${icalStamp(start)}`,
       `DTEND:${icalStamp(start + minutes * 60_000)}`,

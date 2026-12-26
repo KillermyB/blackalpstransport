@@ -1,4 +1,4 @@
-.pickup { padding-block: clamp(4rem, 6.5vw, 6.5rem); }
+.pickup { padding-block: clamp(3.5rem, 6.5vw, 6rem); }
 
 /* Les réglages : libellé au-dessus, valeur sur un filet. */
 .pickup-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem 1.25rem; margin-top: 1.75rem; }
@@ -15,13 +15,14 @@
   background: transparent;
   font-size: 1.1875rem;
   text-align: left;
-  transition: border-color 150ms var(--ease-route);
+  transition: border-color 150ms var(--ease-route), box-shadow 150ms var(--ease-route);
 }
-.pickup-field :is(select, input):hover { border-color: var(--color-encre); }
-.pickup-field :is(select, input):focus-visible { outline-offset: 0; border-radius: 4px; }
+.pickup-field select { cursor: pointer; }
+.pickup-field :is(select, input):focus-visible { outline-offset: -2px; border-radius: 4px; }
 .pickup-field option { color: var(--color-encre); background: white; }
 .pickup-field input::-webkit-date-and-time-value { text-align: left; }
 .pickup-field svg { position: absolute; right: 0; bottom: 0.875rem; pointer-events: none; }
+.pickup-field svg, .pickup-start svg { transition: translate 260ms var(--ease-route); }
 .pickup-margin > div { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--color-granit); }
 .pickup-margin label { position: relative; }
 .pickup-margin input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -34,32 +35,75 @@
   color: var(--color-granit);
   transition: color 150ms var(--ease-route);
 }
-.pickup-margin input:hover + span { color: var(--color-encre); }
+@media (hover: hover) {
+  .pickup-field :is(select, input):hover { border-color: var(--color-encre); box-shadow: 0 1px 0 var(--color-encre); }
+  .pickup-field select:hover ~ svg, .pickup-start:hover svg { translate: 0 0.1875rem; }
+  .pickup-margin input:hover + span { color: var(--color-encre); }
+}
 .pickup-margin input:checked + span { color: var(--color-encre); font-weight: 500; box-shadow: inset 0 -3px 0 var(--color-encre); }
 .pickup-margin input:focus-visible + span { outline: 2px solid var(--color-encre); outline-offset: -2px; border-radius: 4px; }
-/* iOS laisse un champ date vide sans aucun texte. */
 @supports (-webkit-touch-callout: none) {
+  /* iOS ne centre la date et l'heure dans la hauteur du champ qu'en flex. */
+  .pickup-field input { display: flex; align-items: center; }
+  /* Et il laisse un champ date vide sans aucun texte. */
   .pickup-field:has([data-empty])::after { content: "Choisir"; position: absolute; left: 0; bottom: 0.625rem; font-size: 1.1875rem; color: var(--color-granit); pointer-events: none; }
 }
 
-.pickup-answer { margin-top: 2.5rem; }
-.pickup-answer > .display-md { margin-top: 0.375rem; }
-.pickup-line {
-  display: block;
+/* La réponse est une phrase : « Partez de Granges à », puis l'heure en très grand. */
+.pickup-answer { display: grid; gap: 1.5rem; margin-top: 2.25rem; }
+.pickup-from {
+  font-stretch: 125%;
+  font-weight: 340;
+  font-size: clamp(1.25rem, 5.9vw, 1.75rem);
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+.pickup-start { position: relative; display: inline-block; white-space: nowrap; border-bottom: 1px solid var(--color-granit); transition: border-color 150ms var(--ease-route), box-shadow 150ms var(--ease-route); }
+.pickup-start > span { display: inline-flex; align-items: center; gap: 0.125em; }
+.pickup-start svg { width: 0.85em; height: 0.85em; }
+.pickup-start select { position: absolute; inset: -0.5rem 0; width: 100%; height: calc(100% + 1rem); appearance: none; opacity: 0; font-size: 1.0625rem; cursor: pointer; }
+.pickup-start option { color: var(--color-encre); background: white; }
+.pickup-start:has(:focus-visible) { outline: 2px solid var(--color-encre); outline-offset: 2px; border-radius: 4px; }
+.pickup-reply { margin-top: -1.25rem; }
+.pickup-hour {
+  margin-left: -0.045em;
   font-stretch: 125%;
   font-weight: 320;
-  font-size: clamp(1.75rem, 9.4vw, 3.5rem);
-  line-height: 1.02;
-  letter-spacing: -0.035em;
+  font-size: clamp(4rem, 21vw, 7rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  transition: color 260ms var(--ease-route);
 }
-.pickup-line > span { display: block; margin-left: -0.04em; font-size: 2.05em; white-space: nowrap; }
+.pickup-hour[data-off] { color: rgb(15 15 15 / 0.4); }
+.pickup-note { margin-top: 0.25rem; color: var(--color-granit); }
+
+/* Les chiffres roulent. Un masque fait la fenêtre : `overflow` déplacerait la ligne de base. */
+.roll {
+  position: relative;
+  display: inline-block;
+  margin-inline: -0.05em;
+  padding-inline: 0.05em;
+  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+}
+.roll > span { visibility: hidden; }
+.roll::before {
+  content: "0\a 1\a 2\a 3\a 4\a 5\a 6\a 7\a 8\a 9";
+  position: absolute;
+  top: 0;
+  left: 0.05em;
+  white-space: pre;
+  transform: translateY(calc(var(--n) * -10%));
+  transition: transform 420ms var(--ease-route);
+}
+.roll-late .roll::before { transition-delay: 60ms; }
 
 /* Le dessin : la largeur dit le temps, la hauteur l'altitude. */
 .pickup-chart { --cols: minmax(5.5rem, var(--road)) minmax(4.5rem, var(--wait)) 3.5rem; margin-top: 2rem; }
 .pickup-picture { display: grid; grid-template-columns: var(--cols); align-items: end; height: 6rem; border-bottom: 1px solid var(--color-laque); }
 .pickup-picture > * { width: 100%; }
 .pickup-picture svg { display: block; height: 100%; fill: var(--color-laque); }
-/* Un autre aéroport : sa route se trace depuis Granges. */
+/* Un autre aéroport ou un autre départ : la route se trace depuis le début. */
 .pickup-road { animation: pickup-road 700ms var(--ease-route) both; }
 @keyframes pickup-road { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 .pickup-wait { height: calc(var(--ground) * 100%); background: var(--color-brume); }
@@ -68,24 +112,40 @@
 .pickup-chart ol > li { display: grid; grid-template-columns: 6.25rem 1fr; align-items: baseline; padding-block: 0.75rem; }
 .pickup-chart ol > li + li { border-top: 1px solid rgb(15 15 15 / 0.15); }
 .pickup-time { font-stretch: 120%; font-weight: 380; font-size: 1.375rem; letter-spacing: -0.012em; white-space: nowrap; }
-
-.pickup-end { display: grid; gap: 1.5rem; margin-top: 1.25rem; }
+.pickup-time::first-letter { text-transform: uppercase; }
+.pickup-action > * { width: 100%; }
 
 @media (min-width: 40rem) {
-  .pickup-end { grid-template-columns: 1fr auto; align-items: end; gap: 3rem; margin-top: 2.5rem; }
+  .pickup-answer { grid-template-columns: 1fr auto; column-gap: 3rem; align-items: end; }
+  .pickup-from { grid-column: 1 / -1; }
 }
 @media (min-width: 48rem) {
-  .pickup-fields { grid-template-columns: 1.1fr 1fr 1fr 1.25fr; gap: 1.5rem; margin-top: 2.5rem; }
+  /* Question, réglages, réponse et bouton dans un seul écran d'ordinateur portable. */
+  .pickup { padding-block: clamp(3rem, 8svh, 6rem) clamp(3rem, 6vw, 5.5rem); }
+  .pickup-fields { grid-template-columns: 1.1fr 1fr 1fr 1.25fr; gap: 1.5rem; margin-top: clamp(1.5rem, 4svh, 2.5rem); }
   .pickup-airport, .pickup-margin { grid-column: auto; }
-  .pickup-answer { margin-top: clamp(3rem, 5vw, 4.5rem); }
-  .pickup-line { font-size: clamp(3.5rem, 9.4vw, 9.25rem); margin-left: -0.05em; }
-  .pickup-line > span { display: inline; margin: 0; font-size: 1em; }
-  .pickup-answer > .display-md { margin-top: 0.75rem; }
+  .pickup-answer { margin-top: clamp(1.75rem, 5.5svh, 4.5rem); }
+  .pickup-from { font-size: clamp(1.875rem, 3vw, 2.75rem); }
+  .pickup-hour { font-size: clamp(7rem, min(13vw, 23svh), 13rem); }
   .pickup-chart { --cols: minmax(12.75rem, var(--road)) minmax(12.75rem, var(--wait)) 8.5rem; margin-top: 1.5rem; }
-  .pickup-picture { height: 9rem; }
-  .pickup-picture .pickup-climb { margin-bottom: calc(var(--ground) * 9rem); }
+  .pickup-picture { height: 8rem; }
+  .pickup-picture .pickup-climb { margin-bottom: calc(var(--ground) * 8rem); }
   .pickup-chart ol { display: grid; grid-template-columns: var(--cols); }
   .pickup-chart ol > li { display: block; padding: 1rem 1rem 0 0; }
   .pickup-chart ol > li + li { border-top: 0; }
   .pickup-time { display: block; font-size: clamp(1.5rem, 2vw, 1.875rem); }
+}
+/* Ordinateur : la phrase à gauche, le dessin à droite, tout dans un écran. */
+@media (min-width: 64rem) {
+  .pickup-body { display: grid; grid-template-columns: minmax(0, 1fr) 46%; column-gap: 3rem; align-items: end; margin-top: clamp(1.75rem, 5.5svh, 4.5rem); }
+  .pickup-answer { display: contents; }
+  /* À la mesure de « Partez de Crans-Montana à » et de « 23 h 45 », les plus longs. */
+  .pickup-from { grid-column: 1; grid-row: 1; font-size: clamp(1.75rem, 2.85vw, 2.5rem); white-space: nowrap; }
+  .pickup-hour { font-size: clamp(6.5rem, min(11.6vw, 23svh), 10.25rem); }
+  .pickup-reply { grid-column: 1; grid-row: 2 / span 2; align-self: start; margin-top: 0; }
+  .pickup-chart { --cols: minmax(8.75rem, var(--road)) minmax(10.5rem, var(--wait)) 7.25rem; grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+  .pickup-action { grid-column: 2; grid-row: 3; justify-self: end; margin-top: 1.5rem; }
+}
+@media (hover: hover) {
+  .pickup-start:hover { border-color: var(--color-encre); box-shadow: 0 1px 0 var(--color-encre); }
 }

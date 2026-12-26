@@ -4,6 +4,7 @@ import { formatDuration } from "@/components/booking/dates";
 import { knownRoute } from "@/components/booking/places";
 import { sample } from "@/components/routes/geometry";
 import { RIDGE_LINE } from "@/components/ui/ridge";
+import { readBoard } from "@/lib/booking/board";
 import type { TripMail } from "@/lib/email/types";
 import { vehicleById } from "@/lib/fleet";
 import { dayOf, distance, hoursOf, mapsHref, momentOf, people, timeOf } from "./text";
@@ -45,6 +46,7 @@ function Fact({ label, wide, children }: { label: string; wide?: boolean; childr
 /** Le trajet : l'heure en très grand, puis la route, puis à bord. `as` : niveau du titre dans la page. */
 export function Ride({ trip, now, as: Title, big = false }: { trip: TripMail; now: number; as: "h1" | "h2"; big?: boolean }) {
   const [out, back] = trip.trajets;
+  const { panneau } = readBoard(trip.message);
   const route = out.arrivee ? knownRoute(out.depart, out.arrivee) : undefined;
   const chartered = trip.type === "mise-a-disposition";
   const place = out.depart.length + out.arrivee.length > 90 ? "text-[1.0625rem] font-medium leading-snug" : "text-[1.25rem] font-medium leading-snug lg:text-[1.5rem]";
@@ -99,6 +101,7 @@ export function Ride({ trip, now, as: Title, big = false }: { trip: TripMail; no
         <Fact label="Véhicule">{vehicleById(trip.vehicule).name.replace("Mercedes ", "")}</Fact>
         <Fact label={trip.passagers > 1 ? "Passagers" : "Passager"}>{people(trip)}</Fact>
         {trip.vol && <Fact label="Vol ou train">{trip.vol}</Fact>}
+        {panneau && <Fact label="Nom sur le panneau" wide={panneau.length > 24}>{panneau}</Fact>}
         {trip.bagages && <Fact label="Bagages" wide={trip.bagages.length > 40}>{trip.bagages}</Fact>}
       </dl>
     </div>

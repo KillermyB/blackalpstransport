@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Mentions légales",
   description:
     "Éditeur du site Black Alps Transport Sàrl, à Granges en Valais, hébergement, droits d’auteur sur les photos et marques citées.",
-  alternates: { canonical: "/mentions-legales" },
+  alternates: { canonical: `${site.url}/mentions-legales` },
   robots: { index: true, follow: true },
 };
 

@@ -1,5 +1,7 @@
-import { addDays, fromZurich, toZurich, type LocalDate, type LocalTime } from "@/components/booking/dates";
+import { addDays, formatDate, formatTime, fromZurich, toZurich, type LocalDate, type LocalTime } from "@/components/booking/dates";
+import { minutesAt } from "@/components/routes/trip";
 import { bookingConfig } from "@/lib/booking/config";
+import { destinations, origin, type Destination, type RoutePoint } from "@/lib/routes";
 
 /** À quelle heure partir pour prendre un avion. Fonctions pures, en heure suisse. */
 
@@ -9,6 +11,33 @@ const ANY_DAY = "2001-01-10";
 
 /** Marges proposées entre l'arrivée à l'aéroport et le décollage, en minutes. */
 export const margins = [90, 120, 180] as const;
+
+export type Start = { id: string; /** Tel qu'il se lit dans « Partez de … » et dans la demande */ name: string; /** Dans la liste */ label: string; route?: Destination };
+
+const station = (id: string, name?: string): Start => {
+  const route = destinations.find((d) => d.id === id)!;
+  return { id, name: name ?? route.name, label: name ? `${name} (${route.name})` : route.name, route };
+};
+/** Lieux de départ dont lib/routes.ts donne la durée depuis Granges. À Zermatt, les voitures s'arrêtent à Täsch. */
+export const starts: Start[] = [
+  { id: "granges", name: origin.name, label: origin.name },
+  station("crans-montana"), station("verbier"), station("saas-fee"), station("zermatt", "Täsch"),
+];
+
+/**
+ * La route d'une station à l'aéroport : on redescend jusqu'au dernier point commun des deux routes
+ * depuis Granges (Martigny pour Verbier et Genève, Viège pour Zermatt et Milan), puis on continue.
+ * Rien d'autre que les durées de lib/routes.ts, arrondies aux 5 minutes supérieures.
+ */
+export function roadFrom(start: Start, to: Destination): Destination {
+  const up = start.route;
+  if (!up) return to;
+  const fork = up.profile.findLast((p) => to.profile.some((q) => q.km === p.km && q.alt === p.alt))!;
+  const minutes = up.minutes - minutesAt(up, fork.km) + to.minutes - minutesAt(to, fork.km);
+  const down: RoutePoint[] = up.profile.filter((p) => p.km >= fork.km).reverse().map((p) => ({ ...p, km: up.km - p.km }));
+  const on = to.profile.filter((p) => p.km > fork.km).map((p) => ({ ...p, km: up.km - 2 * fork.km + p.km }));
+  return { ...to, km: up.km + to.km - 2 * fork.km, minutes: Math.ceil(Math.round(minutes) / 5) * 5, profile: [...down, ...on] };
+}
 
 export type Moment = { ms: number; date: LocalDate; time: LocalTime; /** Le jour précédant le vol */ eve: boolean };
 export type Pickup = {
@@ -45,4 +74,21 @@ export function pickupIssue(departure: Moment, now: number): "past" | "soon" | "
   if (departure.ms < now) return "past";
   if (departure.ms < now + bookingConfig.minNoticeHours * 60 * MINUTE) return "soon";
   return departure.date >= addDays(toZurich(now).date, bookingConfig.maxDaysAhead) ? "far" : null;
+}
+
+/** « mardi 5 janvier », d'un seul tenant */
+const day = (date: LocalDate) => formatDate(date).replace(/ \d{4}$/, "").replaceAll(" ", "\u00A0");
+
+/** « 6 h 30 », et « minuit » plutôt que « 0 h ». */
+export const clock = (time: LocalTime) => (time === "00:00" ? "minuit" : formatTime(time));
+
+/** Le jour du départ, sans confusion possible : la veille se dit, et une heure de la nuit se rattache à ses deux jours. */
+export function dayOfDeparture({ departure }: Pickup, dated: boolean): string {
+  if (departure.eve) return dated ? `la veille, ${day(departure.date)}` : "la veille du vol";
+  if (departure.time >= "04:00") return dated ? `le ${day(departure.date)}` : "le jour du vol";
+  if (!dated) return "dans la nuit qui précède le vol";
+  const [before, after] = [day(addDays(departure.date, -1)), day(departure.date)];
+  // « du lundi 4 au mardi 5 janvier » : le mois n'est dit qu'une fois.
+  const month = after.slice(after.lastIndexOf("\u00A0"));
+  return `dans la nuit du ${before.endsWith(month) ? before.slice(0, -month.length) : before} au\u00A0${after}`;
 }

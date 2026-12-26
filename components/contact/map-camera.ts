@@ -42,22 +42,29 @@ export function boxOf(points: [number, number][]): Box {
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
 }
 
+/** Du milieu de la place libre à celui de l'écran, en pixels. */
+const shift = (r: Room) => ({ x: (r.right - r.left) / 2, y: (r.bottom - r.top) / 2 });
+
 /** Cadre une boîte dans la place libre ; `most` borne l'échelle, pour garder du paysage autour d'un trajet court. */
 export function frame(box: Box, room: Room, most: number): View {
   const wide = Math.max(1, room.width - room.left - room.right);
   const high = Math.max(1, room.height - room.top - room.bottom);
   const k = Math.min(wide / (box.x1 - box.x0 || 1), high / (box.y1 - box.y0 || 1), most);
-  return {
-    k,
-    x: (box.x0 + box.x1) / 2 + (room.width / 2 - room.left - wide / 2) / k,
-    y: (box.y0 + box.y1) / 2 + (room.height / 2 - room.top - high / 2) / k,
-  };
+  const s = shift(room);
+  return { k, x: (box.x0 + box.x1) / 2 + s.x / k, y: (box.y0 + box.y1) / 2 + s.y / k };
 }
 
-/** Garde le centre de l'écran sur la carte. */
-export const hold = (v: View, width: number, height: number): View => ({
-  k: v.k, x: Math.min(width, Math.max(0, v.x)), y: Math.min(height, Math.max(0, v.y)),
-});
+/** Garde le milieu de la place libre au-dessus de la boîte : on ne se perd pas loin des routes. */
+export function hold(v: View, box: Box, room: Room): View {
+  const s = shift(room);
+  const within = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
+  return { k: v.k, x: within(v.x - s.x / v.k, box.x0, box.x1) + s.x / v.k, y: within(v.y - s.y / v.k, box.y0, box.y1) + s.y / v.k };
+}
+
+/** Change d'échelle sans bouger le point visé : `at` est sa place sur la carte, il garde sa place à l'écran. */
+export function scaled(v: View, k: number, at: { x: number; y: number }): View {
+  return { k, x: at.x - ((at.x - v.x) * v.k) / k, y: at.y - ((at.y - v.y) * v.k) / k };
+}
 
 /**
  * Chemin d'une vue à l'autre : la caméra prend du recul, avance, puis redescend

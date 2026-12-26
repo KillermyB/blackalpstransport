@@ -210,9 +210,38 @@ describe("demande avec Resend seul", () => {
     const again = await expectStatus(await reservation(post(booking())), 200);
     assert.deepEqual([again.reference, again.emailSent], [first.reference, true]);
     assert.equal(resend.mails.length, 2);
+    assert.equal((await act(first.jeton, "lire")).etat, "attente");
     const corrected = await expectStatus(await reservation(post(booking({ message: "Deux sièges" }))), 200);
     assert.equal(corrected.reference, first.reference);
     assert.equal(resend.mails.length, 4, "la correction arrive");
+  });
+
+  it("renvoyée après un refus, elle arrive de nouveau et attend sa propre réponse", async () => {
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    try {
+      const first = await book();
+      await act(first.jeton, "refuser");
+      mock.timers.tick(15 * 60_000);
+      const again = await book();
+      assert.equal(again.reference, first.reference);
+      assert.equal(resend.to(COMPANY).length, 2, "l'entreprise la reçoit");
+      assert.notEqual(again.jeton, first.jeton);
+      assert.equal((await act(again.jeton, "lire")).etat, "attente");
+      const res = await act(again.jeton, "confirmer");
+      assert.deepEqual([res.etat, res.emailClient, res.deja], ["confirme", true, undefined]);
+      assert.match(resend.to(client).findLast((m) => !m.scheduled_at)!.subject, /confirmé/);
+      assert.equal((await act(first.jeton, "lire")).etat, "refuse", "l'ancien lien garde sa réponse");
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it("montre le nom du panneau à part dans l'e-mail à l'entreprise", async () => {
+    await book({ message: "Panneau\u00A0: M. & Mme Rey\n\nSiège enfant" });
+    const [company, copy] = resend.mails;
+    assert.match(company.html, /M\. &amp; Mme Rey/);
+    assert.match(company.text.replace(/\u00A0/g, " "), /Panneau : M\. & Mme Rey/);
+    assert.ok(company.text.includes("Siège enfant") && !copy.text.includes("Siège enfant"));
   });
 
   it("échoue si l'entreprise n'est pas prévenue, sans écrire au client", async () => {
@@ -255,7 +284,7 @@ describe("réponse de l'entreprise", () => {
     assert.match(confirmation.attachments![0].filename, /\.ics$/);
     assert.match(ics, /STATUS:CONFIRMED/);
     const stamp = zurichToUtc(day(20), "10:00")!.toISOString().replace(/[-:]|\.\d{3}/g, "");
-    assert.ok(ics.includes(`DTSTART:${stamp}\r\n`) && ics.includes(`UID:${stamp}-aller@blackalpstransport.com\r\n`), ics);
+    assert.ok(ics.includes(`DTSTART:${stamp}\r\n`) && ics.includes(`UID:${stamp}-aller-classe-v@blackalpstransport.com\r\n`), ics);
     assert.ok(ics.includes(reference));
     assert.deepEqual([reminder.scheduled_at, reminder.attachments], [eve, undefined]);
 
@@ -305,6 +334,46 @@ describe("réponse de l'entreprise", () => {
     assert.ok(resend.to(client).at(-1)!.text.includes("Complet ce jour-là"));
     assert.equal(resend.mails.length, 3);
     assert.equal((await act(jeton, "confirmer")).etat, "refuse");
+  });
+
+  it("le lien rouvert montre la réponse donnée, pas l'état du jour où il est parti", async () => {
+    const { jeton } = await book();
+    const confirmed = await act(jeton, "confirmer");
+    const first = await act(jeton, "lire");
+    assert.deepEqual([first.etat, first.annulable, first.jeton, first.rappel], ["confirme", true, confirmed.jeton, confirmed.rappel]);
+    assert.deepEqual([(await act(confirmed.jeton, "lire")).etat, confirmed.annulable], ["confirme", true]);
+    await act(confirmed.jeton, "annuler");
+    for (const link of [jeton, confirmed.jeton]) {
+      const read = await act(link, "lire");
+      assert.deepEqual([read.etat, read.annulable, read.jeton], ["annule", undefined, undefined]);
+    }
+    const other = await book({ date: day(25) });
+    await act(other.jeton, "refuser");
+    assert.equal((await act(other.jeton, "lire")).etat, "refuse");
+  });
+
+  it("confirmer la version corrigée remplace les rappels de la première", async () => {
+    const first = await book();
+    await act(first.jeton, "confirmer");
+    const second = await book({ message: "Deux sièges" });
+    assert.equal((await act(second.jeton, "confirmer")).etat, "confirme");
+    const reminders = resend.mails.filter((m) => m.scheduled_at);
+    assert.deepEqual(reminders.map((m) => m.canceled === true), [true, false], "un seul rappel arrivera");
+  });
+
+  it("ne confirme pas un trajet déjà passé", async () => {
+    const { jeton } = await book();
+    mock.timers.enable({ apis: ["Date"], now: Date.now() + 21 * 86_400_000 });
+    try {
+      for (const action of ["confirmer", "refuser"]) {
+        const res = await act(jeton, action, 410);
+        assert.match(res.message, /déjà passé\u00A0: le client n’a pas été prévenu/);
+      }
+      assert.equal((await act(jeton, "lire")).etat, "attente", "la demande reste lisible trois jours");
+    } finally {
+      mock.timers.reset();
+    }
+    assert.equal(resend.mails.length, 2);
   });
 
   it("annule : les rappels d'abord, puis le client, une seule fois", async () => {
@@ -434,9 +503,86 @@ describe("agenda et Resend", () => {
     assert.equal(resend.mails.length, count);
   });
 
+  it("sans la mémoire de l'instance, l'agenda dit encore la réponse donnée", async () => {
+    const { jeton, reference } = await book();
+    gas.post("statut", { reference, statut: "confirme" });
+    const read = await act(jeton, "lire");
+    assert.deepEqual([read.etat, read.annulable, read.jeton], ["confirme", false, undefined]);
+    gas.post("statut", { reference, statut: "annule" });
+    assert.equal((await act(jeton, "lire")).etat, "annule");
+  });
+
+  it("une demande corrigée remplace la précédente : l'ancien lien ne peut plus répondre", async () => {
+    const first = await book();
+    assert.match(resend.to(COMPANY)[0].subject, /^À confirmer/);
+    const second = await book({ message: "Deux sièges enfant", passagers: 5 });
+    assert.equal(second.reference, first.reference);
+    const [, company] = resend.to(COMPANY);
+    assert.match(company.subject, /^Corrigée, à confirmer/);
+    assert.ok(company.html.includes("Deux sièges enfant"));
+
+    assert.deepEqual([(await act(first.jeton, "lire")).corrigee, (await act(second.jeton, "lire")).corrigee], [true, undefined]);
+    for (const action of ["confirmer", "refuser"]) assert.equal((await act(first.jeton, action, 409)).code, "corrected");
+    assert.equal(resend.to(client).length, 2, "aucune réponse n'est partie");
+    assert.equal((await act(second.jeton, "confirmer")).trip.passagers, 5);
+    const old = await act(first.jeton, "lire");
+    assert.deepEqual([old.etat, old.corrigee], ["confirme", undefined]);
+  });
+
+  it("un trajet confirmé ne se change plus depuis le formulaire", async () => {
+    const { jeton } = await book();
+    await act(jeton, "confirmer");
+    const count = resend.mails.length;
+    const res = await expectStatus(await reservation(post(booking({ message: "Autre chose" }))), 409);
+    assert.match(res.message, /déjà confirmé/);
+    assert.equal(resend.mails.length, count);
+    assert.ok(gas.calendar.events[0].description.includes("Siège enfant"));
+  });
+
+  it("événement déplacé avant la réponse : le client reçoit partout l'heure de l'agenda", async () => {
+    const { jeton } = await book();
+    const asked = zurichToUtc(day(20), "10:00")!;
+    const [ev] = gas.calendar.events;
+    const start = zurichToUtc(day(20), "11:30")!;
+    ev.end = new Date(+ev.end + (+start - +ev.start));
+    ev.start = start;
+
+    const read = await act(jeton, "lire");
+    assert.deepEqual([read.trip.trajets[0].debut, read.demande], [start.toISOString(), [{ sens: "aller", debut: asked.toISOString() }]]);
+    const res = await act(jeton, "confirmer");
+    assert.equal(res.trip.trajets[0].debut, start.toISOString());
+
+    const [confirmation, reminder] = resend.to(client).slice(1);
+    const plain = (s: string) => s.replace(/\u00A0/g, " ");
+    assert.match(plain(confirmation.subject), /11 h 30/);
+    assert.match(plain(confirmation.text), /L’heure a changé : 11 h 30, au lieu de 10 h/);
+    const ics = Buffer.from(confirmation.attachments![0].content, "base64").toString("utf8");
+    assert.ok(ics.includes(`DTSTART:${start.toISOString().replace(/[-:]|\.\d{3}/g, "")}`), ics);
+    assert.match(plain(reminder.text), /11 h 30/);
+    assert.equal((await act(jeton, "confirmer")).trip.trajets[0].debut, start.toISOString(), "un second clic montre la même heure");
+    assert.equal((await act(res.jeton, "lire")).trip.trajets[0].debut, start.toISOString());
+  });
+
+  it("événement déplacé puis refusé : le client lit l'heure qu'il a demandée", async () => {
+    const { jeton } = await book();
+    const [ev] = gas.calendar.events;
+    [ev.start, ev.end] = [new Date(+ev.start + 90 * 60_000), new Date(+ev.end + 90 * 60_000)];
+    await act(jeton, "refuser");
+    assert.match(resend.to(client).at(-1)!.text.replace(/\u00A0/g, " "), /10 h/);
+    assert.doesNotMatch(resend.to(client).at(-1)!.text.replace(/\u00A0/g, " "), /11 h 30/);
+  });
+
+  it("aller-retour corrigé en aller simple : le retour quitte l'agenda", async () => {
+    await book(roundTrip());
+    assert.equal(gas.calendar.events.length, 2);
+    await book();
+    assert.deepEqual(gas.calendar.events.map((e) => e.getTag("trajet")), ["aller"]);
+  });
+
   it("un agenda en panne n'empêche pas l'e-mail au client", async () => {
     const { jeton } = await book();
     down = true;
+    assert.equal((await act(jeton, "lire")).etat, "attente", "la demande s'ouvre quand même");
     const res = await act(jeton, "confirmer");
     assert.deepEqual([res.emailClient, res.agenda], [true, false]);
     assert.equal((await expectStatus(await reservation(post(booking({ date: day(26) }))), 502)).code, "error");

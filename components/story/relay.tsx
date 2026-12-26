@@ -17,19 +17,26 @@ const mountain = `${logo.ridge}L691 150L786 92L828 104L934 178L1052 118L1180 196
 export function Relay() {
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const peaks = useRef<SVGSVGElement>(null);
+  const tensRoll = useRef<HTMLSpanElement>(null);
+  const unitsRoll = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const [outer, inner] = [track.current!, stage.current!];
     let frame = 0;
+    let shown = 0;
+    // Chaque valeur est posée sur le seul élément qui s'en sert : le reste de l'affiche n'est pas recalculé.
     const paint = () => {
       frame = 0;
       const run = runOf(-outer.getBoundingClientRect().top, outer.offsetHeight - inner.offsetHeight);
-      const year = yearAt(run);
-      const roll = rollOf(year);
-      inner.style.setProperty("--run", run.toFixed(4));
-      inner.style.setProperty("--tens", String(roll.tens));
-      inner.style.setProperty("--units", String(roll.units));
+      peaks.current!.style.setProperty("--run", run.toFixed(4));
       inner.toggleAttribute("data-moving", run > 0);
+      const year = yearAt(run);
+      if (year === shown) return;
+      shown = year;
+      const roll = rollOf(year);
+      tensRoll.current!.style.setProperty("--at", String(roll.tens));
+      unitsRoll.current!.style.setProperty("--at", String(roll.units));
       inner.toggleAttribute("data-done", year === LAST);
     };
     const ask = () => { frame ||= requestAnimationFrame(paint); };
@@ -57,15 +64,15 @@ export function Relay() {
           <div className="wrap">
             <div className="relay-scene">
               <div className="relay-poster">
-                <svg aria-hidden viewBox="0 0 663.4 283" className="relay-mountain">
+                <svg ref={peaks} aria-hidden viewBox="0 0 663.4 283" className="relay-mountain">
                   <path d={mountain} fill="var(--color-laque)" />
                   <g className="relay-name"><path d={logo.name} /><path d={logo.transport} /></g>
                 </svg>
                 <div aria-hidden className="relay-count nums">
                   <span className="relay-pair"><i><b>2</b></i><i><b>0</b></i></span>
                   <span className="relay-pair">
-                    <i className="relay-tens">{tens.map((n) => <b key={n}>{n}</b>)}</i>
-                    <i className="relay-units">{units.map((n, i) => <b key={i}>{n}</b>)}</i>
+                    <i><span ref={tensRoll} className="relay-roll relay-tens">{tens.map((n) => <b key={n}>{n}</b>)}</span></i>
+                    <i><span ref={unitsRoll} className="relay-roll relay-units">{units.map((n, i) => <b key={i}>{n}</b>)}</span></i>
                   </span>
                 </div>
                 <ol className="relay-dates">

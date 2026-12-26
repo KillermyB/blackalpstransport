@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRight, Maximize, Minus, Plus } from "lucide-react";
+import { Maximize, Minus, Plus } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { formatAlt, formatDuration } from "@/components/routes/geometry";
 import { ButtonLink } from "@/components/ui/button";
 import { destinations, origin, type Destination } from "@/lib/routes";
@@ -22,23 +22,28 @@ const altitude = (d: Destination, name: string) => d.profile.find((p) => p.label
 
 /** De quel côté du point s'écrit chaque nom : vue d'ensemble, puis trajet choisi. */
 const side: Record<string, [overview: string, chosen?: string]> = {
-  "sion-aeroport": ["sw"], "crans-montana": ["n"], verbier: ["s", "ne"], "saas-fee": ["e"], zermatt: ["s", "e"], lausanne: ["n"],
+  "sion-aeroport": ["sw"], "crans-montana": ["n"], verbier: ["s", "ne"], "saas-fee": ["e", "sw"], zermatt: ["se", "e"], lausanne: ["n"],
   berne: ["e"], "geneve-aeroport": ["s"], "milan-malpensa": ["w"], "zurich-aeroport": ["n"],
 };
 const stopSide: Record<string, string> = {
-  Viège: "ne", Stalden: "e", "Saint-Nicolas": "w", Täsch: "e", Sion: "n", Martigny: "w", Sembrancher: "s", "Le Châble": "e", Villeneuve: "e",
-  "Hauts de Lausanne": "ne", Nyon: "w", Flanthey: "w", Lens: "w", "Saint-Léonard": "n", "Saas-Grund": "e", Brigue: "nw", "Col du Simplon": "w",
-  Gondo: "s", Domodossola: "e", "Châtel-St-Denis": "w", Berne: "e", Puidoux: "n", Bulle: "e", Fribourg: "w",
+  Viège: "ne", Stalden: "e", "Saint-Nicolas": "w", Täsch: "e", Sion: "nw", Martigny: "w", Sembrancher: "s", "Le Châble": "e", Villeneuve: "e",
+  "Hauts de Lausanne": "ne", Nyon: "w", Flanthey: "w", Lens: "w", "Saint-Léonard": "nw", "Saas-Grund": "e", Brigue: "nw", "Col du Simplon": "w",
+  Gondo: "s", Domodossola: "e", "Châtel-St-Denis": "w", Berne: "e", Puidoux: "ne", Bulle: "e", Fribourg: "w",
 };
 
 /** La carte des trajets : le vrai relief des Alpes, le Valais éclairé, et la vraie route vers chaque destination. */
 export function GrangesMap() {
   const [chosen, setChosen] = useState<Destination | null>(null);
   const [peek, setPeek] = useState<string | null>(null);
+  const [moved, setMoved] = useState(false);
+  const [said, setSaid] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const aside = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
+  const actions = useRef<HTMLDivElement>(null);
+  const tools = useRef<HTMLDivElement>(null);
+  const credit = useRef<HTMLParagraphElement>(null);
   const stage = useRef<MapStage | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
 
@@ -48,10 +53,12 @@ export function GrangesMap() {
     const map = new MapStage(el, () => {
       const list = aside.current!.getBoundingClientRect();
       const box = el.getBoundingClientRect();
+      const blocks = [tools.current!, credit.current!].map((e) => e.getBoundingClientRect()).filter((r) => r.width)
+        .map((r) => ({ x0: r.left - box.left - 6, y0: r.top - box.top - 4, x1: r.right - box.left + 6, y1: r.bottom - box.top + 4 }));
       return wide.matches
-        ? { left: list.right - box.left + 116, top: 68, right: 150, bottom: 108 }
-        : { left: 44, top: 44, right: 44, bottom: 52 };
-    });
+        ? { left: list.right - box.left + 116, top: 68, right: 150, bottom: 108, blocks }
+        : { left: 44, top: 44, right: 44, bottom: 52, blocks };
+    }, setMoved);
     stage.current = map;
     const pins: Pin[] = [...layer.current!.querySelectorAll<HTMLElement>("[data-x]")].map((pin) => ({
       el: pin, x: Number(pin.dataset.x), y: Number(pin.dataset.y), trip: pin.dataset.trip, at: pin.dataset.at ? Number(pin.dataset.at) : undefined,
@@ -76,7 +83,8 @@ export function GrangesMap() {
       if (!e.ctrlKey) return;
       e.preventDefault();
       const box = el.getBoundingClientRect();
-      map.zoom(Math.exp(-e.deltaY / 90), { x: e.clientX - box.left, y: e.clientY - box.top }, true);
+      // Un cran de molette de souris vaut 100 : ramené à l'ampleur d'un pincement.
+      map.zoom(Math.exp(-Math.max(-30, Math.min(30, e.deltaY)) / 90), { x: e.clientX - box.left, y: e.clientY - box.top });
     };
     const view = layer.current!;
     view.addEventListener("wheel", wheel, { passive: false });
@@ -89,20 +97,36 @@ export function GrangesMap() {
     };
   }, []);
 
+  // Au doigt, le bouton de recentrage n'existe qu'une fois la carte déplacée.
+  useEffect(() => stage.current?.measure(), [moved]);
+
   const hover = (id: string | null) => {
     setPeek(id);
     stage.current?.hover(id);
   };
   const choose = (d: Destination | null) => {
+    if (!d && !chosen) return;
     setChosen(d);
     setPeek(null);
+    setSaid(d ? `${d.name}\u00A0: ${d.km} kilomètres, ${formatDuration(d.minutes)}.` : "Toute la carte est affichée.");
     stage.current?.select(d && trips[d.id] ? d.id : null);
-    // Sur téléphone, l'élément choisi revient au centre de la bande sans faire défiler la page.
-    const row = tabs.current;
-    const item = d && row?.querySelector(`[value="${d.id}"]`)?.closest("label");
-    if (!row || !item || row.scrollWidth <= row.clientWidth) return;
-    row.scrollTo({ left: item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const row = tabs.current!;
+    const item = d && row.querySelector(`[value="${d.id}"]`)?.closest("label");
+    if (!item || matchMedia("(min-width: 64rem)").matches) return;
+    // Sur téléphone, l'élément choisi revient au centre de la bande, et la page monte juste assez pour montrer le bouton.
+    const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    row.scrollTo({ left: item.offsetLeft - (row.clientWidth - item.offsetWidth) / 2, behavior });
+    const hidden = actions.current!.getBoundingClientRect().bottom + 16 - innerHeight;
+    const top = Math.min(hidden, row.getBoundingClientRect().top - 80);
+    if (top > 0) scrollBy({ top, behavior });
   };
+  /** Le bouton disparaît avec le choix : le focus revient sur la destination qu'on quitte. */
+  const reset = (e: MouseEvent) => {
+    tabs.current!.querySelector<HTMLElement>(`[value="${chosen?.id}"]`)?.focus({ preventScroll: e.detail > 0 });
+    choose(null);
+  };
+  /** D'abord revenir au trajet choisi si la carte a bougé, puis à tout le réseau. */
+  const fit = () => (moved ? stage.current?.recenter() : choose(null));
 
   const onDown = (e: PointerEvent) => {
     if (e.button || (e.target as Element).closest("button")) return;
@@ -111,7 +135,8 @@ export function GrangesMap() {
   };
   const onMove = (e: PointerEvent) => {
     if (!drag.current) return;
-    stage.current?.pan(e.clientX - drag.current.x, e.clientY - drag.current.y);
+    const [dx, dy] = [e.clientX - drag.current.x, e.clientY - drag.current.y];
+    if (dx || dy) stage.current?.pan(dx, dy);
     drag.current = { x: e.clientX, y: e.clientY };
   };
   const onUp = () => { drag.current = null; };
@@ -119,39 +144,6 @@ export function GrangesMap() {
 
   return (
     <section id="carte" aria-labelledby="carte-titre" className="gmap bg-laque text-neige">
-      {/* La carte redit la liste : elle est muette pour un lecteur d'écran, et tout se choisit aussi au clavier. */}
-      <div aria-hidden="true" className="gmap-stage">
-        <canvas ref={canvas} className="gmap-canvas" />
-        <div
-          ref={layer} className="gmap-layer" data-chosen={chosen?.id} data-peek={peek ?? undefined}
-          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-        >
-          {drawn.flatMap((d) => trips[d.id].stops.map((s) => {
-            const alt = altitude(d, s.name);
-            return (
-              <span key={`${d.id}-${s.name}`} data-x={s.x} data-y={s.y} data-trip={d.id} data-at={s.at} data-on={d.id === chosen?.id || undefined} className={`gmap-pin gmap-stop gmap-${stopSide[s.name]}`}>
-                <span>{s.name}{alt && alt > 1000 ? <b className="nums">{formatAlt(alt)}</b> : null}</span>
-              </span>
-            );
-          }))}
-          {drawn.map((d) => (
-            <button
-              key={d.id} type="button" tabIndex={-1} onClick={() => choose(d)} {...over(d.id)}
-              data-x={goal(d.id)[0]} data-y={goal(d.id)[1]} data-trip={d.id} data-on={d.id === chosen?.id || d.id === peek || undefined}
-              className={`gmap-pin gmap-goal gmap-${side[d.id]?.[d.id === chosen?.id ? 1 : 0] ?? side[d.id]?.[0] ?? "e"}`}
-            >
-              <span>{d.name}<b className="nums">{formatDuration(d.minutes)}</b></span>
-            </button>
-          ))}
-          <span data-x={home[0]} data-y={home[1]} className="gmap-pin gmap-home gmap-e"><span>{origin.name}</span></span>
-        </div>
-        <div className="gmap-zoom">
-          <button type="button" tabIndex={-1} onClick={() => stage.current?.zoom(1.7)}><Plus size={20} strokeWidth={1.5} /></button>
-          <button type="button" tabIndex={-1} onClick={() => stage.current?.zoom(1 / 1.7)}><Minus size={20} strokeWidth={1.5} /></button>
-          <button type="button" tabIndex={-1} onClick={() => choose(null)}><Maximize size={18} strokeWidth={1.5} /></button>
-        </div>
-      </div>
-
       <div className="gmap-text wrap">
         <div ref={aside} className="gmap-aside">
           <h2 id="carte-titre" className="display-lg">En route <br className="max-lg:hidden" />depuis&nbsp;Granges</h2>
@@ -184,20 +176,49 @@ export function GrangesMap() {
                 </p>
               ))}
             </div>
-            <div className="gmap-actions">
-              <ButtonLink href={chosen ? bookingHref(chosen) : "/reservation"}>
-                {chosen ? "Réserver ce trajet" : "Réserver un trajet"} <ArrowRight aria-hidden size={18} strokeWidth={1.5} />
-              </ButtonLink>
-              {chosen && <button type="button" className="gmap-back" onClick={() => choose(null)}>Toute la carte</button>}
+            <div ref={actions} className="gmap-actions">
+              <ButtonLink href={chosen ? bookingHref(chosen) : "/reservation"}>{chosen ? "Réserver ce trajet" : "Réserver un trajet"}</ButtonLink>
+              {chosen && <button type="button" className="gmap-back" onClick={reset}>Toute la carte</button>}
             </div>
           </div>
-          <p aria-live="polite" className="sr-only">
-            {chosen && `${chosen.name}\u00A0: ${chosen.km} kilomètres, ${formatDuration(chosen.minutes)}.`}
-          </p>
+          <p aria-live="polite" className="sr-only">{said}</p>
         </div>
       </div>
 
-      <p className="gmap-credit">
+      {/* La carte redit la liste : elle est muette pour un lecteur d'écran, et tout se choisit aussi au clavier. */}
+      <div className="gmap-stage">
+        <canvas ref={canvas} aria-hidden="true" className="gmap-canvas" />
+        <div
+          ref={layer} aria-hidden="true" className="gmap-layer" data-chosen={chosen?.id} data-peek={peek ?? undefined}
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+        >
+          {drawn.flatMap((d) => trips[d.id].stops.map((s) => {
+            const alt = altitude(d, s.name);
+            return (
+              <span key={`${d.id}-${s.name}`} data-x={s.x} data-y={s.y} data-trip={d.id} data-at={s.at} data-on={d.id === chosen?.id || undefined} className={`gmap-pin gmap-stop gmap-${stopSide[s.name]}`}>
+                <span>{s.name}{alt && alt > 1000 ? <b className="nums">{formatAlt(alt)}</b> : null}</span>
+              </span>
+            );
+          }))}
+          {drawn.map((d) => (
+            <button
+              key={d.id} type="button" tabIndex={-1} onClick={() => choose(d)} {...over(d.id)}
+              data-x={goal(d.id)[0]} data-y={goal(d.id)[1]} data-trip={d.id} data-on={d.id === chosen?.id || d.id === peek || undefined}
+              className={`gmap-pin gmap-goal gmap-${side[d.id]?.[d.id === chosen?.id ? 1 : 0] ?? side[d.id]?.[0] ?? "e"}`}
+            >
+              <span>{d.name}<b className="nums">{formatDuration(d.minutes)}</b></span>
+            </button>
+          ))}
+          <span data-x={home[0]} data-y={home[1]} className="gmap-pin gmap-home gmap-e"><span>{origin.name}</span></span>
+        </div>
+        <div ref={tools} role="group" aria-label="Vue de la carte" data-moved={moved || undefined} className="gmap-zoom">
+          <button type="button" aria-label="Agrandir la carte" onClick={() => stage.current?.zoom(1.7)}><Plus aria-hidden size={20} strokeWidth={1.5} /></button>
+          <button type="button" aria-label="Réduire la carte" onClick={() => stage.current?.zoom(1 / 1.7)}><Minus aria-hidden size={20} strokeWidth={1.5} /></button>
+          <button type="button" aria-label={moved ? "Recentrer la carte" : "Voir toute la carte"} aria-disabled={!moved && !chosen} onClick={fit}><Maximize aria-hidden size={18} strokeWidth={1.5} /></button>
+        </div>
+      </div>
+
+      <p ref={credit} className="gmap-credit">
         Routes et lacs&nbsp;: © contributeurs{" "}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>, Overture Maps.
         Relief&nbsp;: données Copernicus financées par l’Union européenne (EU-DEM), USGS (SRTM).

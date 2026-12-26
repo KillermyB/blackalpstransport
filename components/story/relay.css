@@ -1,7 +1,7 @@
 /* Une affiche où 1 unité du logo vaut --u : les quatre chiffres, puis la crête qui passe devant eux, puis le nom.
    Tout est écrit à l'arrivée ; le bloc « en mouvement », plus bas, ajoute la course. */
 .relay { background: var(--color-neige); padding-top: clamp(4.5rem, 7vw, 6.5rem); color: var(--color-encre); }
-.relay-stage { --run: 1; --tens: 1; --units: 12; position: relative; isolation: isolate; overflow: clip; padding-block: 2rem 3rem; background: var(--color-neige); }
+.relay-stage { position: relative; isolation: isolate; overflow: clip; padding-block: 2rem 3rem; background: var(--color-neige); }
 .relay-scene { container-type: inline-size; }
 
 /* Écran en hauteur : « 20 » au-dessus de l'année qui tourne. --count est la hauteur des chiffres, --cross ce que la crête en recouvre. */
@@ -48,12 +48,14 @@
   mask-image: linear-gradient(transparent, #000 4%, #000 96%, transparent);
 }
 .relay-pair b { display: block; height: var(--cell); font-weight: inherit; text-align: center; text-indent: -0.016em; }
-.relay-tens b { translate: 0 calc(-1 * var(--tens) * var(--cell)); }
-.relay-units b { translate: 0 calc(-1 * var(--units) * var(--cell)); }
+/* Un rouleau : toute la colonne glisse, --at dit de combien de chiffres. */
+.relay-roll { display: block; translate: 0 calc(-1 * var(--at) * var(--cell)); }
+.relay-tens { --at: 1; }
+.relay-units { --at: 12; }
 
 .relay-dates { position: relative; display: grid; gap: 1rem; padding-top: 1.75rem; color: var(--color-neige); }
 .relay-dates h3 { font-weight: 500; }
-.relay-dates p { max-width: 32ch; color: rgb(255 255 255 / 0.85); }
+.relay-dates p { max-width: 32ch; color: rgb(255 255 255 / 0.9); font-size: clamp(1.125rem, 1rem + 0.55vw, 1.5rem); font-stretch: 112%; line-height: 1.35; }
 
 @media (min-width: 40rem) and (min-aspect-ratio: 1/1) {
   .relay-poster { --size: calc(253 * var(--u)); --count: var(--cell); --cross: calc(140 * var(--u)); }
@@ -61,14 +63,14 @@
   .relay-dates { grid-template-columns: 1fr 1fr; }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .js .relay-stage { --run: 0; --tens: 0; --units: 0; position: sticky; top: 0; height: 100lvh; padding-block: 5.5rem 0; }
+@media screen and (prefers-reduced-motion: no-preference) {
+  .js .relay-stage { position: sticky; top: 0; height: 100lvh; padding-block: 5.5rem 0; }
   .js .relay-track { height: calc(100lvh + 130svh); }
   /* L'affiche tient toujours dans l'écran, sous l'en-tête et au-dessus de la barre du téléphone. */
-  .js .relay-poster { --u: min(100cqw / 663.4, (100svh - 17.5rem) / 920); }
+  .js .relay-poster { --u: min(100cqw / 663.4, (100svh - 17.5rem) / 920); --lift: 0px; }
   /* Au départ, seuls les sommets dépassent au bas de l'écran. */
-  .js .relay-mountain { --low: calc(100svh - 5.5rem - 5.5rem - (var(--count) - var(--cross))); transform: translateY(calc((1 - var(--run)) * var(--low))); will-change: transform; }
-  .js .relay-pair b { transition: translate 420ms var(--ease-route); }
+  .js .relay-mountain { --run: 0; --low: calc(100svh - 5.5rem - var(--lift) - 5.5rem - (var(--count) - var(--cross))); transform: translateY(calc((1 - var(--run)) * var(--low))); will-change: transform; }
+  .js .relay-roll { --at: 0; transition: translate 420ms var(--ease-route); }
 
   /* Le nom s'allume de gauche à droite, une fois en 2026. */
   .js .relay-name { clip-path: inset(-1% 100% -1% 0); transition: clip-path 250ms var(--ease-route); }
@@ -85,9 +87,18 @@
   .js [data-done] .relay-2026 { transition-delay: 700ms; }
 
   @media (min-width: 40rem) and (min-aspect-ratio: 1/1) {
-    .js .relay-poster { --u: min(100cqw / 663.4, (100svh - 7.5rem) / 341); }
+    /* Sur un grand écran, l'affiche descend au milieu de la place qui reste sous l'en-tête. */
+    .js .relay-poster { --u: min(100cqw / 663.4, (100svh - 7.5rem) / 341); --lift: max(0px, (100svh - 341 * var(--u)) / 2 - 4rem); margin-top: var(--lift); }
     /* À côté de « Transport », sur sa ligne de base. */
     .js .relay-2026 { top: auto; bottom: calc(14 * var(--u) - 0.45rem); left: calc(330 * var(--u)); }
     .js .relay-2026 p { max-width: 36ch; }
   }
+}
+
+/* Sur papier : les deux dates et leur phrase, sans l'affiche. */
+@media print {
+  .relay { padding-top: 2rem; }
+  .relay-stage { padding-block: 1rem; }
+  .relay-poster { padding-top: 0; }
+  .relay-mountain, .relay-count { display: none; }
 }

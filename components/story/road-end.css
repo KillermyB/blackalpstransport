@@ -31,3 +31,10 @@
   .road-title > span { display: inline; }
   .road-view { margin-top: 0; }
 }
+
+/* Fenêtre basse : les trois issues tiennent sans défiler. */
+@media (min-width: 64rem) and (max-height: 46rem) {
+  .road-end > .wrap { padding-top: 7.25rem; }
+  .road-view { height: 11.75rem; }
+  .road-end + section > .wrap { padding-top: 1.5rem; }
+}

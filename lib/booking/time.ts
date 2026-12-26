@@ -1,4 +1,5 @@
 import { destinations, type Destination } from "@/lib/routes";
+import { normalize } from "./clean";
 import { bookingConfig } from "./config";
 import type { Booking } from "./types";
 
@@ -56,18 +57,21 @@ export function monthRange(month: string): { start: Date; end: Date } | null {
   return start && end ? { start, end } : null;
 }
 
-/** Deux plages se chevauchent ; se toucher bout à bout n'est pas un conflit. */
-export function overlaps(a: { start: Date; end: Date }, b: { start: Date; end: Date }): boolean {
-  return a.start < b.end && b.start < a.end;
-}
+/** Entouré d'espaces : un nom se cherche en mots entiers. */
+const words = (s: string) => ` ${normalize(s)} `;
 
-const normalize = (s: string) =>
-  ` ${s
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()} `;
+/**
+ * Noms de rue, à retirer avant de chercher la ville : « rue de Lausanne 45 » à
+ * Genève n'est pas à Lausanne. Avec un numéro, tout le nom part ; sans numéro,
+ * le mot qui suit « rue de ».
+ */
+const STREET = " (?:rue|avenue|av|route|rte|chemin|ch|quai|place|boulevard|bd|passage|impasse)";
+const streets = new RegExp(`(?:${STREET}(?: \\p{L}+)*? \\d+\\p{L}?|${STREET} (?:de la|de l|du|des|de|d) \\p{L}+| \\p{L}+ stra(?:ss|ß)e)(?= )`, "gu");
+/** « Rue de Genève », seule : le nom de la rue est le seul indice, on le garde. */
+const withoutStreets = (s: string) => {
+  const rest = s.split(/[,;\n]/).map((part) => words(part).replace(streets, "")).join(" ");
+  return /\p{L}/u.test(rest) ? ` ${normalize(rest)} ` : words(s);
+};
 
 /** Villes du point de départ habituel : les temps de route sont comptés depuis Granges. */
 const homeTowns = ["granges", "sierre", "sion"];
@@ -75,15 +79,15 @@ const homeTowns = ["granges", "sierre", "sion"];
 type Place = { home: boolean; destination?: Destination };
 
 /**
- * Reconnaît une saisie libre. La ville se trouve à la fin d'une adresse
- * (« Avenue de Sion 4, Genève ») : le dernier nom reconnu l'emporte, puis le plus long.
+ * Reconnaît une saisie libre. Une fois les noms de rue retirés, la ville se
+ * trouve à la fin d'une adresse : le dernier nom reconnu l'emporte, puis le plus long.
  */
 function locate(input: string): Place {
-  const text = normalize(input);
+  const text = withoutStreets(input);
   let best = { end: -1, length: 0 };
   let place: Place = { home: false };
   const consider = (name: string, found: Place) => {
-    const word = normalize(name);
+    const word = words(name);
     if (!word.trim()) return;
     const at = text.lastIndexOf(word);
     if (at < 0) return;
@@ -97,7 +101,7 @@ function locate(input: string): Place {
   };
   for (const town of homeTowns) consider(town, { home: true });
   for (const destination of destinations) {
-    const home = homeTowns.some((town) => normalize(destination.name).includes(` ${town} `));
+    const home = homeTowns.some((town) => words(destination.name).includes(` ${town} `));
     for (const name of [destination.name, ...destination.aliases]) consider(name, { home, destination });
   }
   return place;

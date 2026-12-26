@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, ChevronDown, Maximize2, Printer, X } from "lucide-react";
+import { ChevronDown, Maximize2, MessageCircle, Printer, X } from "lucide-react";
 import Form from "next/form";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { site } from "@/lib/site";
-import { boardHref, caretInField, departWithBoard, NAME_MAX, pastedLines, pickupPlaces, readSign, type Sign as SignText } from "./name-board";
+import { boardHref, boardText, caretInField, NAME_MAX, pastedLines, pickupPlaces, readSign, type Sign as SignText } from "./name-board";
 import { usePrintSheet } from "./print-sheet";
 import { Sign, type Selection } from "./sign";
 
@@ -65,7 +65,7 @@ function letterAt(room: Element, x: number, y: number): { line: number; at: numb
   return { line, at: best.at };
 }
 
-/** Un panneau d'accueil à écrire soi-même, dessus ou dans le champ en dessous. Le nom part avec la demande. */
+/** Un panneau d'accueil à écrire soi-même, dessus ou dans le champ en dessous. Le nom part avec la demande, à côté du lieu. */
 export function NameBoard() {
   const sign = useSyncExternalStore(store.subscribe, store.read, () => blank);
   const origin = useSyncExternalStore(noSubscription, () => window.location.origin, () => site.url);
@@ -142,6 +142,7 @@ export function NameBoard() {
     el.setSelectionRange(Math.min(anchor.current, at), Math.max(anchor.current, at));
     follow(el);
   };
+  const text = boardText(sign);
   const field = { type: "text", maxLength: NAME_MAX, autoComplete: "off", spellCheck: false, enterKeyHint: "done", dir: "auto", onKeyDown } as const;
 
   return (
@@ -181,24 +182,23 @@ export function NameBoard() {
           <input id="panneau-nom" {...field} autoCapitalize="words" value={sign.name} onChange={(e) => store.write({ name: e.target.value })} onPaste={onPaste} />
         </div>
         <div className="sign-field">
-          <label htmlFor="panneau-ligne">Société ou second invité, facultatif</label>
+          <label htmlFor="panneau-ligne">Société ou second invité (facultatif)</label>
           <input id="panneau-ligne" {...field} autoCapitalize="words" value={sign.second} onChange={(e) => store.write({ second: e.target.value })} />
         </div>
         <div className="sign-field sign-field-place">
-          <label htmlFor="panneau-lieu">Arrivée</label>
-          <select id="panneau-lieu" name="depart" value={departWithBoard(sign.place, sign)} onChange={(e) => store.write({ place: pickupPlaces[e.target.selectedIndex] })}>
-            {pickupPlaces.map((p) => <option key={p} value={departWithBoard(p, sign)}>{p}</option>)}
+          <label htmlFor="panneau-lieu">Lieu d’arrivée</label>
+          <select id="panneau-lieu" name="depart" value={sign.place} onChange={(e) => store.write({ place: pickupPlaces[e.target.selectedIndex] })}>
+            {pickupPlaces.map((p) => <option key={p}>{p}</option>)}
           </select>
           <ChevronDown aria-hidden size={20} strokeWidth={1.5} />
         </div>
+        {text && <input type="hidden" name="panneau" value={text} />}
         <input type="hidden" name="vehicule" value="classe-s" />
         <div className="sign-actions">
-          <ButtonLink href={boardHref(sign.place, sign, origin)} variant="black">
-            Demander sur WhatsApp <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
+          <button type="submit" className={buttonClass("black")}>Réserver ce trajet</button>
+          <ButtonLink href={boardHref(sign.place, sign, origin)} variant="outline">
+            <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Envoyer par WhatsApp
           </ButtonLink>
-          <button type="submit" className={buttonClass("outline")}>
-            Réserver ce trajet <ArrowRight aria-hidden size={18} strokeWidth={1.5} />
-          </button>
         </div>
       </div>
 

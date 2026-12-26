@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isRateLimited, isSameOrigin, json, readJson } from "@/lib/booking/http";
-import { answerRequest } from "@/lib/email/answer";
+import { answerRequest, readRequest } from "@/lib/email/answer";
 import { isEmailConfigured } from "@/lib/email/resend";
 import { openToken } from "@/lib/email/token";
 import type { RequestResponse } from "@/lib/email/types";
@@ -34,26 +34,29 @@ export async function POST(request: Request): Promise<Response> {
   const parsed = schema.safeParse(body.data);
   if (!parsed.success) {
     const note = parsed.error.issues.every((i) => i.path[0] === "note");
-    return refuse(400, "invalid", note ? "Votre message est trop long : 1000 signes au maximum." : "Ce lien n’est pas valable.");
+    return refuse(400, "invalid", note ? "Votre message est trop long\u00A0: 1000\u00A0signes au maximum." : "Ce lien n’est pas valable.");
   }
   const { jeton, action, note } = parsed.data;
   const opened = openToken(jeton);
   if (!opened.ok) {
-    if (opened.code === "expired") return refuse(410, "expired", "Ce lien a expiré : le trajet est passé.");
+    if (opened.code === "expired") return refuse(410, "expired", "Ce lien a expiré\u00A0: le trajet est passé.");
     return refuse(400, "invalid", "Ce lien n’est pas valable. Ouvrez de nouveau celui de l’e-mail.");
   }
 
   const { token } = opened;
-  if (action === "lire")
-    return reply({ ok: true, etat: token.etat, trip: token.trip, ...(token.etat === "confirme" && { rappel: token.rappels[0]?.envoi ?? null }) });
+  if (action === "lire") return reply(await readRequest(token));
 
   const outcome = await answerRequest(request, token, action, note);
   if (outcome.ok) return reply(outcome);
   switch (outcome.reason) {
     case "answered":
-      return refuse(409, "error", "Vous avez déjà répondu à cette demande : le client n’a pas reçu de second e-mail. Pour changer votre réponse, appelez-le ou écrivez-lui.");
+      return refuse(409, "error", "Vous avez déjà répondu à cette demande\u00A0: le client n’a pas reçu de second e-mail. Pour changer votre réponse, appelez-le ou écrivez-lui.");
     case "wrong_link":
       return refuse(409, "error", "Pour annuler ce trajet, ouvrez le lien de l’e-mail reçu après votre confirmation.");
+    case "corrected":
+      return refuse(409, "corrected", "Le client a corrigé cette demande depuis. Ouvrez le dernier e-mail reçu pour lui répondre.");
+    case "past":
+      return refuse(410, "expired", "Ce trajet est déjà passé\u00A0: le client n’a pas été prévenu.");
     case "not_sent":
       return refuse(502, "error", "L’e-mail au client n’est pas parti. Réessayez, ou prévenez le client vous-même.");
   }

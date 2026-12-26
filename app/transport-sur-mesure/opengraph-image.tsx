@@ -5,5 +5,5 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/jpeg";
 
 export default function Image() {
-  return shareImage({ title: ["Transport", "sur mesure"], photo: "sprinter-soir" });
+  return shareImage({ title: ["Transport", "sur mesure"], photo: "s-porte-ouverte", y: 0.55 });
 }

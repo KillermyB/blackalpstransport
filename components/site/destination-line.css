@@ -12,7 +12,7 @@
   text-overflow: ellipsis;
 }
 .place-line input::placeholder { color: var(--color-brume); }
-.place-line:hover input { border-color: var(--color-neige); }
+.place-line:not(.place-routed):hover input { border-color: var(--color-neige); }
 .place-line-large input {
   font-size: clamp(1.625rem, 1rem + 3vw, 3.75rem);
   font-stretch: 125%;
@@ -33,4 +33,18 @@
   transition: transform 450ms var(--ease-route);
 }
 .place-line:focus-within > label::after { transform: none; }
+/*
+ * La place du relief est toujours réservée sous le champ : rien ne bouge quand il apparaît. Il part
+ * du trait du champ, à plat, puis descend en prenant sa hauteur ; l'épaisseur du trait ne change pas.
+ */
+.place-route { height: 2.25rem; margin-top: -1px; pointer-events: none; }
+.place-route > svg { display: block; width: 100%; height: 100%; animation: place-route-down 700ms var(--ease-route) backwards; }
+.place-route path { transform-box: fill-box; transform-origin: 0 100%; animation: place-route-rise 900ms var(--ease-route) backwards; }
+.place-route-back path { scale: -1 1; transform-origin: 50% 100%; }
+.place-line:focus-within + .place-route path { stroke-width: 3px; }
+.place-routed input { border-color: transparent; }
+.place-routed > label::after { opacity: 0; }
+@keyframes place-route-down { from { transform: translateY(-94%); } }
+@keyframes place-route-rise { from { transform: scaleY(0.01); } }
+@media (min-width: 48rem) { .place-route { height: 3.25rem; } }
 .place-line > ul { max-width: 26rem; color: var(--color-encre); }

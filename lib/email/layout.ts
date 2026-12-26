@@ -256,7 +256,7 @@ export function renderEmail(o: {
   const img = `<img class="t" src="${escapeHtml(`${url}/email/${o.picture.file}`)}" width="600" height="${o.picture.height}" alt="${escapeHtml(o.picture.alt)}" border="0" style="display:block;width:100%;max-width:600px;height:auto;${FONT}font-size:20px;line-height:28px;color:${ENCRE};">`;
 
   const html = `<!DOCTYPE html>
-<html lang="fr" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<html lang="fr-CH" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { answerMessage, distance, intlPhone, momentOf, people, questionMessage } from "@/components/demande/text";
+import { answerMessage, chatHref, distance, momentOf, movedTimes, people, questionMessage, settled } from "@/components/demande/text";
 import type { TripMail } from "@/lib/email/types";
 
 const plain = (s: string) => s.replace(/\u00A0/g, " ");
@@ -14,10 +14,30 @@ const trip: TripMail = {
 };
 
 describe("page de réponse", () => {
-  it("met un numéro au format international", () => {
-    for (const v of ["079 123 45 67", "+41 79 123 45 67", "+41 (0)79 123 45 67", "0041 79 123 45 67", "079/123.45.67"])
-      assert.equal(intlPhone(v), "41791234567", v);
-    assert.equal(intlPhone("+33 6 12 34 56 78"), "33612345678");
+  it("n'ouvre WhatsApp que si le numéro est sûr", () => {
+    assert.equal(chatHref("079 123 45 67", "Bonjour à vous"), "https://wa.me/41791234567?text=Bonjour%20%C3%A0%20vous");
+    assert.equal(chatHref("06 12 34 56 78", "Bonjour"), null);
+  });
+
+  it("dit l'ancienne et la nouvelle heure d'un trajet déplacé dans l'agenda", () => {
+    const say = (sens: "aller" | "retour", debut: string) => movedTimes(trip, [{ sens, debut }]).map((m) => [m.which, plain(m.text)]);
+    assert.deepEqual(say("aller", "2027-01-09T06:45:00Z"), [["de l’aller", "8 h 15, au lieu de 7 h 45"]]);
+    assert.deepEqual(say("retour", "2027-06-30T22:30:00Z"), [["du retour", "vendredi 2 juillet 2027 à 0 h 30, au lieu de jeudi 1er juillet 2027 à 0 h 30"]]);
+    assert.deepEqual(movedTimes(trip), []);
+    assert.equal(movedTimes({ ...trip, type: "aller-simple" }, [{ sens: "aller", debut: "2027-01-09T06:45:00Z" }])[0].which, "");
+    const message = plain(answerMessage(trip, "confirme", "", [{ sens: "aller", debut: "2027-01-09T06:45:00Z" }]));
+    assert.match(message, /L’heure de l’aller a changé : 8 h 15, au lieu de 7 h 45\./);
+  });
+
+  it("se souvient d'une réponse que le site ne connaît plus, sans jamais revenir en arrière", () => {
+    const later = (etat: "attente" | "confirme" | "refuse" | "annule", here?: "confirme" | "refuse" | "annule") => settled({ etat }, here).etat;
+    assert.equal(later("attente"), undefined);
+    assert.equal(later("attente", "confirme"), "confirme");
+    assert.equal(later("attente", "refuse"), "refuse");
+    assert.equal(later("confirme", "annule"), "annule");
+    assert.equal(later("confirme", "confirme"), undefined);
+    assert.equal(later("annule", "confirme"), undefined);
+    assert.equal(settled({ etat: "attente" }, "confirme").annulable, false, "seul le lien de la confirmation porte les rappels");
   });
 
   it("écrit les dates en heure suisse, hiver comme été", () => {

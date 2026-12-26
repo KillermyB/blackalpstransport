@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
 import { fleet, vehicleById, type VehicleId } from "@/lib/fleet";
@@ -55,10 +55,39 @@ export function Stage() {
   const search = useSyncExternalStore(onBack, () => location.search, () => "");
   const [chosen, setChosen] = useState<Group | null>(null);
   const { count, wheelchair } = chosen ?? readGroup(search);
-  // Les trois autres photos attendent que la première soit affichée.
+  // Les trois autres photos se chargent quand on approche des commandes, avant même de choisir.
   const [warm, setWarm] = useState(false);
+  const frames = useRef<HTMLDivElement>(null);
+  /** Véhicule dont la photo est à l'écran : l'ancienne reste en place tant que la nouvelle n'est pas arrivée. */
+  const [pictured, setPictured] = useState(first);
 
   const id = vehicleFor(count, wheelchair);
+
+  // Au doigt, rien ne s'approche : on touche et c'est déjà choisi. Les photos partent donc dès que la première est là.
+  useEffect(() => {
+    const img = frames.current?.querySelector("img");
+    if (!img || !matchMedia("(hover: none)").matches) return;
+    const go = () => setWarm(true);
+    if (!img.complete) {
+      img.addEventListener("load", go, { once: true });
+      return () => img.removeEventListener("load", go);
+    }
+    const timer = setTimeout(go);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const img = frames.current?.querySelector<HTMLImageElement>(`[data-vehicle="${id}"] img`);
+    if (!img) return;
+    let stale = false;
+    // Une photo qui ne viendra pas ne doit pas laisser celle d'un autre véhicule sous le nom.
+    const show = () => !stale && setPictured(id);
+    img.decode().then(show, show);
+    return () => {
+      stale = true;
+    };
+  }, [id, warm]);
+
   const vehicle = vehicleById(id);
   const range = wheelchair ? { from: 1, to: adaptedMax } : ranges.find((r) => r.id === id)!;
   const query = new URLSearchParams({ passagers: String(count), vehicule: id, ...(wheelchair ? { fauteuils: "1" } : {}) });
@@ -79,12 +108,11 @@ export function Stage() {
 
   return (
     <section className="stage relative flex flex-col overflow-hidden bg-laque text-neige">
-      <div className="stage-photos relative flex-1">
+      <div ref={frames} className="stage-photos relative flex-1">
         {fleet.map((v) => {
-          const on = v.id === id;
-          if (!on && !warm && v.id !== first) return null;
+          if (v.id !== id && !warm && v.id !== first) return null;
           return (
-            <div key={v.id} aria-hidden={!on} className="stage-photo" data-vehicle={v.id} data-on={on || undefined}>
+            <div key={v.id} aria-hidden={v.id !== id} className="stage-photo" data-vehicle={v.id} data-on={v.id === pictured || undefined}>
               <Photo
                 name={photos[v.id]}
                 sizes="100vw"
@@ -128,7 +156,7 @@ export function Stage() {
             {numbers.map((n) => {
               const off = wheelchair && n > adaptedMax;
               return (
-                <label key={n} className="stage-digit" data-in={(n >= range.from && n <= range.to) || undefined} data-off={off || undefined}>
+                <label key={n} className="stage-digit" data-of={vehicleFor(n, wheelchair)} data-in={(n >= range.from && n <= range.to) || undefined} data-off={off || undefined}>
                   <input
                     type="radio"
                     name="passagers"

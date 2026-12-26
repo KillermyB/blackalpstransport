@@ -47,7 +47,8 @@ function fit(name: HTMLElement, largest: number) {
   const tall = (line: HTMLElement) => (line.classList.contains("sign-latin") ? 1.04 : 1.25);
   const names = main.reduce((sum, line) => sum + tall(line), 0);
   const under = second.reduce((sum, line) => sum + tall(line) + 0.35, 0);
-  const space = (99 * height) / room;
+  // Un peu d'air en haut : l'accent d'une capitale ne touche pas le logo.
+  const space = (95 * height) / room;
   const size = fitLines(main, room, Math.min(largest, space / (names + SECOND * under)), READABLE);
   if (second.length) {
     const cap = Math.min(Math.max(size * SECOND, SECOND_READABLE), size * 0.7, (space - size * names) / under);

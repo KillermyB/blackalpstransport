@@ -1,14 +1,18 @@
 import { services, site } from "@/lib/site";
+import { PageJsonLd } from "./page-json-ld";
 
 const business = `${site.url}/#entreprise`;
 
+const valais = `${site.url}/#valais`;
+
 const areaServed = [
-  { "@type": "AdministrativeArea", name: "Valais" },
+  ...["Sion", "Sierre", "Crans-Montana"].map((name) => ({ "@type": "City", name })),
+  { "@type": "AdministrativeArea", "@id": valais, name: "Valais" },
   { "@type": "Country", name: "Suisse" },
 ];
 
-/** Données structurées de l'entreprise. Seulement des faits publiés sur le site. */
-const data = {
+/** Données structurées de l'entreprise. Seulement des faits publiés sur le site : ni horaires, ni prix, ni avis. */
+export const businessData = {
   "@context": "https://schema.org",
   "@graph": [
     {
@@ -17,7 +21,7 @@ const data = {
       name: site.name,
       legalName: site.legalName,
       description: "Entreprise familiale de transport avec chauffeur, à Granges en Valais.",
-      url: site.url,
+      url: `${site.url}/`,
       logo: `${site.url}/icon-512.png`,
       image: `${site.url}/opengraph-image`,
       telephone: site.phoneIntl,
@@ -45,14 +49,22 @@ const data = {
         name: "Services",
         itemListElement: services.map((s) => ({
           "@type": "Offer",
-          itemOffered: { "@type": "Service", name: s.label, description: s.short, url: `${site.url}${s.href}` },
+          itemOffered: {
+            "@type": "Service",
+            "@id": `${site.url}${s.href}#service`,
+            name: s.label,
+            description: s.short,
+            url: `${site.url}${s.href}`,
+            provider: { "@id": business },
+            areaServed: { "@id": valais },
+          },
         })),
       },
     },
     {
       "@type": "WebSite",
       "@id": `${site.url}/#site`,
-      url: site.url,
+      url: `${site.url}/`,
       name: site.name,
       inLanguage: "fr-CH",
       publisher: { "@id": business },
@@ -62,9 +74,9 @@ const data = {
 
 export function JsonLd() {
   return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
-    />
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(businessData).replace(/</g, "\\u003c") }} />
+      <PageJsonLd />
+    </>
   );
 }

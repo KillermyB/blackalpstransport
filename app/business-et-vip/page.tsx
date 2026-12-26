@@ -4,12 +4,13 @@ import { BusinessHero } from "@/components/business/hero";
 import { Interior } from "@/components/business/interior";
 import { WorkingDay } from "@/components/business/working-day";
 import { CtaBand } from "@/components/site/cta-band";
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Chauffeur business et VIP en Valais",
   description:
-    "Chauffeur privé pour vos déplacements d’affaires\u00A0: rendez-vous, séminaires, accueil de clients, en Valais et dans toute la Suisse.",
-  alternates: { canonical: "/business-et-vip" },
+    "Chauffeur privé pour vos déplacements d’affaires\u00A0: rendez-vous, séminaires, accueil de clients, à Sion, à Sierre, en Valais et dans toute la Suisse.",
+  alternates: { canonical: `${site.url}/business-et-vip` },
 };
 
 export default function BusinessPage() {

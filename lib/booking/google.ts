@@ -1,5 +1,5 @@
 import "server-only";
-import type { VehicleId } from "@/lib/fleet";
+import { fleet, type VehicleId } from "@/lib/fleet";
 import { fingerprint, type BookingDetails } from "./details";
 import type { ContactInput } from "./types";
 
@@ -18,8 +18,13 @@ type Failure = {
     | "network"
     /** Page HTML de Google : mauvais accès de déploiement, erreur du script ou quota atteint. */
     | "bad_response"
-    /** Refus du script : unauthorized, not_installed, conflict, locked, invalid, not_found, error */
+    /** Un autre trajet occupe le véhicule. */
     | "conflict"
+    /** Le trajet corrigé est déjà confirmé au client. */
+    | "confirmed"
+    /** Trop de demandes sans réponse pour cette adresse e-mail. */
+    | "too_many"
+    /** Autre refus du script : unauthorized, not_installed, locked, invalid, not_found, error */
     | "refused";
   /** Trajet en conflit, quand error vaut conflict */
   sens?: "aller" | "retour";
@@ -100,6 +105,7 @@ async function call<T extends object>(
 
   const { error, sens } = result as ScriptError;
   if (error === "conflict") return { ok: false, error: "conflict", sens: sens === "retour" ? "retour" : "aller" };
+  if (error === "confirmed" || error === "too_many") return { ok: false, error };
   const known = ["unauthorized", "not_installed", "locked", "invalid", "not_found", "error"].find((e) => e === error);
   return fail("refused", `refus du script (${known ?? "inconnu"})`);
 }
@@ -109,39 +115,94 @@ const isRange = (r: unknown): r is { start: string; end: string } => {
   return typeof start === "string" && typeof end === "string" && !isNaN(Date.parse(start)) && !isNaN(Date.parse(end));
 };
 
-/** Plages occupées pour un véhicule. */
-export async function fetchBusy(range: { start: Date; end: Date }, vehicule: VehicleId) {
-  const result = await call<{ busy: { start: string; end: string }[] }>(
+const BUSY_MS = 30_000;
+const vehicleIds = fleet.map((v) => v.id);
+type Busy = Record<VehicleId, { start: string; end: string }[]>;
+type BusyResult = { ok: true; busy: Busy } | Failure;
+const recent = new Map<string, { until: number; result: Promise<BusyResult> }>();
+/** L'agenda vient de changer : les heures gardées ont vieilli. */
+export const forgetBusy = () => recent.clear();
+
+/**
+ * Plages occupées de tous les véhicules. La réponse sert 30 secondes à tous les
+ * visiteurs : Google met une à trois secondes à répondre, et compte les appels.
+ * Un échec n'est pas gardé.
+ */
+export function fetchBusy(range: { start: Date; end: Date }): Promise<BusyResult> {
+  const now = Date.now();
+  const key = `${range.start.getTime()}-${range.end.getTime()}`;
+  const kept = recent.get(key);
+  if (kept && kept.until > now) return kept.result;
+  for (const [k, v] of recent) if (v.until <= now) recent.delete(k);
+  const result = readBusy(range);
+  recent.set(key, { until: now + BUSY_MS, result });
+  void result.then((r) => {
+    if (!r.ok && recent.get(key)?.result === result) recent.delete(key);
+  });
+  return result;
+}
+
+async function readBusy(range: { start: Date; end: Date }): Promise<BusyResult> {
+  const result = await call<{ busy: Busy }>(
     "busy",
-    { from: range.start.toISOString(), to: range.end.toISOString(), vehicule },
-    (d) => Array.isArray(d.busy) && d.busy.every(isRange),
+    { from: range.start.toISOString(), to: range.end.toISOString() },
+    ({ busy }) => typeof busy === "object" && busy !== null && vehicleIds.every((id) => {
+      const list = (busy as Record<string, unknown>)[id];
+      return Array.isArray(list) && list.every(isRange);
+    }),
   );
   if (!result.ok) return result;
   // On ne recopie que les heures : rien d'autre ne peut sortir vers le navigateur.
-  return { ok: true as const, busy: result.busy.map(({ start, end }) => ({ start, end })) };
+  const hours = (id: VehicleId) => result.busy[id].map(({ start, end }) => ({ start, end }));
+  return { ok: true, busy: Object.fromEntries(vehicleIds.map((id) => [id, hours(id)])) as Busy };
 }
 
 /**
  * Inscrit la demande dans l'agenda. Renvoyer la même demande ne crée pas de doublon.
  * `emails: false` : le site envoie lui-même les e-mails, le script n'en envoie aucun.
  */
-export function bookTrip(details: BookingDetails, reference: string, { emails }: { emails: boolean }) {
-  return call<{ reference: string; emailSent?: boolean }>(
+export async function bookTrip(details: BookingDetails, reference: string, { emails }: { emails: boolean }) {
+  const result = await call<{ reference: string; /** Elle remplace une demande envoyée plus tôt */ corrected?: boolean; emailSent?: boolean }>(
     "book",
     { ...details, reference, empreinte: fingerprint(details), emails },
     (d) => typeof d.reference === "string",
   );
+  forgetBusy();
+  return result;
 }
 
 export type EventStatus = "attente" | "confirme" | "refuse" | "annule";
 const statuses: readonly unknown[] = ["attente", "confirme", "refuse", "annule"] satisfies EventStatus[];
+export type EventState = {
+  statut: EventStatus;
+  /** Empreinte de la dernière version de la demande */
+  empreinte: string;
+  /** Heures de l'agenda, où l'entreprise a pu déplacer le trajet */
+  trajets: { sens: "aller" | "retour"; debut: string }[];
+};
 
-/**
- * Lit l'état d'une demande dans l'agenda, ou l'écrit quand `statut` est donné :
- * titre, couleur, et créneau rendu après un refus ou une annulation.
- */
-export function eventStatus(reference: string, statut?: Exclude<EventStatus, "attente">) {
-  return call<{ statut: EventStatus }>("statut", { reference, statut }, (d) => statuses.includes(d.statut), 8_000);
+/** Lit l'état d'une demande dans l'agenda. */
+export async function readEvent(reference: string, timeoutMs = 8_000): Promise<EventState | null> {
+  const result = await call<{ statut: EventStatus; empreinte?: unknown; trajets?: unknown }>(
+    "statut", { reference }, (d) => statuses.includes(d.statut), timeoutMs,
+  );
+  if (!result.ok) return null;
+  const legs: unknown[] = Array.isArray(result.trajets) ? result.trajets : [];
+  return {
+    statut: result.statut,
+    empreinte: typeof result.empreinte === "string" ? result.empreinte : "",
+    trajets: legs.filter((l): l is EventState["trajets"][number] => {
+      const { sens, debut } = (l ?? {}) as Record<string, unknown>;
+      return (sens === "aller" || sens === "retour") && typeof debut === "string" && !isNaN(Date.parse(debut));
+    }),
+  };
+}
+
+/** Inscrit une réponse dans l'agenda : titre, couleur, et créneau rendu après un refus ou une annulation. */
+export async function writeEvent(reference: string, statut: Exclude<EventStatus, "attente">): Promise<boolean> {
+  const result = await call<{ statut: EventStatus }>("statut", { reference, statut }, (d) => d.statut === statut, 8_000);
+  forgetBusy();
+  return result.ok;
 }
 
 export function sendContact(

@@ -1,26 +1,27 @@
 .board { position: relative; isolation: isolate; }
-.board-photo { --focus: 55% 52%; position: relative; height: clamp(15rem, 36svh, 23rem); }
-.board-scrim {
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 70%;
-  background: linear-gradient(to top, var(--color-laque) 3%, rgb(10 10 10 / 0.76) 38%, transparent);
+/* La photo se fond dans la laque : aucun bord à l'écran. */
+.board-photo {
+  /* L'enseigne de l'aéroport reste au-dessus du cadre, sinon elle passe sous le logo. */
+  --focus: 50% -33vw;
+  height: clamp(16rem, 42svh, min(25rem, 98vw));
+  mask-image: linear-gradient(#000 52%, transparent);
 }
-/* Le titre mord sur le bas de la photo. */
-.board-title { margin-top: -4.75rem; }
+.board-title { margin-top: -2.25rem; }
+.board-table { margin-top: 1.25rem; }
 
 /* Téléphone : nom, durée et flèche sur une ligne. */
 .board-table, .board-table tbody { display: block; }
 .board-table caption { display: block; }
 .board-row {
+  --road: 1.125rem;
+  position: relative;
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem;
-  padding-block: 0.75rem;
-  border-top: 1px solid rgb(255 255 255 / 0.16);
+  padding: 0.75rem 2.5rem 1.375rem 0;
 }
-.board-table tbody { border-bottom: 1px solid rgb(255 255 255 / 0.16); }
+.board-table tbody { border-top: 1px solid rgb(255 255 255 / 0.16); }
 .board-name, .board-time {
   font-stretch: 125%;
   font-weight: 340;
@@ -28,31 +29,109 @@
   text-align: left;
   line-height: 1.2;
 }
-.board-name { font-size: clamp(1.125rem, 5.8vw, 1.5rem); }
+.board-name { font-size: clamp(1.25rem, 6.2vw, 1.625rem); }
+.board-link::after { content: ""; position: absolute; inset: 0; }
+/* Le mot avance, pas le lien : déplacé, il ne couvrirait plus que lui-même. */
+.board-word { display: inline-block; transition: translate 420ms var(--ease-route); }
+.board-link:focus-visible { outline: none; }
+.board-link:focus-visible::after { outline: 2px solid var(--color-neige); outline-offset: 2px; border-radius: 4px; }
+.board-row:active .board-word { translate: 0.5rem 0; }
+.board-row:active .board-go > svg { translate: 0.25rem 0; }
 .board-time { font-size: 1.0625rem; white-space: nowrap; }
-.board-km { display: none; color: var(--color-brume); font-size: 0.9375rem; text-align: right; white-space: nowrap; }
+.board-km { display: none; color: var(--color-brume); }
+.board-go {
+  position: absolute;
+  top: 0.75rem;
+  right: 0;
+  bottom: 1.375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.0625rem;
+  font-stretch: 100%;
+  font-weight: 500;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+.board-go > span { display: none; }
+.board-go > svg { transition: translate 260ms var(--ease-route); }
 
+/* Sous chaque ligne, un filet droit et la route réelle : l'un s'efface à mesure que l'autre se trace. */
+.board-row::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: rgb(255 255 255 / 0.16);
+  transition: clip-path 520ms var(--ease-route);
+}
+.board-road {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--road);
+  pointer-events: none;
+}
+.board-road > svg { clip-path: inset(-4px 100% -4px 0); transition: clip-path 520ms var(--ease-route); }
+/* `data-reveal` ne sert ici qu'à savoir quand la ligne arrive à l'écran. */
+.js .board .board-road { opacity: 1; transform: none; }
+
+/* Au doigt, chaque route se trace une fois, quand la ligne arrive à l'écran, et reste en gris. */
+@media (hover: none) {
+  .board-road { color: rgb(255 255 255 / 0.5); }
+  .board-road > svg { clip-path: inset(-4px 0); transition: clip-path 900ms var(--delay, 0ms) var(--ease-route); }
+  .board-row::after { clip-path: inset(0 0 0 100%); transition: clip-path 900ms var(--delay, 0ms) var(--ease-route); }
+  .js .board-road:not([data-reveal="in"]) > svg { clip-path: inset(-4px 100% -4px 0); }
+  .js .board-row:has(.board-road:not([data-reveal="in"]))::after { clip-path: inset(0); }
+  .board-row:nth-child(2) { --delay: 110ms; }
+  .board-row:nth-child(3) { --delay: 220ms; }
+  .board-row:nth-child(4) { --delay: 330ms; }
+}
+
+@media (min-width: 40rem) { .board-photo { --focus: 50% -42vw; } }
 @media (min-width: 48rem) {
-  .board-photo { --focus: 50% 36%; }
-  .board-title { margin-top: clamp(-11rem, -11vw, -6rem); }
-  .board-row {
-    grid-template-columns: minmax(0, 1fr) 6rem 4.5rem auto;
-    align-items: center;
-    gap: 1.25rem;
-    padding-block: 0.875rem;
+  .board-photo {
+    --focus: 50% 50%;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 56%;
+    height: clamp(22rem, min(62svh, 52vw), 40rem);
+    mask-image: linear-gradient(to right, transparent, #000 34%), linear-gradient(#000 52%, rgb(0 0 0 / 0.4) 78%, transparent);
+    mask-composite: intersect;
   }
-  .board-row > :not(.board-actions) { transition: opacity 200ms var(--ease-route); }
-  .board-km { display: block; font-size: 1.0625rem; text-align: left; }
+  /* Le titre et les quatre lignes tiennent dans l'écran : la taille suit aussi la hauteur. */
+  .board-title { max-width: 10.7em; margin-top: 0; padding-top: calc(4rem + 6.5svh); font-size: clamp(2.25rem, min(5.1vw, 8.6svh), 4.75rem); }
+  .board-table { margin-top: clamp(1.25rem, 4svh, 3rem); }
+  .board-row {
+    --road: 1.5rem;
+    grid-template-columns: minmax(0, 1fr) 6rem 11.5rem;
+    gap: 1.25rem;
+    padding: 0.875rem 0 1.25rem;
+  }
+  .board-name { font-size: 1.625rem; white-space: nowrap; }
   .board-time { font-size: 1.375rem; }
-  .board-name { font-size: 1.5rem; white-space: nowrap; }
+  .board-km { display: block; font-size: 1.0625rem; white-space: nowrap; }
+  .board-go { top: 0.875rem; bottom: 1.25rem; }
 }
 @media (min-width: 64rem) {
-  .board-photo { --focus: 50% 25%; height: clamp(18rem, 48svh, 34rem); }
-  .board-row { grid-template-columns: minmax(0, 1fr) clamp(8rem, 14.5vw, 13rem) clamp(6rem, 12vw, 11rem) auto; }
-  .board-name { font-size: clamp(2rem, 3vw, 3rem); line-height: 1.1; }
+  .board-row { grid-template-columns: minmax(0, 1fr) clamp(8rem, 14.5vw, 13rem) clamp(12rem, 25vw, 22rem); padding-block: clamp(0.75rem, 1.6svh, 1.125rem) 1.25rem; }
+  .board-name { font-size: clamp(1.875rem, min(3vw, 5.2svh), 3rem); line-height: 1.1; }
   .board-time { font-size: clamp(1.5rem, 2vw, 2rem); }
 }
-/* La ligne que l'on suit, à la souris ou au clavier, reste claire ; les autres passent en retrait. */
+
+/* La ligne que l'on suit, à la souris ou au clavier, prend sa route ; les autres passent en retrait. */
+.board-row:has(:focus-visible) .board-road > svg { clip-path: inset(-4px 0); }
+.board-row:has(:focus-visible)::after { clip-path: inset(0 0 0 100%); }
+@media (hover: hover) {
+  .board-row:hover .board-road > svg { clip-path: inset(-4px 0); }
+  .board-row:hover::after { clip-path: inset(0 0 0 100%); }
+  .board-row:hover .board-go > svg { translate: 0.25rem 0; }
+}
 @media (min-width: 48rem) and (hover: hover) {
-  .board-table tbody:has(.board-row:is(:hover, :has(:focus-visible))) .board-row:not(:hover, :has(:focus-visible)) > :not(.board-actions) { opacity: 0.7; }
+  .board-row :is(.board-word, .board-go > svg), .board-row > td { transition: opacity 200ms var(--ease-route), translate 420ms var(--ease-route); }
+  .board-row:hover .board-word { translate: 0.5rem 0; }
+  .board-table tbody:has(.board-row:is(:hover, :has(:focus-visible))) .board-row:not(:hover, :has(:focus-visible)) :is(.board-word, .board-go > svg, td) { opacity: 0.55; }
+  /* « Réserver » n'apparaît que sur la ligne visée : un mot au lieu de quatre boutons. */
+  .board-go > span { display: block; opacity: 0; translate: 0.75rem 0; transition: opacity 200ms var(--ease-route), translate 420ms var(--ease-route); }
+  .board-row:is(:hover, :has(:focus-visible)) .board-go > span { opacity: 1; translate: 0; }
 }

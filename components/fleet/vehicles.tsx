@@ -1,114 +1,98 @@
-import type { CSSProperties } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { vehicleById, type VehicleId } from "@/lib/fleet";
-import { photo, type PhotoName } from "@/lib/media";
+import type { PhotoName } from "@/lib/media";
 import { bookingHref, newClasseS, typo, withArticle } from "./details";
 import { StarryCeiling } from "./starry-ceiling";
 import { Zoom } from "./zoom";
 import "./vehicles.css";
 
-const Title = ({ id, className = "" }: { id: VehicleId; className?: string }) => (
-  <h2 id={`${id}-titre`} className={`display-xl ${className}`}>{vehicleById(id).name}</h2>
+/* Une seule nuit d'un bout à l'autre de la page : aucun changement de fond, et une mise en page par véhicule. */
+
+const Title = ({ id }: { id: VehicleId }) => {
+  const [brand, ...model] = vehicleById(id).name.split(" ");
+  return <h2 id={`${id}-titre`} className="display-xl"><span className="block">{brand}</span> {model.join("\u00A0")}</h2>;
+};
+
+const Book = ({ id }: { id: VehicleId }) => (
+  <ButtonLink href={bookingHref(id)} variant="snow">Réserver {withArticle[id]}</ButtonLink>
 );
 
-const Book = ({ id, dark = false }: { id: VehicleId; dark?: boolean }) => (
-  <ButtonLink href={bookingHref(id)} variant={dark ? "snow" : "black"}>Réserver {withArticle[id]}</ButtonLink>
-);
-
-/** Bande de photos à la même hauteur, sans recadrage ; elle se fait glisser sur téléphone. */
-function Strip({ photos, label, className = "" }: { photos: PhotoName[]; label: string; className?: string }) {
-  return (
-    <div role="group" aria-label={`Photos\u00A0: ${label}`} className={`strip ${className}`}>
-      {photos.map((name) => {
-        const { width, height } = photo(name);
-        return (
-          <div key={name} className="strip-item" style={{ "--ratio": width / height } as CSSProperties}>
-            <Zoom name={name} sizes="(max-width: 767px) 75vw, 32vw" className="h-full" />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Classe S : la berline de face, de dos, et ce que l'on voit une fois assis. */
+/** Classe S : une affiche. La voiture sort du noir, son nom posé sur le capot ; puis on monte, et elle repart. */
 export function ClasseS() {
-  const v = vehicleById("classe-s");
   return (
-    <section id="classe-s" aria-labelledby="classe-s-titre" className="scroll-mt-20 bg-neige">
-      <div className="section-y">
-        <div data-reveal className="wrap flex flex-col items-start gap-7 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <Title id="classe-s" />
-            <p className="lead mt-4 max-w-[44ch] text-granit">{newClasseS}</p>
-          </div>
-          <Book id="classe-s" />
+    <section id="classe-s" aria-labelledby="classe-s-titre" className="bg-laque text-neige">
+      <div data-own-actions className="berline">
+        <div className="berline-name"><Title id="classe-s" /></div>
+        <p className="berline-text lead text-neige/80">{newClasseS}</p>
+        <div className="berline-book"><Book id="classe-s" /></div>
+        <div data-reveal className="berline-car">
+          <Zoom name="s-face" focus="50% 0%" soft sizes="(max-width: 1023px) 100vw, 50vw" className="h-full" photoClassName="berline-photo" />
         </div>
-        <Strip photos={["s-face", "s-interieur-arriere", "s-route"]} label={v.name} className="mt-9 lg:mt-14" />
+      </div>
+      <div className="wrap berline-pair">
+        <Zoom name="s-interieur-arriere" focus="50% 52%" sizes="46vw" />
+        <Zoom name="s-route" focus="50% 26%" sizes="46vw" />
       </div>
     </section>
   );
 }
 
-/** Classe V : l'habitacle et son plafond étoilé, que le visiteur allume lui-même. */
+/** Classe V : la nuit dans l'habitacle. Le plafond s'allume quand on arrive dessous, puis on voit le salon et la route. */
 export function ClasseV() {
   return (
-    <section id="classe-v" aria-labelledby="classe-v-titre" className="van scroll-mt-20 bg-laque text-neige">
-      <StarryCeiling className="van-open" />
-      <div className="van-text">
+    <section id="classe-v" aria-labelledby="classe-v-titre" className="van bg-laque text-neige">
+      <StarryCeiling auto className="van-open" />
+      <div data-own-actions className="van-text">
         <Title id="classe-v" />
-        <p className="lead mt-4 max-w-[30ch] text-neige/80">{typo(vehicleById("classe-v").description)}</p>
-        <div className="mt-8"><Book id="classe-v" dark /></div>
+        <p className="lead mt-4 max-w-[26ch] text-neige/80">{typo(vehicleById("classe-v").description)}</p>
+        <div className="mt-8"><Book id="classe-v" /></div>
       </div>
       <Zoom name="v-interieur-clair" sizes="(max-width: 1023px) 92vw, 38vw" className="van-inside" />
-      <Zoom name="v-automne-face" focus="50% 78%" sizes="(max-width: 1023px) 92vw, 54vw" className="van-face" />
+      <Zoom name="v-automne-face" focus="50% 78%" sizes="(max-width: 1023px) 92vw, 53vw" className="van-face" />
     </section>
   );
 }
 
-/** Sprinter : la route sur toute la largeur, puis l'intérieur posé à cheval sur la photo. */
+/** Sprinter : la route sur toute la largeur, qui sort du noir et y retourne ; puis tout le groupe assis. */
 export function Sprinter() {
   return (
-    <section id="sprinter" aria-labelledby="sprinter-titre" className="scroll-mt-20 bg-neige">
-      <Zoom name="sprinter-prairie" focus="50% 62%" sizes="100vw" photoClassName="" className="aspect-[4/3] max-h-[82svh] w-full md:aspect-[2/1]" />
-      <div className="wrap grid gap-x-12 pb-[clamp(4.5rem,9vw,8.5rem)] md:grid-cols-12">
-        <Zoom
-          name="sprinter-interieur"
-          sizes="(max-width: 1023px) 60vw, 38vw"
-          photoClassName="rounded-card outline-8 outline-neige"
-          className="-mt-12 aspect-[3/4] w-[62%] sm:-mt-28 sm:w-[46%] md:col-span-5 md:w-full lg:-mt-52"
-        />
-        <div className="mt-8 md:col-span-7 lg:mt-14">
+    <section id="sprinter" aria-labelledby="sprinter-titre" className="bg-laque text-neige">
+      <div className="bus">
+        <Zoom name="sprinter-prairie" focus="50% 62%" soft sizes="(max-width: 639px) 125vw, 100vw" className="bus-road" photoClassName="bus-photo" />
+        <div data-own-actions className="wrap bus-text">
           <Title id="sprinter" />
-          <p className="lead mt-4 max-w-[34ch] text-granit">Seize places et des sièges en cuir matelassé.</p>
+          <p className="lead mt-4 max-w-[24ch] text-neige/80">{typo(vehicleById("sprinter").description)}</p>
           <div className="mt-8"><Book id="sprinter" /></div>
         </div>
       </div>
+      <div className="wrap">
+        <Zoom name="sprinter-interieur" focus="50% 52%" sizes="92vw" className="bus-inside" />
+      </div>
     </section>
   );
 }
 
-function Access({ name, title, focus }: { name: PhotoName; title: string; focus?: string }) {
+function Access({ name, title, focus }: { name: PhotoName; title: string; focus: string }) {
   return (
     <figure>
-      <Zoom name={name} focus={focus} sizes="(max-width: 767px) 100vw, 50vw" photoClassName="" className="aspect-[4/5]" />
-      <figcaption className="edge-pad display-md pt-6">{title}</figcaption>
+      <Zoom name={name} focus={focus} sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 31vw" className="aspect-[3/4]" />
+      <figcaption className="lead mt-3">{title}</figcaption>
     </figure>
   );
 }
 
-/** Sprinter adapté : les deux façons de monter à bord, côte à côte et bord à bord. */
+/** Sprinter adapté : le nom, le bouton et les deux façons de monter à bord, d'un seul regard. */
 export function Adapted() {
   return (
-    <section id="pmr" aria-labelledby="pmr-titre" className="scroll-mt-20 bg-givre">
-      <div data-reveal className="wrap flex flex-col items-start gap-7 pt-[clamp(4.5rem,9vw,8.5rem)] lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <Title id="pmr" />
-          <p className="lead mt-4 max-w-[34ch] text-granit">{typo(vehicleById("pmr").tagline)}</p>
+    <section id="pmr" aria-labelledby="pmr-titre" className="bg-laque text-neige">
+      <div className="wrap adapted">
+        <div data-own-actions className="adapted-text">
+          <div>
+            <Title id="pmr" />
+            <p className="lead mt-4 max-w-[24ch] text-neige/80">{typo(vehicleById("pmr").tagline)}</p>
+          </div>
+          <Book id="pmr" />
         </div>
-        <Book id="pmr" />
-      </div>
-      <div className="mt-10 grid gap-x-1 gap-y-12 pb-[clamp(4.5rem,9vw,8.5rem)] md:grid-cols-2 lg:mt-14">
         <Access name="pmr-rampe" title="À l’arrière, la plateforme" focus="50% 58%" />
         <Access name="pmr-lateral" title="Sur le côté, le marchepied" focus="50% 60%" />
       </div>

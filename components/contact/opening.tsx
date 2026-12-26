@@ -11,7 +11,7 @@ const [area, first, ...rest] = site.phone.split(" ");
 export function ContactOpening() {
   return (
     <section className="bg-laque text-neige">
-      <div className="wrap pb-14 pt-28 sm:pt-32 lg:pb-72 lg:pt-36">
+      <div className="wrap pb-10 pt-28 sm:pt-32 lg:pb-16 lg:pt-36">
         <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-5">
           <h1 className="display-lg">
             Contacter <br className="max-sm:hidden" />Black&nbsp;Alps Transport
@@ -23,10 +23,10 @@ export function ContactOpening() {
         <div className="@container mt-7 sm:mt-10 lg:mt-12">
           <a
             href={telHref}
-            className="nums -ml-[0.035em] block w-fit font-[340] leading-[0.94] tracking-[-0.045em] [font-stretch:125%] text-[24cqw] sm:whitespace-nowrap sm:text-[13.5cqw] sm:leading-none underline decoration-transparent decoration-[0.02em] underline-offset-[0.12em] transition-colors duration-200 hover:decoration-neige"
+            className="nums -ml-[0.035em] block w-fit font-[340] leading-[0.94] tracking-[-0.045em] [font-stretch:125%] text-[23.5cqw] sm:text-[13.5cqw] sm:leading-none underline decoration-transparent decoration-[0.02em] underline-offset-[0.12em] transition-colors duration-200 hover:decoration-neige"
           >
             <span className="sr-only">Appeler le </span>
-            <span className="whitespace-nowrap">{area} {first}</span>{" "}
+            <span>{area} {first}</span>{" "}
             <br aria-hidden className="sm:hidden" />
             <span className="whitespace-nowrap">{rest.join(" ")}</span>
           </a>
@@ -62,9 +62,9 @@ function Way({ label, href, external, children }: { label: string; href: string;
         <a
           href={href}
           {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-          className="inline-flex min-h-11 items-center py-1.5 leading-snug underline decoration-transparent underline-offset-4 transition-colors duration-200 hover:decoration-neige sm:items-start"
+          className="inline-flex min-h-11 items-center py-1.5 leading-snug sm:items-start"
         >
-          <span>{children}</span>
+          <span className="nav-label">{children}</span>
         </a>
       </dd>
     </div>

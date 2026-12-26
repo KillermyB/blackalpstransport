@@ -11,3 +11,7 @@ export const cleanPasted = (s: string): string =>
 
 /** Un emoji coupé en deux par une limite de longueur laisse une moitié illisible, que WhatsApp et les e-mails refusent. */
 export const wholeCharacters = (s: string): string => s.replace(/\p{Cs}/gu, "");
+
+/** Forme de comparaison d'un lieu : sans accents, sans casse, sans ponctuation. */
+export const normalize = (s: string): string =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();

@@ -150,6 +150,40 @@ describe("e-mails", () => {
     assert.equal(wa("027 000 00 00"), undefined);
   });
 
+  it("compose un numéro étranger sans indicatif tel qu'il est écrit, jamais comme un numéro suisse", () => {
+    const tel = (telephone: string) => /href="tel:([^"]+)"/.exec(nouvelleDemande(trip({ telephone }), { lien, agenda: true }).html)?.[1];
+    assert.equal(tel("06 12 34 56 78"), "0612345678");
+    assert.equal(tel("079 268 02 03"), "+41792680203");
+    assert.equal(tel("+33 (0)6 12 34 56 78"), "+33612345678");
+  });
+
+  it("dit au client que l'heure a changé, avec l'ancienne", () => {
+    const moved = trajetConfirme(trip(), { note: "", demande: [{ sens: "aller", debut: "2027-01-02T08:00:00.000Z" }] });
+    for (const text of [moved.text, moved.html]) assert.match(plain(text).replace(/&nbsp;/g, " "), /L’heure a changé : 9 h 30, au lieu de 9 h/);
+    assert.ok(plain(trajetConfirme(back, { note: "", demande: [{ sens: "retour", debut: "2027-03-28T07:30:00.000Z" }] }).text).includes("L’heure du retour a changé"));
+    assert.ok(!trajetConfirme(trip(), { note: "" }).text.includes("a changé"));
+  });
+
+  it("signale une demande corrigée à l'entreprise, dès l'objet", () => {
+    const m = nouvelleDemande(trip(), { lien, agenda: true, corrected: true });
+    assert.equal(m.subject, "Corrigée, à confirmer · samedi 2 janvier, 9 h 30 · Camille Rey · BA-7K3QX");
+    assert.ok(m.text.includes("Demande corrigée"));
+    assert.ok(!nouvelleDemande(trip(), { lien, agenda: true }).text.includes("orrigée"));
+  });
+
+  it("donne au nom du panneau sa propre ligne, et ne le répète pas dans le message", () => {
+    const t = trip({ message: "Panneau\u00A0: M. & Mme Rey\n\nSiège enfant" });
+    const m = nouvelleDemande(t, { lien, agenda: true });
+    assert.ok(plain(m.text).includes("Panneau : M. & Mme Rey"));
+    assert.equal(m.text.split("Mme Rey").length, 2);
+    assert.ok(m.html.includes("M. &amp; Mme Rey") && m.html.includes("Siège enfant"));
+  });
+
+  it("annonce la langue des e-mails et le « rien n'est réservé » avant confirmation", () => {
+    for (const [name, m] of all(trip())) assert.match(m.html, /<html[^>]* lang="fr-CH"/, name);
+    assert.ok(plain(demandeRecue(trip()).text).includes("D’ici là, rien n’est réservé."));
+  });
+
   it("reste léger, avec une image qui existe pour chaque destination, dans les deux sens", () => {
     const legs = destinations.flatMap((d) => [["Granges", d.name], [d.name, "Granges"]]).concat([["Martigny", "Paris"], ["Granges", ""]]);
     for (const [depart, arrivee] of legs) {

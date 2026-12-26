@@ -5,7 +5,7 @@ import "./outings.css";
 /** Excursions et groupes : une route de forêt, et un chauffeur pour la journée. */
 export function Outings() {
   return (
-    <section id="sorties" aria-labelledby="sorties-titre" className="outings scroll-mt-20 bg-laque text-neige">
+    <section id="sorties" data-own-actions aria-labelledby="sorties-titre" className="outings scroll-mt-20 bg-laque text-neige">
       <div data-reveal className="outings-text">
         <h2 id="sorties-titre" className="display-xl max-w-[13ch]">Excursions et sorties en groupe</h2>
         <div>
@@ -15,7 +15,7 @@ export function Outings() {
           <ButtonLink href="/reservation?type=mise-a-disposition" variant="snow" className="mt-7">Réserver une sortie</ButtonLink>
         </div>
       </div>
-      <Photo name="sprinter-foret" quality={82} focus="50% 80%" sizes="(max-width: 767px) 100vw, 56vw" className="outings-main" />
+      <Photo name="sprinter-foret" quality={82} focus="50% 80%" sizes="(max-width: 767px) 100vw, 66vw" className="outings-main bg-transparent!" />
     </section>
   );
 }

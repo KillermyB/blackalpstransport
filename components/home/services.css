@@ -21,23 +21,35 @@
   line-height: 1.02;
   text-wrap: balance;
   letter-spacing: -0.035em;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.12em;
-  transition: text-decoration-color 200ms var(--ease-route);
 }
 .svc-short { display: block; margin-top: 0.75rem; color: var(--color-granit); }
 .svc-arrow { display: inline-block; margin-left: 0.5rem; vertical-align: -0.25em; color: var(--color-encre); transition: transform 200ms var(--ease-route); }
-.svc:active .svc-title { text-decoration-color: currentColor; }
+/* L'arrivée à l'écran ne cache pas le titre : elle lance le trait, là où il n'y a pas de survol. */
+.js .svc .svc-title[data-reveal] { opacity: 1; transform: none; }
 @media (hover: hover) {
-  .svc:hover .svc-title { text-decoration-color: currentColor; }
   .svc:hover .svc-arrow { transform: translateX(4px); }
   .svc:hover .svc-photo img { transform: scale(1.05); }
 }
 
 /* Téléphone : une photo pleine largeur, deux demi-pages en vis-à-vis, une photo pleine largeur. */
 @media (max-width: 47.99rem) {
+  /* Le trait part du titre et file jusqu'à sa photo, ou jusqu'au bord de l'écran quand elle prend toute la largeur. */
+  .svc-title { position: relative; }
+  .svc-title::after {
+    content: "";
+    position: absolute;
+    inset: auto calc(var(--edge) * -1) -0.5rem 0;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 700ms 150ms var(--ease-route);
+  }
+  .svc-list > li:nth-child(2) .svc-title::after { right: -1.125rem; }
+  .svc-list > li:nth-child(3) .svc-title::after { inset-inline: -1.125rem 0; transform-origin: right; }
+  .svc-title[data-reveal="in"]::after { transform: none; }
+  .svc-short { margin-top: 1.25rem; }
+  .svc:active .svc-text { opacity: 0.6; }
   .svc-list { display: grid; gap: 2.25rem; margin-top: 1.75rem; }
   .svc-title { font-size: 11.6vw; }
   .svc-photo { margin-inline: calc(var(--edge) * -1); aspect-ratio: 6 / 5; }
@@ -52,8 +64,8 @@
   .svc-list > li:nth-child(2) .svc-photo { order: 2; margin-left: 0; }
   .svc-list > li:nth-child(3) .svc { grid-template-columns: 42vw minmax(0, 1fr); }
   .svc-list > li:nth-child(3) .svc-photo { margin-right: 0; }
-  /* La photo 3 remonte sous le texte d'en face (place comptée pour quatre lignes). */
-  .svc-list > li:nth-child(3) { margin-top: calc((42vw + var(--edge)) / -0.75 + 15.2vw + 7.6rem); }
+  /* La photo 3 remonte sous le texte d'en face (place comptée pour quatre lignes et le trait). */
+  .svc-list > li:nth-child(3) { margin-top: calc((42vw + var(--edge)) / -0.75 + 15.2vw + 8.1rem); }
 }
 
 /* À partir de la tablette, chaque photo remonte sous le titre d'en face. */
@@ -81,21 +93,34 @@
   .svc-list > li:nth-child(4) { margin-top: calc(var(--u) * -19.3 + 2.4rem); }
   .svc-list > li:nth-child(4) .svc-photo { width: calc(var(--u) * 20.5); aspect-ratio: 3 / 4; border-radius: var(--radius-card); }
 
-  /* Le trajet : un trait sous le titre, prolongé jusqu'à la photo. Il remplace le soulignement. */
-  .svc .svc-title { text-decoration: none; }
+  /* Le trajet : un filet gris relie chaque titre à sa photo ; au survol, le trait noir le parcourt. */
   .svc-trace {
+    position: relative;
     display: block;
     height: 2px;
+    background: linear-gradient(rgb(15 15 15 / 0.22), rgb(15 15 15 / 0.22)) center / 100% 1px no-repeat;
+  }
+  .svc-trace::after {
+    content: "";
+    position: absolute;
+    inset: 0;
     background: var(--color-encre);
     transform: scaleX(0);
+    transform-origin: inherit;
     transition: transform 700ms var(--ease-route);
   }
-  .svc-list > li:nth-child(odd) .svc-trace { grid-column: 1; align-self: start; margin-top: calc(var(--u) * 6.4); transform-origin: left; }
+  .svc-list > li:nth-child(odd) .svc-trace { grid-column: 1; align-self: start; margin-top: calc(var(--u) * 6.17 + 0.25rem); transform-origin: left; }
   .svc-list > li:nth-child(even) .svc-trace { grid-column: 2; align-self: end; margin-bottom: 2.125rem; transform-origin: right; }
-  .svc:is(:focus-visible, :active) .svc-trace { transform: none; }
+  .svc:is(:focus-visible, :active) .svc-trace::after { transform: none; }
+  /* H et B ont du blanc à leur gauche : ces deux titres s'alignent à l'œil sur leur texte. */
+  .svc-list > li:is(:nth-child(2), :nth-child(3)) .svc-title { margin-left: -0.06em; }
 }
 @media (min-width: 48rem) and (hover: hover) {
-  .svc:hover .svc-trace { transform: none; }
+  .svc:hover .svc-trace::after { transform: none; }
+}
+/* Tablette : pas de survol, le trait noir se trace une fois à l'arrivée du titre. */
+@media (min-width: 48rem) and (hover: none) {
+  .svc:has(.svc-title[data-reveal="in"]) .svc-trace::after { transform: none; }
 }
 /* Écran très large : la première photo passe en panorama, on la recentre sur la voiture. */
 @media (min-width: 120rem) { .services { --focus-y: 52%; } }

@@ -9,7 +9,9 @@ export function checkCapacity(b: Pick<Booking, "vehicule" | "passagers" | "faute
   if (b.fauteuils > 0 && vehicle.id !== "pmr")
     return { vehicule: "Pour un fauteuil roulant, choisissez le Sprinter adapté." };
   if (b.passagers > vehicle.maxPassengers)
-    return { passagers: `Ce véhicule accepte ${vehicle.maxPassengers} passagers au maximum.` };
+    return { passagers: `Ce véhicule accepte ${vehicle.maxPassengers}\u00A0passagers au maximum.` };
+  // Le nombre de passagers comprend les personnes en fauteuil.
+  if (b.fauteuils > b.passagers) return { passagers: "Comptez aussi les personnes en fauteuil roulant parmi les passagers." };
   return null;
 }
 

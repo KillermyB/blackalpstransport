@@ -11,8 +11,13 @@ export const shareType = "image/jpeg";
 
 const W = shareSize.width;
 const H = shareSize.height;
-/** Largeur de la photo, à droite. Les photos sont en hauteur : on y voit le véhicule entier. */
-const PHOTO = 620;
+/** Largeur de la photo, à droite : assez pour voir le véhicule entier dans une photo en hauteur. */
+const PHOTO = 700;
+/** Largeur du fondu qui sort la photo du noir, sans bord. Courbe douce : un dégradé droit laisserait voir où il commence. */
+const FADE = 250;
+const fade = [[0, 1], [0.2, 0.9], [0.4, 0.68], [0.6, 0.38], [0.8, 0.12], [1, 0]].map(([at, a]) => `rgba(10,10,10,${a}) ${at * 100}%`).join(", ");
+/** La crête, plus basse que dans les pages : elle laisse voir les roues. */
+const RIDGE = "translate(0 8) scale(1 0.5)";
 
 /** Photo recadrée autour du point `x`, `y` (de 0 à 1). Absente si elle ne se charge pas : l'image reste lisible sans elle. */
 async function crop(name: PhotoName, x: number, y: number) {
@@ -60,16 +65,17 @@ export async function shareImage({ title, photo: name, x = 0.5, y = 0.55 }: { ti
       <div style={{ width: "100%", height: "100%", display: "flex", position: "relative", background: "#0a0a0a", color: "#ffffff", fontFamily: "Archivo" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {picture && <img src={picture} alt="" width={PHOTO} height={H} style={{ position: "absolute", right: 0, top: 0 }} />}
-        <svg width={W} height={190} viewBox="0 0 1200 190" fill="none" style={{ position: "absolute", left: 0, bottom: 0 }}>
-          <path d={`${RIDGE_LINE} L1200,320 L0,320 Z`} transform="translate(0 8) scale(1 0.72)" fill="#0a0a0a" />
-          <path d={RIDGE_LINE} transform="translate(0 8) scale(1 0.72)" stroke="#ffffff" strokeWidth="3" strokeLinejoin="round" />
+        <div style={{ position: "absolute", left: W - PHOTO, top: 0, width: FADE, height: H, backgroundImage: `linear-gradient(90deg, ${fade})` }} />
+        <svg width={W} height={130} viewBox="0 0 1200 130" fill="none" style={{ position: "absolute", left: 0, bottom: 0 }}>
+          <path d={`${RIDGE_LINE} L1200,320 L0,320 Z`} transform={RIDGE} fill="#0a0a0a" />
+          <path d={RIDGE_LINE} transform={RIDGE} stroke="#ffffff" strokeWidth="4.5" strokeLinejoin="round" />
         </svg>
         <svg width={250} height={(250 * lh) / lw} viewBox={logo.viewBox} fill="none" style={{ position: "absolute", left: 53, top: 44 }}>
           <path d={logo.ridge} stroke="#ffffff" strokeWidth={logo.stroke} strokeMiterlimit={8} />
           <path d={logo.name} fill="#ffffff" />
           <path d={logo.transport} fill="#ffffff" />
         </svg>
-        <div style={{ position: "absolute", left: 52, bottom: title.length > 2 ? 146 : 176, display: "flex", flexDirection: "column", fontSize: TITLE, lineHeight: 1.02, letterSpacing: "-0.035em" }}>
+        <div style={{ position: "absolute", left: 52, bottom: title.length > 2 ? 112 : 132, display: "flex", flexDirection: "column", fontSize: TITLE, lineHeight: 1.02, letterSpacing: "-0.035em" }}>
           {title.map((line) => <div key={line}>{line}</div>)}
         </div>
       </div>

@@ -26,6 +26,8 @@ const MINUTE_MS = 60 * 1000;
 const MARGE_MAX = 6 * 60;
 /** Copies envoyées à une même adresse de client en six heures. */
 const COPIES_MAX = 5;
+/** Demandes à venir et sans réponse acceptées pour une même adresse de client. */
+const ATTENTE_MAX = 5;
 /** E-mails du jour gardés pour prévenir l'entreprise : en dessous, le client ne reçoit plus de copie. */
 const QUOTA_RESERVE = 30;
 /** Début des titres de l'agenda, selon la réponse donnée depuis le site. */
@@ -133,30 +135,33 @@ function ping_() {
   return agendaEnregistre_() ? { ok: true } : { ok: false, error: 'not_installed' };
 }
 
-/** Plages occupées d'un véhicule, fusionnées et limitées à la période demandée. */
+/** Plages occupées de chaque véhicule, fusionnées et limitées à la période demandée. */
 function occupations_(demande) {
   const debut = instant_(demande.from);
   const fin = instant_(demande.to);
-  if (!debut || !fin || fin <= debut || fin - debut > 62 * JOUR_MS || !VEHICULES.includes(demande.vehicule)) {
-    return { ok: false, error: 'invalid' };
-  }
+  if (!debut || !fin || fin <= debut || fin - debut > 62 * JOUR_MS) return { ok: false, error: 'invalid' };
   const agenda = agendaEnregistre_();
   if (!agenda) return { ok: false, error: 'not_installed' };
 
-  const plages = plagesBloquantes_(agenda, debut, fin, demande.vehicule)
-    .map((p) => ({ debut: Math.max(p.debut, debut.getTime()), fin: Math.min(p.fin, fin.getTime()) }))
-    .sort((a, b) => a.debut - b.debut);
-
-  const fusion = [];
-  plages.forEach((plage) => {
-    const derniere = fusion[fusion.length - 1];
-    if (derniere && plage.debut <= derniere.fin) derniere.fin = Math.max(derniere.fin, plage.fin);
-    else fusion.push(plage);
+  const plages = plagesBloquantes_(agenda, debut, fin);
+  const busy = {};
+  VEHICULES.forEach((vehicule) => {
+    busy[vehicule] = fusionner_(plages.filter((p) => concerne_(p, vehicule)), debut.getTime(), fin.getTime());
   });
-  return {
-    ok: true,
-    busy: fusion.map((p) => ({ start: new Date(p.debut).toISOString(), end: new Date(p.fin).toISOString() })),
-  };
+  return { ok: true, busy: busy };
+}
+
+function fusionner_(plages, debut, fin) {
+  const fusion = [];
+  plages
+    .map((p) => ({ debut: Math.max(p.debut, debut), fin: Math.min(p.fin, fin) }))
+    .sort((a, b) => a.debut - b.debut)
+    .forEach((plage) => {
+      const derniere = fusion[fusion.length - 1];
+      if (derniere && plage.debut <= derniere.fin) derniere.fin = Math.max(derniere.fin, plage.fin);
+      else fusion.push(plage);
+    });
+  return fusion.map((p) => ({ start: new Date(p.debut).toISOString(), end: new Date(p.fin).toISOString() }));
 }
 
 function reserver_(demande) {
@@ -169,6 +174,7 @@ function reserver_(demande) {
   const verrou = LockService.getScriptLock();
   if (!verrou.tryLock(10000)) return { ok: false, error: 'locked' };
   let evenements;
+  let corrigee = false;
   try {
     const existants = r.trajets.map((t) => trouverTrajet_(agenda, r, t));
     // Même trajet, autre message ou autre détail : la dernière version l'emporte.
@@ -181,17 +187,33 @@ function reserver_(demande) {
         emailSent: existants[0].getTag('emails') === 'envoyes',
       };
     }
+    // Un trajet confirmé est promis au client : seule l'entreprise peut encore le changer.
+    if (corriges.some(estConfirme_)) return { ok: false, error: 'confirmed' };
+    corrigee = corriges.length > 0;
+
     // Si un premier essai s'est arrêté en route, on garde sa référence et on complète.
     const commence = existants.find(Boolean);
     if (commence) r.reference = commence.getTag('reference');
+    else if (enAttente_(agenda, client_(r.email)) >= ATTENTE_MAX) return { ok: false, error: 'too_many' };
 
     const manquants = r.trajets.filter((t, i) => !existants[i]);
     const enConflit = manquants.find((t) => {
       const debut = new Date(t.debut.getTime() - t.avant * MINUTE_MS);
       const fin = new Date(t.fin.getTime() + t.apres * MINUTE_MS);
-      return plagesBloquantes_(agenda, debut, fin, r.vehicule, commence && r.reference).length > 0;
+      // Une demande à compléter ne se bloque pas elle-même.
+      return plagesBloquantes_(agenda, debut, fin).some(
+        (p) => concerne_(p, r.vehicule) && !(commence && p.reference === r.reference)
+      );
     });
     if (enConflit) return { ok: false, error: 'conflict', sens: enConflit.sens };
+
+    // Aller-retour corrigé en aller simple : le retour ne doit plus bloquer le véhicule. À faire avant la
+    // correction : si Google s'arrête ici, la demande renvoyée reprend au même endroit.
+    if (commence) {
+      parReference_(agenda, r.reference)
+        .filter((ev) => !r.trajets.some((t) => t.sens === ev.getTag('trajet')) && !estRendu_(ev) && !estConfirme_(ev))
+        .forEach((ev) => ev.deleteEvent());
+    }
 
     r.trajets.forEach((t, i) => {
       if (corriges.includes(existants[i])) corriger_(existants[i], r, t);
@@ -202,10 +224,10 @@ function reserver_(demande) {
   }
 
   // Le site envoie lui-même les e-mails quand Resend est relié.
-  if (demande.emails === false) return { ok: true, reference: r.reference, emailSent: false };
+  if (demande.emails === false) return { ok: true, reference: r.reference, corrected: corrigee, emailSent: false };
 
   // L'agenda fait foi : un e-mail qui ne part pas n'annule pas la réservation.
-  const emailSent = envoyerEmailsReservation_(r);
+  const emailSent = envoyerEmailsReservation_(r, corrigee);
   if (emailSent) {
     try {
       evenements[0].setTag('emails', 'envoyes');
@@ -213,13 +235,16 @@ function reserver_(demande) {
       console.warn('Étiquette e-mail non enregistrée.');
     }
   }
-  return { ok: true, reference: r.reference, emailSent: emailSent };
+  return { ok: true, reference: r.reference, corrected: corrigee, emailSent: emailSent };
 }
 
 /**
  * Lit l'état d'une demande et, si « statut » est donné, l'inscrit : titre,
  * couleur, et créneau rendu après un refus ou une annulation. Un créneau rendu
  * a pu être repris : la demande ne se rouvre pas.
+ *
+ * La lecture donne aussi l'empreinte de la dernière version de la demande et
+ * les heures de l'agenda : l'entreprise a pu déplacer l'événement.
  */
 function statut_(demande) {
   const reference = ligne_(demande.reference, 20);
@@ -231,15 +256,20 @@ function statut_(demande) {
   const agenda = agendaEnregistre_();
   if (!agenda) return { ok: false, error: 'not_installed' };
 
-  // Toute la période réservable : l'entreprise a pu déplacer l'événement.
-  const maintenant = Date.now();
-  const evenements = agenda
-    .getEvents(new Date(maintenant - 31 * JOUR_MS), new Date(maintenant + 400 * JOUR_MS))
-    .filter((ev) => ev.getTag('reference') === reference);
+  const evenements = parReference_(agenda, reference);
   if (evenements.length === 0) return { ok: false, error: 'not_found' };
 
-  const etat = evenements[0].getTag('statut') || 'attente';
-  if (!ecrire) return { ok: true, statut: etat };
+  if (!ecrire) {
+    return {
+      ok: true,
+      statut: evenements[0].getTag('statut') || 'attente',
+      empreinte: evenements[0].getTag('empreinte') || '',
+      // Un événement passé en « Toute la journée » n'a plus d'heure à donner.
+      trajets: evenements
+        .filter((ev) => !ev.isAllDayEvent())
+        .map((ev) => ({ sens: ev.getTag('trajet'), debut: ev.getStartTime().toISOString() })),
+    };
+  }
   if (voulu === 'confirme' && evenements.some(estRendu_)) return { ok: false, error: 'invalid' };
 
   evenements.forEach((ev) => {
@@ -281,28 +311,44 @@ function agendaEnregistre_() {
   return id ? CalendarApp.getCalendarById(id) : null;
 }
 
+/** Les trajets d'une demande, sur toute la période réservable : l'entreprise a pu les déplacer. */
+function parReference_(agenda, reference) {
+  const maintenant = Date.now();
+  return agenda
+    .getEvents(new Date(maintenant - 31 * JOUR_MS), new Date(maintenant + 400 * JOUR_MS))
+    .filter((ev) => ev.getTag('reference') === reference);
+}
+
+/** Nombre de demandes à venir et sans réponse d'un client : sinon, une seule personne pourrait bloquer tous les véhicules. */
+function enAttente_(agenda, client) {
+  const maintenant = Date.now();
+  const references = agenda
+    .getEvents(new Date(maintenant), new Date(maintenant + 400 * JOUR_MS))
+    .filter((ev) => ev.getTag('client') === client && !estRendu_(ev) && !estConfirme_(ev))
+    .map((ev) => ev.getTag('reference'));
+  return new Set(references).size;
+}
+
 /**
- * Ce qui bloque un véhicule entre deux instants :
- * - une demande du site (étiquette « vehicule ») ne bloque que son véhicule ;
- * - un événement ajouté à la main bloque tous les véhicules ;
+ * Ce qui est occupé entre deux instants, trajets à vide compris :
+ * - une demande du site (étiquette « vehicule ») ne concerne que son véhicule ;
+ * - un événement ajouté à la main concerne tous les véhicules ;
  * - un événement avec des heures marqué « Disponible » ne bloque rien ;
  * - un événement « Toute la journée » bloque toujours : Google le marque
  *   « Disponible » d'office, et un congé passerait inaperçu.
- * « saufReference » : demande à compléter, qui ne doit pas se bloquer elle-même.
  */
-function plagesBloquantes_(agenda, debut, fin, vehicule, saufReference) {
+function plagesBloquantes_(agenda, debut, fin) {
   // Fenêtre élargie : une course finie juste avant peut encore bloquer par son retour à vide.
   const marge = MARGE_MAX * MINUTE_MS;
-  const plages = [];
-  agenda.getEvents(new Date(debut.getTime() - marge), new Date(fin.getTime() + marge)).forEach((ev) => {
-    const plage = plageOccupee_(ev);
-    if (!(plage.debut < fin.getTime() && plage.fin > debut.getTime())) return;
-    const sien = ev.getTag('vehicule');
-    if (sien && sien !== vehicule) return;
-    if (saufReference && ev.getTag('reference') === saufReference) return;
-    if (ev.isAllDayEvent() || !estDisponible_(ev)) plages.push(plage);
-  });
-  return plages;
+  return agenda
+    .getEvents(new Date(debut.getTime() - marge), new Date(fin.getTime() + marge))
+    .filter((ev) => ev.isAllDayEvent() || !estDisponible_(ev))
+    .map((ev) => Object.assign(plageOccupee_(ev), { vehicule: ev.getTag('vehicule'), reference: ev.getTag('reference') }))
+    .filter((p) => p.debut < fin.getTime() && p.fin > debut.getTime());
+}
+
+function concerne_(plage, vehicule) {
+  return !plage.vehicule || plage.vehicule === vehicule;
 }
 
 /** Horaires de l'événement, plus les trajets à vide notés par le site. */
@@ -328,13 +374,21 @@ function estRendu_(ev) {
   return ['refuse', 'annule'].includes(ev.getTag('statut'));
 }
 
+/** Trajet confirmé, depuis le site ou en écrivant « CONFIRMÉ » dans le titre. */
+function estConfirme_(ev) {
+  return ev.getTag('statut') === 'confirme' || /^\s*confirmé/i.test(ev.getTitle());
+}
+
 /**
  * Trajet déjà inscrit lors d'un essai précédent : même référence, même demande
- * renvoyée, ou même trajet avec un message corrigé.
+ * renvoyée, ou même trajet avec un message corrigé. Cherché un jour plus large :
+ * l'entreprise a pu déplacer l'événement.
  */
 function trouverTrajet_(agenda, r, trajet) {
+  const debut = new Date(trajet.debut.getTime() - JOUR_MS);
+  const fin = new Date(trajet.fin.getTime() + JOUR_MS);
   return (
-    agenda.getEvents(trajet.debut, trajet.fin).find((ev) => {
+    agenda.getEvents(debut, fin).find((ev) => {
       const reference = ev.getTag('reference');
       if (!reference || ev.getTag('trajet') !== trajet.sens || estRendu_(ev)) return false;
       return (
@@ -346,9 +400,18 @@ function trouverTrajet_(agenda, r, trajet) {
   );
 }
 
-/** Même véhicule, même adresse e-mail, même sens, mêmes heures. L'empreinte ne laisse pas lire l'adresse. */
+/** Même véhicule, même adresse e-mail, même sens, mêmes heures. */
 function identite_(r, t) {
-  const texte = [r.vehicule, r.email.toLowerCase(), t.sens, t.debut.toISOString(), t.fin.toISOString()].join('|');
+  return empreinte_([r.vehicule, r.email.toLowerCase(), t.sens, t.debut.toISOString(), t.fin.toISOString()].join('|'));
+}
+
+/** Reconnaît les demandes d'un même client. */
+function client_(email) {
+  return empreinte_('client|' + email.toLowerCase());
+}
+
+/** Les étiquettes ne laissent pas lire l'adresse du client. */
+function empreinte_(texte) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texte, Utilities.Charset.UTF_8)
     .map((octet) => ((octet + 256) % 256).toString(16).padStart(2, '0'))
     .join('');
@@ -359,15 +422,15 @@ function etiqueter_(ev, r, t) {
   ev.setTag('reference', r.reference);
   ev.setTag('trajet', t.sens);
   ev.setTag('identite', identite_(r, t));
+  ev.setTag('client', client_(r.email));
   ev.setTag('avant', String(t.avant));
   ev.setTag('apres', String(t.apres));
   if (r.empreinte) ev.setTag('empreinte', r.empreinte);
 }
 
-/** Met l'événement à jour avec la demande renvoyée, sans toucher à une confirmation déjà donnée. */
+/** Met l'événement à jour avec la demande renvoyée. L'heure de l'agenda reste : l'entreprise a pu la changer. */
 function corriger_(ev, r, t) {
-  const etat = ev.getTag('statut') || 'attente';
-  ev.setTitle(TITRES[etat] + ' · ' + sansStatut_(titre_(r, t)));
+  ev.setTitle(titre_(r, t));
   ev.setDescription(description_(r, t));
   ev.setLocation(pourAgenda_(t.depart));
   etiqueter_(ev, r, t);
@@ -417,7 +480,7 @@ function description_(r, t) {
   const lignes = [['Référence', r.reference], ['Trajet', TYPES[r.type] + (r.type === 'aller-retour' ? ', ' + t.sens : '')]]
     .concat([['Départ', t.depart], ['Arrivée', t.arrivee]])
     .concat(detailsVoyage_(r))
-    .concat([['Nom', r.nom], ['Téléphone', r.telephone], ['E-mail', r.email], ['Message', r.message]]);
+    .concat(detailsClient_(r));
   const vide = t.avant || t.apres;
   return pourAgenda_(
     enTexte_(lignes) +
@@ -439,7 +502,7 @@ function pourAgenda_(s) {
  * L'entreprise d'abord : si le quota du jour est presque atteint, c'est ce message qui compte.
  * Renvoie vrai si la copie du client est partie.
  */
-function envoyerEmailsReservation_(r) {
+function envoyerEmailsReservation_(r, corrigee) {
   const trajets = r.trajets.map((t) => [
     r.type === 'aller-retour' ? (t.sens === 'aller' ? 'Aller' : 'Retour') : 'Départ',
     dateFr_(t.debut) + '\n' + (t.arrivee ? t.depart + ' → ' + t.arrivee : t.depart) +
@@ -452,9 +515,12 @@ function envoyerEmailsReservation_(r) {
     replyTo: r.email,
     name: 'Site ' + ENTREPRISE,
     subject: 'À confirmer · ' + dateFr_(r.trajets[0].debut) + ' · ' + r.nom + ' · ' + r.reference,
-    titre: 'Nouvelle demande de réservation',
-    intro: ['La demande est inscrite dans l’agenda « ' + NOM_AGENDA + ' », à confirmer.'],
-    details: communs.concat([['Nom', r.nom], ['Téléphone', r.telephone], ['E-mail', r.email], ['Message', r.message]]),
+    titre: corrigee ? 'Demande corrigée par le client' : 'Nouvelle demande de réservation',
+    intro: [
+      (corrigee ? 'Elle remplace la précédente, avec la même référence. ' : '') +
+        'La demande est inscrite dans l’agenda «\u00A0' + NOM_AGENDA + '\u00A0», à confirmer.',
+    ],
+    details: communs.concat(detailsClient_(r)),
     fin: ['Répondez à cet e-mail pour envoyer au client le prix et la confirmation.'],
   });
 
@@ -468,11 +534,11 @@ function envoyerEmailsReservation_(r) {
     titre: 'Nous avons bien reçu votre demande',
     intro: [
       'Bonjour ' + sansLien_(r.nom) + ',',
-      'Merci pour votre demande. Elle n’est pas encore confirmée : nous vous répondons avec le prix et la confirmation.',
+      'Merci pour votre demande. Elle n’est pas encore confirmée\u00A0: nous vous répondons avec le prix et la confirmation.',
     ],
     details: communs.map((d) => [d[0], sansLien_(d[1])]),
     fin: [
-      'Une correction, une question ? Répondez à cet e-mail ou appelez-nous au ' + TELEPHONE_ENTREPRISE + ', en indiquant votre référence.',
+      'Une correction, une question\u00A0? Répondez à cet e-mail ou appelez-nous au ' + TELEPHONE_ENTREPRISE + ', en indiquant votre référence.',
       'Black Alps Transport\nRoute du Canal Neuf 33, 3977 Granges',
     ],
   });
@@ -574,11 +640,11 @@ function lireReservation_(d) {
     passagers: Number(d.passagers),
     fauteuils: Number(d.fauteuils) || 0,
     bagages: ligne_(d.bagages, 120),
-    vol: ligne_(d.vol, 20),
+    vol: ligne_(d.vol, 40),
     nom: ligne_(d.nom, 100),
     email: email_(d.email),
     telephone: ligne_(d.telephone, 30),
-    message: texte_(d.message, 1000),
+    message: texte_(d.message, 1300),
     trajets: trajets,
   };
   const valide =
@@ -604,10 +670,22 @@ function detailsVoyage_(r) {
   ];
 }
 
+/** Le nom du panneau d'accueil arrive en première ligne du message : le chauffeur doit le voir sans le chercher. */
+function detailsClient_(r) {
+  const panneau = /^Panneau[\u00A0 ]?: ([^\n]{1,200})(?:\n+|$)/.exec(r.message);
+  return [
+    ['Panneau', panneau ? panneau[1].trim() : ''],
+    ['Nom', r.nom],
+    ['Téléphone', r.telephone],
+    ['E-mail', r.email],
+    ['Message', panneau ? r.message.slice(panneau[0].length).trim() : r.message],
+  ];
+}
+
 function enTexte_(details) {
   return details
     .filter((d) => d[1])
-    .map((d) => d[0] + ' : ' + d[1])
+    .map((d) => d[0] + '\u00A0: ' + d[1])
     .join('\n');
 }
 

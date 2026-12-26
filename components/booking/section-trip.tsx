@@ -2,12 +2,13 @@
 
 import { ArrowUpDown } from "lucide-react";
 import { useRef, useState } from "react";
+import { normalize } from "@/lib/booking/clean";
 import { tripTypes } from "@/lib/booking/config";
 import { formatDuration } from "./dates";
 import { tripTypeLabels, type Draft, type Errors } from "./draft";
 import { describedBy, errorId, fieldId } from "./fields";
 import { PlaceCombobox } from "./place-combobox";
-import { knownRoute, normalize } from "./places";
+import { roadEnd } from "./places";
 import { draftRoute } from "./route-rail";
 
 type Props = {
@@ -28,18 +29,20 @@ export function SectionTrip({ draft: d, errors, onChange, onPick }: Props) {
   const chartered = d.type === "mise-a-disposition";
   const [swapped, setSwapped] = useState("");
   const chips = useRef<HTMLDivElement>(null);
+  const lastPick = useRef(-Infinity);
   const target = !d.depart.trim() ? "depart" : !d.arrivee.trim() && !chartered ? "arrivee" : null;
   const taken = normalize(target === "arrivee" ? d.depart : d.arrivee);
   const wrong = (["depart", "arrivee"] as const).filter((f) => errors[f]);
   const { route } = draftRoute(d);
-  // Zermatt : la voiture s'arrête à Täsch, d'où que l'on vienne.
-  const last = [d.arrivee, d.depart].filter((p) => p.trim()).map((p) => knownRoute("", p)).find((r) => r?.onward);
+  const last = roadEnd(d);
+  /** Au téléphone, un long nom s'arrête avant le bouton d'inversion. */
+  const beside = chartered ? "" : "max-md:pr-12";
 
   return (
     <div>
       <fieldset>
         <legend className="sr-only">Type de trajet</legend>
-        <div className="flex flex-wrap justify-center gap-x-4 max-sm:text-[1rem] sm:gap-x-8">
+        <div className="flex flex-wrap justify-center gap-x-4 max-sm:text-[1rem] max-[23.5rem]:gap-x-3 max-[23.5rem]:text-[0.9375rem] sm:gap-x-8">
           {tripTypes.map((t) => (
             <label key={t} className="relative">
               <input
@@ -56,7 +59,7 @@ export function SectionTrip({ draft: d, errors, onChange, onPick }: Props) {
 
       <div className="mt-4 rounded-card bg-neige p-1.5 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center">
         <PlaceCombobox
-          id={fieldId("depart")} name="depart" label="Départ" placeholder="Adresse, ville, gare ou aéroport"
+          id={fieldId("depart")} name="depart" label="Départ" placeholder="Adresse, gare ou aéroport" className={beside}
           value={d.depart} other={d.arrivee} onValue={(depart) => onChange({ depart })} onPick={(depart) => onPick({ depart })}
           invalid={!!errors.depart} describedBy={describedBy("depart", errors.depart)}
         />
@@ -74,7 +77,7 @@ export function SectionTrip({ draft: d, errors, onChange, onPick }: Props) {
           </button>}
         </div>
         <PlaceCombobox
-          id={fieldId("arrivee")} name="arrivee" optional={chartered}
+          id={fieldId("arrivee")} name="arrivee" optional={chartered} className={beside}
           label={chartered ? "Destination ou programme" : "Arrivée"}
           placeholder={chartered ? "Par exemple un tour des vignes" : "Où allez-vous\u00A0?"}
           value={d.arrivee} other={d.depart} onValue={(arrivee) => onChange({ arrivee })} onPick={(arrivee) => onPick({ arrivee })}
@@ -86,6 +89,13 @@ export function SectionTrip({ draft: d, errors, onChange, onPick }: Props) {
         <p key={f} id={errorId(f)} className="mt-3 text-center font-medium text-erreur-clair">{errors[f]}</p>
       ))}
 
+      {d.panneau && (
+        <p className="mt-3 text-center text-brume">
+          Panneau d’accueil&nbsp;: <span className="text-neige [overflow-wrap:anywhere]">{d.panneau}</span>{" "}
+          <button type="button" onClick={() => onChange({ panneau: "" })} className="-my-2.5 ml-1 py-2.5 underline underline-offset-4 transition-colors duration-150 hover:text-neige">Retirer</button>
+        </p>
+      )}
+
       {/* Hauteur gardée : la suite ne bouge pas quand les raccourcis laissent la place au trajet. */}
       <div className="mt-4 min-h-26 md:min-h-12">
         {target ? (
@@ -94,8 +104,14 @@ export function SectionTrip({ draft: d, errors, onChange, onPick }: Props) {
             {shortcuts[target].filter((p) => normalize(p) !== taken).map((p) => (
               <button
                 key={`${target}-${p}`} type="button"
-                // Le raccourci choisi disparaît : le clavier reste dans la liste, qui propose alors l'arrivée.
-                onClick={() => { chips.current?.focus({ preventScroll: true }); onPick({ [target]: p }); }}
+                onClick={(e) => {
+                  // Double-clic : l'arrivée proposée prend la place du départ choisi, le second clic ne la choisit pas.
+                  if (e.detail > 1 || e.timeStamp - lastPick.current < 350) return;
+                  lastPick.current = e.timeStamp;
+                  // Le raccourci choisi disparaît : le clavier reste dans la liste, qui propose alors l'arrivée.
+                  chips.current?.focus({ preventScroll: true });
+                  onPick({ [target]: p });
+                }}
                 className="min-h-11 whitespace-nowrap rounded-control border border-neige/25 px-4 max-sm:nth-[n+7]:hidden transition-colors duration-150 hover:border-neige hover:bg-neige hover:text-encre max-sm:px-3 max-sm:text-[1rem]"
               >
                 {p}

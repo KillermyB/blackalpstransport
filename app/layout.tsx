@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     template: "%s | Black Alps Transport",
   },
   description:
-    "Chauffeur privé en Valais, en Suisse et à l’étranger\u00A0: aéroports, déplacements d’affaires, groupes jusqu’à 16 personnes et transport en fauteuil roulant.",
+    "Chauffeur privé à Granges, entre Sion et Sierre\u00A0: aéroports, déplacements d’affaires, groupes jusqu’à 16\u00A0personnes et transport en fauteuil roulant.",
   openGraph: { type: "website", locale: "fr_CH", siteName: site.name, url: "./" },
   twitter: { card: "summary_large_image" },
   formatDetection: { telephone: false, address: false, email: false },

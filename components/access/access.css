@@ -4,36 +4,128 @@
 .access-title {
   font-stretch: 125%;
   font-weight: 340;
-  font-size: min(11.3vw, 6rem);
+  font-size: min(11.3vw, 6rem, 17svh);
   line-height: 0.98;
   letter-spacing: -0.035em;
 }
-.access-peak { height: clamp(3.5rem, 12vw, 6rem); }
-.access-time { font-stretch: 125%; font-weight: 340; font-size: min(11.2vw, 6rem); line-height: 0.98; letter-spacing: -0.035em; }
+.access-sky { padding-top: 6.5rem; background: linear-gradient(var(--color-laque), var(--color-laque)) top / 100% 6.5rem no-repeat; }
+.access-peak { height: clamp(3.5rem, 14vw, 6rem); }
 
-@media (min-width: 64rem) {
-  .access-cover { min-height: clamp(40rem, 100svh, 62rem); }
-  .access-title { font-size: min(7vw, 12svh, 6.5rem); }
-  .access-peak { height: min(6vw, 10svh); }
-  .access-time { font-size: min(5.5vw, 6.5rem); }
+/* Au téléphone, la photo descend dans le noir de la section suivante. */
+@media (max-width: 63.99rem) {
+  .access-photo { background: var(--color-laque); }
+  .access-photo > div { mask-image: linear-gradient(#000 74%, transparent); }
 }
 
-/* Montée à bord : chaque dessin rejoue son geste une fois, puis reste en place. */
-.lift-move { transition: transform 1300ms cubic-bezier(0.45, 0, 0.2, 1); transition-delay: calc(var(--reveal-delay, 0ms) + 250ms); }
-/* La flèche vient après le geste : pendant, elle serait dessous. */
-.lift-arrow { transition: opacity 400ms var(--ease-route) calc(var(--reveal-delay, 0ms) + 1300ms); }
-.js [data-reveal]:not([data-reveal="in"]) .lift-move { transform: translate(var(--from)); }
-.js [data-reveal]:not([data-reveal="in"]) .lift-arrow { opacity: 0; }
-/* « Revoir » : tout revient au départ d'un coup, puis les gestes reprennent dans l'ordre. */
-.js .lift-back [data-reveal] .lift-move { transform: translate(var(--from)); transition: none; }
-.js .lift-back [data-reveal] .lift-arrow { opacity: 0; transition: none; }
 @media (min-width: 64rem) {
-  .lift-step { --reveal-delay: var(--turn); }
-  .lift-step:not(:last-child) svg { box-shadow: 1px 0 rgb(255 255 255 / 0.22); }
-  .lift-step:first-child p { padding-left: calc(max(0px, (100vw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); }
+  .access-cover { min-height: clamp(36rem, 100svh, 62rem); }
+  .access-title { font-size: min(7vw, 12svh, 6.5rem); }
+  .access-sky { padding-top: 5.5rem; background-size: 100% 5.5rem; }
+  .access-peak { height: min(8vw, 14svh); }
+  /* La photo commence sous le menu : le noir du ciel et la crête la recouvrent. */
+  .access-photo { position: absolute; inset: 5.5rem 0 0 62%; }
+}
+
+/* Montée à bord : une scène, trois gestes. Le dessin est à l'arrivée ; on lui dit d'où il part. */
+.lift { --away: -180px; --turns: -397deg; }
+.lift-ground { position: relative; display: flow-root; }
+/* Le sol va d'un bord à l'autre de l'écran, au ras des phrases. */
+.lift-ground::after { content: ""; position: absolute; inset: auto calc(50% - 50vw) 0; height: 1px; background: var(--color-brume); }
+.lift-scene { display: block; width: 100%; height: auto; overflow: visible; margin-bottom: -3.34%; }
+.lift-up { transform: translateY(-108px); }
+.lift-up, .lift-roll, .lift-wheel { transition: transform var(--time) cubic-bezier(0.45, 0, 0.2, 1), opacity 160ms linear; }
+.lift-wheel { transform-origin: 0 -27px; }
+[data-mark] { opacity: 0; transition: opacity 260ms var(--ease-route); }
+.lift[data-step="1"] [data-mark="1"], .lift[data-step="2"] [data-mark="2"],
+.lift:is(:not([data-step]), [data-step="3"]) [data-mark="3"] { opacity: 1; transition: opacity 420ms var(--ease-route) calc(var(--time) * 0.75); }
+.lift:is([data-step="1"], [data-step="2"]) .lift-up, .lift[data-step="0"] .lift-rider { transform: none; }
+.lift:is([data-step="0"], [data-step="1"]) .lift-roll { transform: translate(var(--away), 7px); }
+.lift:is([data-step="0"], [data-step="1"]) .lift-wheel { transform: rotate(var(--turns)); }
+/* Avant le premier geste : la plateforme est en haut, la personne attend au sol. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .lift:not([data-step]) .lift-rider { transform: none; }
+  .js .lift:not([data-step]) .lift-roll { transform: translate(var(--away), 7px); }
+  .js .lift:not([data-step]) .lift-wheel { transform: rotate(var(--turns)); }
+  .js .lift:not([data-step]) [data-mark] { opacity: 0; }
+}
+/* Pour rejouer un geste, la scène s'efface le temps de revenir à son départ. */
+[data-cut] :is(.lift-up, .lift-roll, .lift-wheel, [data-mark]) { opacity: 0 !important; transition: opacity 120ms linear !important; }
+
+/* Chaque phrase est un bouton : son trait court sur le sol pendant le geste. */
+.lift-line {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 4rem;
+  gap: 1rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.22);
+  color: var(--color-brume);
+  font-size: 1.3125rem;
+  line-height: 1.35;
+  text-align: left;
+  transition: color 260ms var(--ease-route);
+}
+.lift-line::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--trace);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 420ms var(--ease-route);
+}
+.lift-line[aria-current] { color: var(--color-neige); }
+.lift-line[aria-current]::after { transform: none; transform-origin: left; transition: transform var(--time) cubic-bezier(0.45, 0, 0.2, 1); }
+@media (hover: hover) {
+  .lift-line:hover { color: var(--color-neige); }
+  .lift-line:hover::after { transform: none; transform-origin: left; }
+}
+[data-cut] .lift-line[aria-current]::after { transform: scaleX(0); transition: none; }
+
+@media (min-width: 40rem) {
+  /* Le véhicule entier, son avant à la marge de droite ; la personne part de la marge de gauche. */
+  .lift { --h: 30vw; --away: -221px; --turns: -487deg; }
+  .lift-scene { width: auto; height: var(--h); margin: 0 calc(var(--h) * 1.392) calc(var(--h) * -0.054) auto; }
+}
+@media (min-width: 48rem) {
+  .lift-line { border: 0; padding-block: 1.5rem 1rem; font-size: clamp(1.1875rem, 0.8rem + 0.85vw, 1.5rem); }
+  .lift-line::after { inset: -2px 0 auto; }
+}
+@media (min-width: 64rem) {
+  .lift { --h: min(26vw, 42svh, 22rem); --away: -361px; --turns: -796deg; }
+}
+
+/* La porte latérale : la photo sort du noir de la scène, et l'avant du véhicule y retourne. */
+.access-door { mask-image: linear-gradient(transparent, #000 22%, #000 84%, transparent); }
+@media (min-width: 64rem) {
+  .access-door {
+    height: min(48vw, 100svh - 5rem, 46rem);
+    mask-image: linear-gradient(transparent, #000 30%), linear-gradient(to right, #000 60%, transparent);
+    mask-composite: intersect;
+  }
+}
+
+/* Dernière section : la route part du bord de la page et se perd dans le noir du pied de page. */
+.access-road { mask-image: linear-gradient(#000 55%, transparent); }
+@media (min-width: 64rem) {
+  .access-end { position: relative; display: grid; min-height: min(100svh - 5rem, 46rem); align-items: center; }
+  .access-road {
+    position: absolute;
+    inset: 0 0 0 46%;
+    mask-image: linear-gradient(#000 62%, transparent 98%), linear-gradient(to left, #000 55%, transparent 98%);
+    mask-composite: intersect;
+  }
 }
 
 /* Réponses : de grandes cases, l'état choisi se voit aussi sans couleur. */
+/* Au téléphone, les deux réponses courtes partagent une ligne, les autres ont la leur. */
+@media (max-width: 39.99rem) {
+  .answers > .answer { gap: 0.75rem; padding-inline: 0.875rem; font-size: 1.125rem; }
+  .answers > .answer:nth-child(n + 3) { grid-column: 1 / -1; }
+}
+@media (max-width: 22.49rem) { .answers { grid-template-columns: 1fr; } }
 .answer {
   display: flex;
   min-height: 4rem;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { fromZurich, toZurich, type Range } from "@/components/booking/dates";
 import { emptyDraft, patchDraft, readDraft, type Draft } from "@/components/booking/draft";
-import { returnRules, outboundRules, scheduleErrors, slotStatus, snapTime } from "@/components/booking/schedule";
+import { returnRules, outboundRules, scheduleErrors, shownDays, slotStatus, snapTime, withFreeVehicle } from "@/components/booking/schedule";
 import { planTrip } from "@/lib/booking/time";
 
 const now = Date.parse("2027-01-10T08:00:00Z");
@@ -39,7 +39,7 @@ describe("le formulaire et le serveur bloquent les mêmes heures", () => {
       for (const leg of plan.legs) {
         const from = +leg.start - leg.before * 60_000;
         const to = +leg.end + leg.after * 60_000;
-        const status = (busy: Range) => slotStatus(+leg.start, leg.sens === "aller" ? outboundRules(d, now, [busy]) : returnRules(d, now, [busy])!);
+        const status = (busy: Range) => slotStatus(+leg.start, leg.sens === "aller" ? outboundRules(d, now, [[busy]]) : returnRules(d, now, [[busy]])!);
         assert.equal(status({ start: from - 60_000, end: from }), "free");
         assert.equal(status({ start: from, end: from + 60_000 }), "busy");
         assert.equal(status({ start: to - 60_000, end: to }), "busy");
@@ -60,7 +60,7 @@ describe("le formulaire et le serveur bloquent les mêmes heures", () => {
 });
 
 describe("heure transmise par un lien", () => {
-  const rules = (busy: Range[] = [], at = now) => outboundRules(trip({}), at, busy);
+  const rules = (busy: Range[] = [], at = now) => outboundRules(trip({}), at, [busy]);
   it("garde une heure libre, sinon prend la plus proche à une heure près", () => {
     assert.equal(snapTime("2027-01-20", "08:00", rules()), "08:00");
     // 9 h suisses le 10 : premier départ possible à 21 h.
@@ -94,5 +94,52 @@ describe("jours autour de minuit", () => {
     const d = trip({ date: "2027-01-20", heure: "22:00" });
     assert.equal(returnRules(d, now, [])!.first, "2027-01-21");
     assert.equal(returnRules({ ...d, heure: "21:45" }, now, [])!.first, "2027-01-20");
+  });
+});
+
+describe("agenda de chaque véhicule", () => {
+  const at = (date: string, time: string) => fromZurich(date, time)!;
+  const from = (date: string, start: string, end: string): Range => ({ start: at(date, start), end: at(date, end) });
+  const morning = from("2027-01-20", "06:00", "12:00");
+  const d = trip({ date: "2027-01-20", heure: "08:00" });
+
+  it("une heure n’est prise que si plus aucun véhicule n’est libre", () => {
+    const status = (busy: Range[][]) => slotStatus(at("2027-01-20", "08:00"), outboundRules(d, now, busy));
+    assert.equal(status([[morning], []]), "free");
+    assert.equal(status([[morning], [morning]]), "busy");
+    assert.equal(status([]), "free");
+  });
+
+  it("propose le premier véhicule libre, sans toucher au choix du visiteur", () => {
+    assert.equal(withFreeVehicle(d, now, [[morning], []]).vehicule, "classe-s");
+    assert.equal(withFreeVehicle(d, now, [[morning], [morning], []]).vehicule, "sprinter");
+    assert.equal(withFreeVehicle(d, now, [[], [morning]]), d);
+    // Tout est pris : la proposition ne bouge pas, l'heure est signalée.
+    assert.equal(withFreeVehicle(d, now, [[morning], [morning], [morning]]).vehicule, "classe-v");
+    const chosen = { ...d, choisi: true };
+    assert.equal(withFreeVehicle(chosen, now, [[morning]]), chosen);
+    assert.match(scheduleErrors(chosen, now, [[morning]]).heure!, /un autre véhicule/);
+    assert.match(scheduleErrors(d, now, [[morning], [morning], [morning]]).heure!, /Aucun véhicule/);
+  });
+
+  it("le même véhicule doit pouvoir faire le retour", () => {
+    const evening = from("2027-01-22", "14:00", "23:00");
+    const back = trip({ type: "aller-retour", date: "2027-01-20", heure: "08:00", retourDate: "2027-01-22", retourHeure: "17:00" });
+    // La Classe V fait l'aller mais pas le retour, la Classe S l'inverse : ni l'une ni l'autre ne convient.
+    const split = [[evening], [morning]];
+    assert.equal(slotStatus(at("2027-01-22", "17:00"), returnRules(back, now, split)!), "busy");
+    assert.equal(withFreeVehicle(back, now, [...split, []]).vehicule, "sprinter");
+    assert.equal(slotStatus(at("2027-01-22", "17:00"), returnRules(back, now, [...split, []])!), "free");
+  });
+});
+
+describe("quatorze jours à la fois", () => {
+  it("commencent au premier jour réservable et s’arrêtent au dernier", () => {
+    const late = outboundRules(trip({}), Date.parse("2027-01-10T19:00:00Z"), []);
+    const opening = shownDays(late, "");
+    assert.deepEqual([opening.start, opening.days.length, opening.days[0].status], ["2027-01-11", 14, "free"]);
+    const rules = outboundRules(trip({}), now, []);
+    assert.equal(shownDays(rules, "2030-01-01").days.at(-1)!.date, rules.last);
+    assert.equal(shownDays(rules, "2020-01-01").start, rules.first);
   });
 });

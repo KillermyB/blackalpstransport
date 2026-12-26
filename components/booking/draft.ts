@@ -1,13 +1,16 @@
 import { bookingConfig, bookingSchema, tripTypes, type BookingInput, type TripType } from "@/lib/booking/types";
-import { cleanPasted, wholeCharacters } from "@/lib/booking/clean";
+import { cleanPasted, normalize, wholeCharacters } from "@/lib/booking/clean";
 import { fleet, vehicleById, type Vehicle, type VehicleId } from "@/lib/fleet";
-import { addDays, formatDate, formatTime, isRealDate, type LocalDate } from "./dates";
-import { isTransportHub, normalize } from "./places";
+import { site } from "@/lib/site";
+import { addDays, formatDate, formatDayMonth, formatTime, isRealDate, nightNote, type LocalDate } from "./dates";
+import { isTransportHub } from "./places";
 
 export type Draft = {
   type: TripType;
   depart: string;
   arrivee: string;
+  /** Nom à écrire sur le panneau d'accueil, composé sur la page Business et VIP */
+  panneau: string;
   passagers: number;
   fauteuils: number;
   vol: string;
@@ -32,7 +35,7 @@ export const tripTypeLabels: Record<TripType, string> = {
 };
 
 export const emptyDraft: Draft = {
-  type: "aller-simple", depart: "", arrivee: "", passagers: 2, fauteuils: 0, vol: "", bagages: "", dureeHeures: 4,
+  type: "aller-simple", depart: "", arrivee: "", panneau: "", passagers: 2, fauteuils: 0, vol: "", bagages: "", dureeHeures: 4,
   vehicule: "classe-v", choisi: false, date: "", heure: "", retourDate: "", retourHeure: "",
 };
 export const emptyContact: Contact = { nom: "", email: "", telephone: "", message: "", ba_controle: "" };
@@ -48,9 +51,18 @@ export function vehicleIssue(v: Vehicle, d: Pick<Draft, "passagers" | "fauteuils
   return null;
 }
 
-/** Le plus petit véhicule où un groupe tient avec ses bagages ; la Classe S reste un choix. */
-export const suggestVehicle = (d: Pick<Draft, "passagers" | "fauteuils">): VehicleId | null =>
-  (["classe-v", "sprinter", "pmr"] as const).find((id) => !vehicleIssue(vehicleById(id), d)) ?? null;
+/**
+ * Véhicules où le groupe tient, dans l'ordre où on les propose. Le Sprinter adapté
+ * reste à ceux qui en ont besoin.
+ */
+export const suitable = (d: Pick<Draft, "passagers" | "fauteuils">): VehicleId[] =>
+  (d.fauteuils > 0 ? (["pmr"] as const) : (["classe-v", "classe-s", "sprinter"] as const)).filter((id) => !vehicleIssue(vehicleById(id), d));
+
+/** La Classe V, puis le Sprinter quand le groupe n'y tient plus ; la Classe S reste un choix. */
+export const suggestVehicle = (d: Pick<Draft, "passagers" | "fauteuils">): VehicleId | null => suitable(d)[0] ?? null;
+
+/** Véhicules dont l'agenda compte : celui que le visiteur a choisi, sinon tous ceux qui conviennent. */
+export const vehicleOptions = (d: Draft): VehicleId[] => (d.choisi && d.vehicule ? [d.vehicule] : suitable(d));
 
 /** Applique une modification et garde l'ensemble cohérent. */
 export function patchDraft(prev: Draft, patch: Partial<Draft>): Draft {
@@ -95,9 +107,11 @@ export function readDraft(raw: Raw, today: LocalDate): Partial<Draft> {
     type: tripTypes.find((t) => t === raw.type),
     depart: str(raw.depart, 160),
     arrivee: str(raw.arrivee, 160),
+    // Un nom collé sur deux lignes tient sur la seule ligne « Panneau » que lit le serveur.
+    panneau: str(raw.panneau, 200)?.replace(/\s+/g, " "),
     passagers: int(raw.passagers, 1, MAX_PASSENGERS),
     fauteuils: int(raw.fauteuils ?? (raw.vehicule === "pmr" ? 1 : undefined), 0, MAX_WHEELCHAIRS),
-    vol: str(raw.vol, 20),
+    vol: str(raw.vol, 40),
     bagages: str(raw.bagages, 120),
     dureeHeures: int(raw.dureeHeures, 2, 14),
     vehicule: fleet.find((v) => v.id === raw.vehicule)?.id,
@@ -136,11 +150,14 @@ export function mergeDraft(stored: Partial<Draft>, link: Partial<Draft>): Draft 
   // « Réserver vers Zermatt » alors que le brouillon part de Zermatt.
   if (link.arrivee && !link.depart && same(link.arrivee, stored.depart)) forget("depart");
   if (link.depart && !link.arrivee && same(link.depart, stored.arrivee)) forget("arrivee");
+  // Un panneau attend quelqu'un à un endroit précis : un autre départ est un autre accueil.
+  if (link.depart && !same(link.depart, stored.depart)) forget("panneau");
   return patchDraft(emptyDraft, { ...kept, ...link });
 }
 
 const KEY = "black-alps-reservation";
 const SENT_KEY = "black-alps-envoi";
+const HANDOFF_KEY = "black-alps-whatsapp";
 
 /** Brouillon gardé le temps de l'onglet, sans les coordonnées. */
 export const draftStorage = {
@@ -171,10 +188,9 @@ export const sentStorage = {
   load(): Sent | null {
     try {
       const v = JSON.parse(sessionStorage.getItem(SENT_KEY) ?? "null") as { reference?: unknown; draft?: Raw; emailSent?: unknown } | null;
-      const day = str(v?.draft?.date, 10);
+      const draft = readKept(v?.draft);
       const reference = str(v?.reference, 40);
-      if (!v?.draft || !reference || !day || !isRealDate(day)) return null;
-      return { reference, draft: patchDraft(emptyDraft, readDraft(v.draft, day)), emailSent: v.emailSent !== false };
+      return draft && reference ? { reference, draft, emailSent: v?.emailSent !== false } : null;
     } catch {
       return null;
     }
@@ -184,15 +200,43 @@ export const sentStorage = {
       sessionStorage.setItem(SENT_KEY, JSON.stringify(sent));
     } catch {}
   },
+};
+
+/** Un trajet relu tel qu'il est parti, même si son jour est passé depuis. */
+function readKept(raw: Raw | undefined): Draft | null {
+  const day = str(raw?.date, 10);
+  return raw && day && isRealDate(day) ? patchDraft(emptyDraft, readDraft(raw, day)) : null;
+}
+
+/**
+ * Trajet confié à WhatsApp : au retour, le téléphone a souvent rechargé la page.
+ * Ni nom ni message ici, comme le promet la page « Protection des données ».
+ */
+export const handoffStorage = {
+  load: (): Draft | null => {
+    try {
+      return readKept(JSON.parse(sessionStorage.getItem(HANDOFF_KEY) ?? "null") as Raw | undefined);
+    } catch {
+      return null;
+    }
+  },
+  save(d: Draft) {
+    try {
+      sessionStorage.setItem(HANDOFF_KEY, JSON.stringify(d));
+    } catch {}
+  },
   clear() {
     try {
-      sessionStorage.removeItem(SENT_KEY);
+      sessionStorage.removeItem(HANDOFF_KEY);
     } catch {}
   },
 };
 
 export const showsTransportNumber = (d: Pick<Draft, "depart" | "arrivee">) =>
   isTransportHub(d.depart) || isTransportHub(d.arrivee);
+
+/** Le nom du panneau voyage en tête du message : le serveur et l'agenda n'ont pas de champ pour lui. */
+const messageWithBoard = (d: Draft, c: Contact) => [d.panneau && `Panneau\u00A0: ${d.panneau}`, c.message.trim()].filter(Boolean).join("\n\n");
 
 /** Corps envoyé au serveur ; les champs sans objet pour ce type de trajet sont omis. */
 export function toInput(d: Draft, c: Contact): BookingInput {
@@ -213,6 +257,7 @@ export function toInput(d: Draft, c: Contact): BookingInput {
     bagages: d.bagages,
     vol: showsTransportNumber(d) ? d.vol : "",
     ...c,
+    message: messageWithBoard(d, c),
     telephone: cleanPasted(c.telephone),
     email: cleanPasted(c.email),
   };
@@ -260,11 +305,18 @@ export const groupErrors = (d: Pick<Draft, "passagers" | "fauteuils">): Errors =
     ? { passagers: `Avec un fauteuil roulant, le Sprinter adapté accueille jusqu’à ${adaptedVehicle.maxPassengers} passagers.` }
     : {};
 
+/** « Granges → Verbier » ; à la mise à disposition, un lieu puis un programme : « Sion, dîner à Verbier ». */
+export const routeText = (d: Draft) =>
+  [d.depart.trim(), d.arrivee.trim()].filter(Boolean).join(d.type === "mise-a-disposition" ? ", " : " → ");
+
 export type Row = { label: string; value: string };
 
 /** Le trajet en clair : récapitulatif, confirmation et message WhatsApp. */
 export function tripRows(d: Draft): { trip: Row[]; schedule: Row[] } {
-  const at = (date: string, time: string) => (date ? formatDate(date) + (time ? ` à\u00A0${formatTime(time)}` : "") : "");
+  const at = (date: string, time: string) => {
+    const night = nightNote(date, time);
+    return (date ? formatDate(date) + (time ? ` à\u00A0${formatTime(time)}` : "") : "") + (night && `, ${night}`);
+  };
   const people =
     `${d.passagers}${d.fauteuils ? `, dont ${d.fauteuils} en fauteuil roulant` : ""}`;
   const chartered = d.type === "mise-a-disposition";
@@ -275,6 +327,7 @@ export function tripRows(d: Draft): { trip: Row[]; schedule: Row[] } {
       ["Trajet", tripTypeLabels[d.type] + (chartered ? `, ${d.dureeHeures}\u00A0heures` : "")],
       ["Départ", d.depart.trim()],
       [chartered ? "Programme" : "Arrivée", d.arrivee.trim()],
+      ["Panneau", d.panneau],
       ["Vol ou train", showsTransportNumber(d) && d.vol.trim()],
       ["Passagers", people],
       ["Bagages", d.bagages.trim()],
@@ -305,4 +358,11 @@ export function whatsappMessage(d: Draft, c: Contact): string {
     contact,
     "Pouvez-vous me confirmer le prix et la disponibilité\u00A0? Merci.",
   ].filter(Boolean).join("\n\n"));
+}
+
+/** La même demande par e-mail, pour qui n'a pas WhatsApp sous la main. */
+export function mailRequestHref(d: Draft, c: Contact): string {
+  const subject = ["Demande de trajet", routeText(d), d.date && formatDayMonth(d.date)].filter(Boolean).join(", ");
+  const body = whatsappMessage(d, c).replaceAll("\n", "\r\n");
+  return `mailto:${site.email}?subject=${encodeURIComponent(wholeCharacters(subject))}&body=${encodeURIComponent(body)}`;
 }

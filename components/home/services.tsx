@@ -8,7 +8,7 @@ import "./services.css";
 const photos: Record<(typeof services)[number]["href"], { name: PhotoName; focus?: string; sizes: string }> = {
   "/voyage-et-loisirs": { name: "v-aeroport-sion", focus: "50% var(--focus-y)", sizes: "(max-width: 767px) 100vw, 28vw" },
   "/business-et-vip": { name: "s-aviation", focus: "45% 64%", sizes: "(max-width: 767px) 50vw, 38vw" },
-  "/transport-handicap-et-seniors": { name: "pmr-lateral", focus: "50% 52%", sizes: "(max-width: 767px) 50vw, 28vw" },
+  "/transport-handicap-et-seniors": { name: "pmr-rampe", focus: "45% 62%", sizes: "(max-width: 767px) 50vw, 28vw" },
   "/transport-sur-mesure": { name: "sprinter-soir", focus: "40% 62%", sizes: "(max-width: 767px) 100vw, 21vw" },
 };
 
@@ -30,7 +30,7 @@ export function Services() {
               <Link href={s.href} className="svc">
                 <Photo {...photos[s.href]} alt="" quality={82} className="svc-photo" />
                 <span className="svc-text">
-                  <span className="svc-title">{s.label}</span>
+                  <span data-reveal className="svc-title">{s.label}</span>
                   <span className="svc-short">
                     {s.short.slice(0, s.short.lastIndexOf(" ") + 1)}
                     {/* La flèche reste avec le dernier mot. */}

@@ -10,7 +10,7 @@ import { describedBy, errorId, FieldError, fieldId, PhoneLink, Stepper } from ".
 const portraits: Record<VehicleId, PhotoName> = {
   "classe-s": "s-face",
   "classe-v": "v-automne-face",
-  sprinter: "sprinter-coteaux",
+  sprinter: "sprinter-aeroport-sion",
   pmr: "pmr-rampe",
 };
 
@@ -39,7 +39,7 @@ export function SectionGroup({ draft: d, errors, onChange }: Props) {
         {d.passagers === MAX_PASSENGERS && !errors.passagers && <p className="small mt-2 text-brume">Pour un groupe plus grand&nbsp;: <PhoneLink className="text-neige" /></p>}
       </div>
 
-      <fieldset id={fieldId("vehicule")} aria-describedby={describedBy("vehicule", errors.vehicule)} className="mt-4">
+      <fieldset id={fieldId("vehicule")} aria-describedby={describedBy("vehicule", errors.vehicule)} className="mt-3 sm:mt-4">
         <legend className="sr-only">Véhicule</legend>
         <p role="status" className="sr-only">{d.vehicule && !d.choisi ? `Véhicule proposé\u00A0: ${vehicleById(d.vehicule).name}` : ""}</p>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
@@ -60,10 +60,10 @@ export function SectionGroup({ draft: d, errors, onChange }: Props) {
                   }`}
                 >
                   <Photo
-                    name={portraits[v.id]} alt="" sizes="(max-width: 767px) 46vw, 230px" className="booking-car aspect-[2/1] w-full md:aspect-[16/10]"
+                    name={portraits[v.id]} alt="" sizes="(max-width: 767px) 46vw, 230px" className="booking-car w-full"
                     imgClassName={`transition-[opacity,filter] duration-300 ${issue ? "opacity-30 grayscale" : on ? "" : "opacity-70 group-hover/car:opacity-100"}`}
                   />
-                  <span className="relative flex-1 px-3 py-2.5 leading-snug sm:px-3.5">
+                  <span className="booking-car-text relative flex-1 px-2.5 py-2.5 leading-snug sm:px-3.5">
                     <span className="block font-medium">{v.name.replace("Mercedes ", "")}</span>
                     <span className={`small block leading-snug ${on ? "text-granit" : issue ? "" : "text-brume"}`}>{issue ?? v.capacity}</span>
                     {on && <Check aria-hidden size={18} strokeWidth={2} className="absolute right-3 top-3" />}

@@ -1,7 +1,8 @@
 import * as z from "zod/mini";
 import type { VehicleId } from "@/lib/fleet";
-import { cleanPasted, wholeCharacters } from "./clean";
+import { cleanPasted, normalize, wholeCharacters } from "./clean";
 import { tripTypes } from "./config";
+import { hasEnoughDigits } from "./phone";
 
 export { bookingConfig, tripTypes, type TripType } from "./config";
 
@@ -15,7 +16,11 @@ const date = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/, "Choisissez une dat
 const time = z.string().check(z.regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choisissez une heure."));
 
 const email = z.pipe(z.string().check(z.overwrite(cleanPasted)), z.email("Vérifiez l’adresse e-mail.").check(z.maxLength(160)));
-const telephone = z.string().check(z.overwrite(cleanPasted), z.regex(/^\+?[\d\s().\/-]{8,24}$/, "Vérifiez le numéro de téléphone."));
+const telephone = z.string().check(
+  z.overwrite(cleanPasted),
+  z.regex(/^\+?[\d\s().\/-]{8,24}$/, "Vérifiez le numéro de téléphone."),
+  z.refine(hasEnoughDigits, "Il manque des chiffres au numéro de téléphone."),
+);
 /**
  * Champ piège, qui doit rester vide. Son nom ne ressemble à rien de connu :
  * « site » était parfois rempli par les gestionnaires de mots de passe.
@@ -39,18 +44,19 @@ export const bookingSchema = z
     passagers: z.int().check(z.minimum(1, "Indiquez le nombre de passagers."), z.maximum(16, "Au-delà de 16 personnes, appelez-nous.")),
     fauteuils: z._default(z.int().check(z.minimum(0), z.maximum(4)), 0),
     bagages: z._default(text(120), ""),
-    vol: z._default(text(20), ""),
+    vol: z._default(text(40), ""),
     nom: text(100, 2, "Indiquez votre nom."),
     email,
     telephone,
-    message: z._default(text(1000), ""),
+    /** 1000 signes pour le client, et la place de la ligne « Panneau » que le formulaire met en tête. */
+    message: z._default(text(1300), ""),
     ba_controle: trap,
   })
   .check((ctx) => {
     const v = ctx.value;
     const add = (path: string, message: string) => ctx.issues.push({ code: "custom", path: [path], message, input: v });
     if (v.type !== "mise-a-disposition" && v.arrivee.length < 2) add("arrivee", "Indiquez le lieu d’arrivée.");
-    else if (v.type !== "mise-a-disposition" && v.arrivee.toLocaleLowerCase("fr") === v.depart.toLocaleLowerCase("fr"))
+    else if (v.type !== "mise-a-disposition" && normalize(v.arrivee) === normalize(v.depart))
       add("arrivee", "Le départ et l’arrivée sont au même endroit.");
     if (v.type === "aller-retour" && (!v.retourDate || !v.retourHeure)) add("retourDate", "Indiquez la date et l’heure du retour.");
     if (v.type === "mise-a-disposition" && !v.dureeHeures) add("dureeHeures", "Indiquez la durée souhaitée.");

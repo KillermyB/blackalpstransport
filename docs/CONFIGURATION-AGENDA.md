@@ -65,21 +65,46 @@ Les aperçus Vercel écrivent dans le même agenda : supprimez aussi vos essais 
 
 ## Au quotidien
 
-**Avec Resend.** Répondez avec le bouton de l’e-mail : le client est prévenu, et l’événement passe à « CONFIRMÉ » en vert ou « ANNULÉ » en gris. Un trajet refusé ou annulé rend son créneau. Ce qui suit vaut sans Resend, ou pour corriger à la main.
+### Répondre à une demande
 
-**Confirmer un trajet.** Répondez à l’e-mail reçu : votre réponse part chez le client, avec le prix. Dans l’agenda, remplacez « À CONFIRMER » par « CONFIRMÉ » et changez la couleur si vous le souhaitez. Rien n’est envoyé au client automatiquement.
+**Avec Resend.** Répondez avec le bouton de l’e-mail : le client est prévenu, et l’événement passe à « CONFIRMÉ » en vert ou « ANNULÉ » en gris. Un trajet refusé ou annulé rend son créneau.
 
-**Changer l’heure ou la durée.** Déplacez ou allongez l’événement : le site suit. L’heure de fin est une estimation du trajet, sans le retour à vide.
+**Sans Resend.** Répondez à l’e-mail reçu : votre réponse part chez le client, avec le prix. Dans l’agenda, remplacez « À CONFIRMER » par « CONFIRMÉ » au début du titre. Rien n’est envoyé au client automatiquement, mais ce mot compte pour le site : à partir de là, le client ne peut plus changer sa demande par le formulaire. Pour refuser, prévenez le client, puis supprimez l’événement.
 
-**Refuser ou annuler.** Prévenez le client, puis supprimez l’événement. Le créneau redevient libre. Avec Resend, annulez depuis le lien de l’e-mail : supprimer l’événement ne prévient pas le client et n’arrête pas son rappel.
+### Changer l’heure
 
-**Bloquer des vacances.** Créez un événement dans l’agenda « Black Alps · Réservations », pas dans votre agenda personnel. Cochez **Toute la journée** et choisissez les dates. Tous les véhicules sont bloqués.
+Déplacez l’événement dans l’agenda : le site bloque la nouvelle heure et libère l’ancienne.
 
-**Bloquer quelques heures.** Même chose avec une heure de début et de fin, en laissant **Occupé**. Si vous choisissez **Disponible**, l’événement sert de simple note et ne bloque rien. Un événement « Toute la journée » bloque toujours, même « Disponible ».
+| Vous déplacez l’événement | Ce qui se passe |
+| --- | --- |
+| **avant** de répondre, avec Resend | La page de réponse affiche « Heure changée dans votre agenda ». Si vous confirmez, le client reçoit la nouvelle heure partout : e-mail, fichier pour son agenda, rappel de la veille. L’e-mail lui dit aussi que l’heure a changé. |
+| **après** avoir confirmé, ou sans Resend | Le client n’est pas prévenu, et le rappel déjà programmé garde l’ancienne heure. Appelez-le ou écrivez-lui. |
 
-À savoir :
+Vous pouvez aussi allonger ou raccourcir l’événement, pour bloquer le véhicule plus ou moins longtemps. L’heure de fin est une estimation du trajet, sans le retour à vide, et cette nouvelle durée n’est pas envoyée au client.
+
+### Quand un client change sa demande
+
+- **Le même trajet, avec un autre détail** (message, bagages, passagers) : l’événement est mis à jour et garde sa référence. Vous recevez un e-mail « Demande corrigée ». Répondez depuis celui-là : le bouton du précédent ne répond plus.
+- **Un aller-retour qui devient un aller simple** : l’événement du retour est supprimé.
+- **Une autre heure ou un autre véhicule** : c’est une nouvelle demande, avec sa propre référence. Refusez l’ancienne, sinon les deux restent dans l’agenda. Si la nouvelle heure touche l’ancienne avec le même véhicule, le site demande au client de vous appeler.
+- **Un trajet déjà confirmé** : le formulaire ne peut plus le changer. Le site demande au client de vous répondre par e-mail.
+
+### Annuler
+
+Avec Resend, annulez depuis le lien de l’e-mail reçu après votre confirmation. Supprimer l’événement ne prévient pas le client et n’arrête pas son rappel. Sans Resend, prévenez le client, puis supprimez l’événement.
+
+### Bloquer des vacances ou quelques heures
+
+**Des jours entiers.** Créez un événement dans l’agenda « Black Alps · Réservations », pas dans votre agenda personnel. Cochez **Toute la journée** et choisissez les dates. Tous les véhicules sont bloqués.
+
+**Quelques heures.** Même chose avec une heure de début et de fin, en laissant **Occupé**. Si vous choisissez **Disponible**, l’événement sert de simple note et ne bloque rien. Un événement « Toute la journée » bloque toujours, même « Disponible ».
+
+### À savoir
+
+- Le formulaire voit un changement de l’agenda en une minute environ. À l’envoi, l’agenda est toujours relu : deux clients ne peuvent pas prendre la même heure.
 - Une demande du site ne bloque que son véhicule. Changer le nom du véhicule dans le titre ne change pas le véhicule bloqué.
 - Ne déplacez pas une demande vers un autre agenda : le site la croirait annulée.
+- Une même adresse e-mail peut avoir cinq demandes en attente au plus, et une même connexion internet peut en envoyer une vingtaine par jour. Sans cela, une seule personne pourrait bloquer tous vos véhicules. Dès que vous répondez à une demande, la place se libère.
 
 ## Mettre le programme à jour
 
@@ -116,5 +141,8 @@ Une même adresse de client reçoit au plus cinq copies en six heures, pour que 
 | Le bouton de la réservation dit toujours « Envoyer par WhatsApp » au lieu de « Envoyer la demande » | Une variable manque, l’adresse ne finit pas par `/exec`, ou le **Redeploy** n’a pas été fait. |
 | « Nous n’avons pas pu confirmer l’envoi », à chaque essai | Refaites la vérification de l’étape 2, en navigation privée. Si elle réussit, le secret de Vercel n’est sans doute pas celui du script : relancez **installer** pour le relire, corrigez-le dans Vercel, puis **Redeploy**. |
 | Vous voulez la cause exacte | Dans Vercel, **Logs** : les lignes `[agenda]` la donnent (« unauthorized » : mauvais secret ; « réponse illisible » : mauvais accès au déploiement). |
+| Un client ne peut plus envoyer de demande : « Vous avez déjà cinq demandes en attente » | Répondez à ses demandes. Sans Resend, écrivez « CONFIRMÉ » au début du titre ou supprimez l’événement. |
+| Une heure est refusée alors que l’agenda semble vide | Cherchez un événement « Toute la journée » ce jour-là, ou une course du même véhicule juste avant ou juste après : le site garde le temps de la route à vide. La description de l’événement dit combien de minutes. |
+| La page de réponse dit « Demande corrigée » | Le client a renvoyé sa demande. Ouvrez le dernier e-mail reçu pour cette référence. |
 | L’agenda a été supprimé | Relancez **installer** : un nouvel agenda vide est créé. |
 | Un e-mail n’arrive pas | L’agenda fait foi. Dans l’éditeur, **Exécutions** (à gauche) montre les erreurs. |

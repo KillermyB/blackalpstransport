@@ -10,13 +10,13 @@
 .profile-tabs { scrollbar-width: none; }
 .profile-tabs::-webkit-scrollbar { display: none; }
 
-/* L'altimètre. Les chiffres s'élargissent avec la place disponible. */
+/* Où l'on est, et le temps de route. Les chiffres s'élargissent avec la place disponible. */
 .profile-place { font-size: clamp(1.0625rem, 0.95rem + 0.9cqw, 1.5rem); line-height: 1.35; font-stretch: 112%; }
 /* Sur téléphone, deux lignes sont toujours réservées : les longs noms ne poussent pas le profil sous le doigt. */
 @container (max-width: 34rem) {
   .profile-place { display: flex; align-items: flex-end; min-height: 2.7em; }
 }
-.profile-alt {
+.profile-time {
   margin-top: 0.125rem;
   font-size: clamp(5rem, 3.25rem + 7.7cqw, 9rem);
   font-stretch: 118%;
@@ -40,3 +40,20 @@
 }
 .profile-handle:has(:focus-visible) { outline: 2px solid var(--color-neige); outline-offset: 7px; border-radius: 50%; }
 :active > * > .profile-handle::before { transform: scale(1.25); }
+
+/* Fenêtre basse d'ordinateur : du titre à la réservation, tout tient sous l'en-tête. */
+.profile-low { display: none; }
+@media (min-width: 64rem) and (max-height: 52.5rem) {
+  .profile-tall { display: none; }
+  .profile-low { display: block; }
+  .profile { padding-block: 2.25rem 5.5rem; }
+  .profile-grid { margin-top: 1.5rem; row-gap: 0.75rem; }
+  .profile-tabs label { min-height: 2.5rem; }
+  .profile-time { font-size: 5.25rem; }
+  .profile-chart { padding-top: 42px; }
+  .profile-frame { height: 216px; }
+  /* La distance est déjà écrite en haut : il ne reste que le trait du sol. */
+  .profile-axis { padding: 0; }
+  .profile-axis > span { display: none; }
+  .profile-actions { margin-top: 1rem; }
+}
