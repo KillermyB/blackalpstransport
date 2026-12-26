@@ -32,6 +32,30 @@
   .cover-photo { --clear: 6.5rem; height: 24rem; }
 }
 
+/* Fin de page : la photo naît du noir de la section d'avant et s'éteint sous la phrase. */
+.closing-photo { aspect-ratio: 4 / 5; background: none; mask-image: linear-gradient(transparent, #000 20%, #000 76%, transparent 98%); }
+.closing-words {
+  position: relative;
+  margin-top: -5rem;
+  padding-bottom: 4rem;
+  font-stretch: 125%;
+  font-weight: 340;
+  font-size: min(7.4vw, 5.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+/* Écran large : comme en couverture, l'image tient la droite et le titre part du noir. */
+@media (min-width: 48rem) {
+  .closing-photo {
+    aspect-ratio: 1 / 1.08;
+    width: 64%;
+    margin-left: auto;
+    mask-image: linear-gradient(transparent, #000 16%, #000 74%, transparent 97%), linear-gradient(to right, transparent, #000 38%);
+    mask-composite: intersect;
+  }
+  .closing-words { margin-top: -15vw; padding-bottom: 6rem; font-size: min(6.6vw, 6.5rem); }
+}
+
 /* Texte posé à côté d'une photo à fond perdu : même marge que le reste du site. */
 .bleed-frame { container-type: inline-size; }
 .bleed-text { padding-inline: calc(max(0px, (100cqw - 88rem) / 2) + clamp(1.25rem, 4vw, 4rem)); }

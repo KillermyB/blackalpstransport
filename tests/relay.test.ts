@@ -1,23 +1,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { father, FIRST, LAST, lightAt, relayText, summit } from "@/components/story/relay-path";
+import { FIRST, LAST, rollOf, runOf, tens, units, yearAt } from "@/components/story/relay-count";
 
-test("la lumière part du sommet du père et arrive au plus haut", () => {
-  for (const [year, peak] of [[FIRST, father], [LAST, summit]] as const) {
-    const light = lightAt(year);
-    assert.ok(Math.hypot(light.x - peak.x, light.y - peak.y) < 0.001);
+test("le compteur part de 2014, arrive en 2026 et ne sort jamais de là", () => {
+  assert.equal(yearAt(runOf(-400, 1000)), FIRST);
+  assert.equal(yearAt(runOf(0, 1000)), FIRST);
+  assert.equal(yearAt(runOf(1000, 1000)), LAST);
+  assert.equal(yearAt(runOf(5000, 1000)), LAST);
+});
+
+test("2026 n'apparaît qu'à l'arrivée, et les années se suivent", () => {
+  assert.equal(yearAt(0.999), LAST - 1);
+  const seen = new Set(Array.from({ length: 1001 }, (_, i) => yearAt(i / 1000)));
+  assert.deepEqual([...seen], Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i));
+});
+
+test("une section sans course est déjà à l'arrivée", () => {
+  assert.equal(runOf(0, 0), 1);
+});
+
+test("les rouleaux montrent bien l'année", () => {
+  for (let year = FIRST; year <= LAST; year++) {
+    const roll = rollOf(year);
+    assert.equal(2000 + tens[roll.tens] * 10 + units[roll.units], year);
   }
-  // Ces deux points sont recopiés dans relay.css pour l'état de départ et l'état sans JavaScript.
-  assert.deepEqual([father, summit], [{ x: 155.9, y: 47.4 }, { x: 500.8, y: 0 }]);
-});
-
-test("elle reste entre 2014 et 2026", () => {
-  assert.equal(lightAt(2000).done, 0);
-  assert.equal(lightAt(2040).done, 1);
-});
-
-test("l'année lue change de main en 2026 seulement", () => {
-  assert.match(relayText(2014), /^2014, mon père se met à son compte/);
-  assert.match(relayText(2025.9), /^2025, mon père/);
-  assert.match(relayText(2026), /^2026, je reprends/);
 });
