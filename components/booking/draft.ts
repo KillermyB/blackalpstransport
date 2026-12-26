@@ -220,8 +220,8 @@ export function toInput(d: Draft, c: Contact): BookingInput {
 
 /** Ordre des champs dans la page. */
 export const fieldOrder: FieldName[] = [
-  "type", "depart", "arrivee", "vol", "date", "heure", "dureeHeures", "retourDate", "retourHeure",
-  "passagers", "fauteuils", "vehicule", "nom", "telephone", "email", "bagages", "message",
+  "type", "depart", "arrivee", "date", "heure", "dureeHeures", "retourDate", "retourHeure",
+  "passagers", "fauteuils", "vehicule", "nom", "telephone", "email", "vol", "bagages", "message",
 ];
 /** Champ en erreur le plus haut dans la page. */
 export const firstError = (errors: Errors) => fieldOrder.find((f) => errors[f]);

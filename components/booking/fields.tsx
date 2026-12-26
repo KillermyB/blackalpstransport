@@ -19,7 +19,7 @@ export const describedBy = (name: FieldName, error?: string, hint?: ReactNode) =
 export function FieldError({ name, children }: { name: FieldName; children?: ReactNode }) {
   if (!children) return null;
   return (
-    <p id={errorId(name)} className="mt-2 text-[1rem] font-medium leading-snug text-erreur">
+    <p id={errorId(name)} className="mt-2 text-[1rem] font-medium leading-snug text-erreur-clair">
       {children}
     </p>
   );
@@ -27,10 +27,10 @@ export function FieldError({ name, children }: { name: FieldName; children?: Rea
 
 export function Hint({ name, children }: { name: FieldName; children?: ReactNode }) {
   if (!children) return null;
-  return <p id={hintId(name)} className="small mt-1.5 text-granit">{children}</p>;
+  return <p id={hintId(name)} className="small mt-1.5 text-brume">{children}</p>;
 }
 
-export const Optional = () => <span className="font-normal text-granit"> (facultatif)</span>;
+export const Optional = () => <span className="font-normal text-brume"> (facultatif)</span>;
 
 export function Label({ htmlFor, children, optional }: { htmlFor: string; children: ReactNode; optional?: boolean }) {
   return (
@@ -90,11 +90,11 @@ type StepperProps = {
 
 export function Stepper({ name, label, value, min, max, onValue, less, more, unit, hint, error, errorBelow }: StepperProps) {
   const button =
-    "inline-flex size-13 shrink-0 items-center justify-center text-encre transition-colors duration-150 hover:bg-encre/6 focus-visible:-outline-offset-2 aria-disabled:cursor-default aria-disabled:text-granit/45 aria-disabled:hover:bg-transparent";
+    "inline-flex size-13 shrink-0 items-center justify-center transition-colors duration-150 hover:bg-neige/10 focus-visible:-outline-offset-2 aria-disabled:cursor-default aria-disabled:text-neige/30 aria-disabled:hover:bg-transparent";
   return (
     <div role="group" aria-labelledby={`${fieldId(name)}-label`} aria-describedby={describedBy(name, error, hint)}>
-      <p id={`${fieldId(name)}-label`} className="mb-2 whitespace-nowrap text-[1.0625rem] font-medium leading-snug max-[23rem]:text-[1rem] max-[23rem]:tracking-tight">{label}</p>
-      <div className={`flex items-center justify-between rounded-control border bg-white ${error ? "border-erreur" : "border-granit/70"}`}>
+      <p id={`${fieldId(name)}-label`} className="mb-1.5 whitespace-nowrap text-center text-[1.0625rem] font-medium leading-snug max-[23rem]:text-[1rem] max-[23rem]:tracking-tight">{label}</p>
+      <div className={`flex items-center justify-between rounded-control border ${error ? "border-erreur-clair" : "border-neige/30"}`}>
         <button type="button" aria-label={less} aria-disabled={value <= min} onClick={() => value > min && onValue(value - 1)} className={`${button} rounded-l-[7px]`}>
           <Minus aria-hidden size={20} strokeWidth={1.5} />
         </button>

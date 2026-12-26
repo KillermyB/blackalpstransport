@@ -7,7 +7,7 @@ import { whatsappHref } from "@/lib/site";
 import { whatsappMessage, type Contact, type Draft } from "./draft";
 import { PhoneLink } from "./fields";
 import { calendarFile } from "./ics";
-import { Ticket } from "./ticket";
+import { TripPhoto, TripRows } from "./ticket";
 
 /** Le trajet demandé dans l'agenda du visiteur : un fichier fabriqué sur place, marqué « à confirmer ». */
 function AddToCalendar({ draft, reference }: { draft: Draft; reference?: string }) {
@@ -20,12 +20,9 @@ function AddToCalendar({ draft, reference }: { draft: Draft; reference?: string 
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
   return (
-    <div className="mt-6">
-      <button type="button" onClick={save} className="-ml-2 inline-flex min-h-12 items-center gap-2 rounded-control px-2 underline decoration-encre/30 underline-offset-4 transition-colors duration-150 hover:decoration-encre active:bg-encre/6">
-        <CalendarPlus aria-hidden size={18} strokeWidth={1.5} /> Ajouter à mon agenda
-      </button>
-      <p className="small text-granit">Le trajet y sera noté «&nbsp;à confirmer&nbsp;».</p>
-    </div>
+    <Button variant="ghost" onClick={save} className="min-h-14">
+      <CalendarPlus aria-hidden size={18} strokeWidth={1.5} /> Ajouter à mon agenda
+    </Button>
   );
 }
 
@@ -37,7 +34,7 @@ export function Refused({ message }: { message: string }) {
     box.current?.scrollIntoView({ block: "center", behavior: "instant" });
   }, []);
   return (
-    <p ref={box} role="alert" tabIndex={-1} className="rounded-control border border-erreur bg-white p-4 font-medium text-erreur outline-none">
+    <p ref={box} role="alert" tabIndex={-1} className="rounded-control border border-erreur-clair p-4 text-center font-medium text-erreur-clair outline-none">
       {message} <PhoneLink />
     </p>
   );
@@ -48,14 +45,14 @@ export function Fallback({ draft, contact, onRetry }: { draft: Draft; contact: C
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   return (
-    <section aria-labelledby="b-secours" className="rounded-card bg-laque p-6 text-neige sm:p-8">
+    <section aria-labelledby="b-secours" className="rounded-card border border-neige/25 p-6 text-center sm:p-8">
       <h3 id="b-secours" ref={title} tabIndex={-1} className="display-md scroll-mt-28 outline-none">
         Nous n’avons pas pu confirmer l’envoi
       </h3>
-      <p className="mt-4 max-w-[56ch] text-neige/85">
+      <p className="mx-auto mt-4 max-w-[56ch] text-neige/85">
         Renvoyez votre demande&nbsp;: si elle est déjà arrivée, elle ne comptera qu’une fois. Vous pouvez aussi l’envoyer par WhatsApp, le message est déjà rédigé, ou nous appeler au <PhoneLink />.
       </p>
-      <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
+      <div className="mt-6 grid justify-center gap-3 sm:flex sm:flex-wrap">
         <Button variant="snow" onClick={onRetry}>Renvoyer la demande</Button>
         <ButtonLink href={whatsappHref(whatsappMessage(draft, contact))} variant="ghost">
           <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Envoyer par WhatsApp
@@ -73,22 +70,20 @@ export function Handoff({ draft, contact, onEdit }: { draft: Draft; contact: Con
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   return (
-    <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_26rem]">
-      <div>
-        <h1 ref={title} tabIndex={-1} className="display-lg max-w-[18ch] outline-none">Il reste à appuyer sur Envoyer dans WhatsApp</h1>
-        <p className="lead mt-5 max-w-[46ch]">
-          Le message contient déjà toute votre demande. Nous la recevons dès que vous l’envoyez, puis nous vous répondons avec le prix et la confirmation.
-        </p>
-        <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
-          <ButtonLink href={whatsappHref(whatsappMessage(draft, contact))} variant="black" className="min-h-14">
-            <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Ouvrir WhatsApp
-          </ButtonLink>
-          <Button variant="outline" onClick={onEdit} className="min-h-14">Modifier la demande</Button>
-        </div>
+    <div className="booking-panel text-center" data-move="fade">
+      <TripPhoto draft={draft} />
+      <h1 ref={title} tabIndex={-1} className="booking-title mt-3 outline-none">Il reste à appuyer sur Envoyer dans WhatsApp</h1>
+      <p className="mx-auto mt-3 max-w-[56ch] text-neige/85">
+        Le message contient déjà toute votre demande. Nous vous répondons avec le prix et la confirmation.
+      </p>
+      <div className="mt-6 grid justify-center gap-3 sm:flex sm:flex-wrap">
+        <ButtonLink href={whatsappHref(whatsappMessage(draft, contact))} variant="snow" className="min-h-14">
+          <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Ouvrir WhatsApp
+        </ButtonLink>
         <AddToCalendar draft={draft} />
-        <p className="mt-6">Pas de WhatsApp&nbsp;? Appelez-nous au <PhoneLink />.</p>
+        <Button variant="ghost" onClick={onEdit} className="min-h-14">Modifier la demande</Button>
       </div>
-      <aside aria-label="Votre trajet" className="self-start"><Ticket draft={draft} month={Number(draft.date.slice(5, 7)) || 1} /></aside>
+      <p className="mt-5 text-brume">Pas de WhatsApp&nbsp;? Appelez-nous au <PhoneLink className="text-neige" />.</p>
     </div>
   );
 }
@@ -110,38 +105,27 @@ export function Confirmation({ draft, email, emailSent, reference, onRestart }: 
     window.scrollTo({ top: 0, behavior: "instant" });
   }, []);
   return (
-    <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_26rem]">
-      <div>
-        <h1 ref={title} tabIndex={-1} className="display-lg max-w-[16ch] outline-none">Votre demande est bien arrivée</h1>
-        <p className="lead mt-5 max-w-[46ch]">
-          Ce n’est pas encore une réservation confirmée&nbsp;: attendez notre réponse avant de compter sur ce trajet.
-        </p>
-        <p className="mt-8 border-y border-encre/15 py-5">
-          <span className="small block text-granit">Votre référence</span>
-          <span className="display-md nums [overflow-wrap:anywhere]">{reference}</span>
-        </p>
-        <h2 className="mt-10 text-[1.1875rem] font-medium">Et maintenant</h2>
-        <ol className="mt-3 max-w-[54ch] divide-y divide-encre/15">
-          <li className="py-4">
-            {emailSent ? (
-              <>Vous recevez une copie de la demande {email ? <>à l’adresse <strong className="font-medium [overflow-wrap:anywhere]">{email}</strong></> : "par e-mail"}. Si elle n’arrive pas, regardez dans les courriers indésirables.</>
-            ) : (
-              "Notez votre référence, la copie par e-mail n’a pas pu partir."
-            )}
-          </li>
-          <li className="py-4">Nous vérifions le trajet, puis nous vous répondons avec le prix et la confirmation.</li>
-          <li className="py-4">
-            Une question, un changement&nbsp;? Appelez-nous au{" "}
-            <PhoneLink /> avec votre référence.
-          </li>
-        </ol>
+    <div className="booking-panel text-center" data-move="fade">
+      <TripPhoto draft={draft} />
+      <h1 ref={title} tabIndex={-1} className="booking-title mt-3 outline-none">Votre demande est bien arrivée</h1>
+      <p className="mx-auto mt-3 max-w-[60ch] text-neige/85">
+        Nous vérifions le trajet, puis nous vous répondons avec le prix et la confirmation. Attendez notre réponse avant de compter dessus.
+      </p>
+      <div className="mt-6"><TripRows draft={draft} /></div>
+      <p className="mx-auto mt-6 max-w-[60ch] text-brume">
+        Référence <strong className="nums font-medium text-neige [overflow-wrap:anywhere]">{reference}</strong>.{" "}
+        {emailSent ? (
+          <>Une copie part {email ? <>à <span className="text-neige [overflow-wrap:anywhere]">{email}</span></> : "par e-mail"}, regardez aussi dans les courriers indésirables.</>
+        ) : (
+          "Notez-la, la copie par e-mail n’a pas pu partir."
+        )}{" "}
+        Une question&nbsp;? <PhoneLink className="text-neige" />
+      </p>
+      <div className="mt-6 grid justify-center gap-3 sm:flex sm:flex-wrap">
+        <ButtonLink href="/" variant="snow" className="min-h-14">Retour à l’accueil</ButtonLink>
         <AddToCalendar draft={draft} reference={reference} />
-        <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
-          <ButtonLink href="/" variant="black">Retour à l’accueil</ButtonLink>
-          <Button variant="outline" onClick={onRestart}>Faire une autre demande</Button>
-        </div>
+        <Button variant="ghost" onClick={onRestart} className="min-h-14">Faire une autre demande</Button>
       </div>
-      <aside aria-label="Votre trajet" className="self-start"><Ticket draft={draft} month={Number(draft.date.slice(5, 7)) || 1} /></aside>
     </div>
   );
 }

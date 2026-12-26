@@ -1,19 +1,38 @@
-/* La photo du trajet change avec le véhicule et la saison : un simple fondu. */
-.ticket-photo { animation: ticket-in 450ms var(--ease-route) both; }
-@keyframes ticket-in { from { opacity: 0; } }
+/* Une question remplace l'autre : elle glisse un peu, dans le sens de la marche. */
+.booking-panel[data-move] { animation: booking-in 380ms var(--ease-route) backwards; }
+@keyframes booking-in { from { opacity: 0; transform: translateX(var(--from, 2rem)); } }
+.booking-panel[data-move="back"] { --from: -2rem; }
 
-/* Au clavier, le champ qui reçoit le focus ne passe pas sous la barre d'envoi. */
-html:has(.booking-bar) { scroll-padding-bottom: 7.5rem; }
+/* Les suggestions passent devant la barre et s'arrêtent avant le bas de la fenêtre. */
+.booking-stage [role="listbox"] { z-index: 40; max-height: min(19.5rem, 30svh); scroll-margin-bottom: -5.5rem; }
+
+.booking-panel[data-move="fade"] { --from: 0; }
+
+.booking-title { font-stretch: 122%; font-weight: 340; font-size: clamp(1.625rem, 1.2rem + 1.7vw, 2.5rem); line-height: 1.15; letter-spacing: -0.018em; }
+.booking-relief { height: 2.75rem; }
+.booking-panel { padding-block: 1.25rem; }
+.booking-body { margin-top: 1.25rem; }
+/* Téléphone ou fenêtre basse : l'air se resserre pour que la question tienne sans défiler. */
+@media (max-width: 39.99rem), (max-height: 46rem) {
+  .booking-relief { height: 2rem; }
+  .booking-panel { padding-block: 0.375rem; }
+  .booking-body { margin-top: 0.75rem; }
+}
+@media (min-width: 48rem) and (max-height: 46rem) {
+  .booking-title { font-size: 1.875rem; }
+  .booking-car { aspect-ratio: 16 / 8; }
+}
+
+.booking-photo { height: min(16rem, 22svh); }
+
+/* Au clavier, le champ qui reçoit le focus ne passe pas sous la barre du bas. */
+html:has(.booking-bar) { scroll-padding-bottom: 6.5rem; }
 
 /* Clavier ouvert ou téléphone couché : la barre rend la place aux champs et attend en bas du formulaire. */
 @media (max-height: 26rem) {
   .booking-bar { position: static; }
   html:has(.booking-bar) { scroll-padding-bottom: 1rem; }
 }
-
-/* Écran d'ordinateur peu haut : la photo se tasse pour que le récapitulatif tienne au-dessus de la barre. */
-@media (min-width: 64rem) and (max-height: 57rem) { .ticket-frame { aspect-ratio: 16 / 10; } }
-@media (min-width: 64rem) and (max-height: 49rem) { .ticket-frame { aspect-ratio: 21 / 9; } }
 
 /* Contraste forcé (Windows) : les fonds disparaissent, le choix fait garde la couleur de sélection du système. */
 @media (forced-colors: active) {
@@ -22,5 +41,5 @@ html:has(.booking-bar) { scroll-padding-bottom: 7.5rem; }
     background: Highlight;
     color: HighlightText;
   }
-  form:has(.booking-bar) [aria-pressed="true"] * { color: inherit; }
+  form:has(.booking-bar) :is([aria-pressed="true"], input:checked + span) * { color: inherit; }
 }

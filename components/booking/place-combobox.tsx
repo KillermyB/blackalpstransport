@@ -10,6 +10,8 @@ type Props = {
   label: string;
   value: string;
   onValue: (v: string) => void;
+  /** Une suggestion vient d’être choisie */
+  onPick?: (v: string) => void;
   /** L'autre lieu du trajet, à ne pas proposer deux fois */
   other: string;
   placeholder?: string;
@@ -20,7 +22,7 @@ type Props = {
 };
 
 /** Lieu en saisie libre avec suggestions (modèle ARIA « combobox » à liste), dans une barre blanche. */
-export function PlaceCombobox({ id, name, label, value, onValue, other, placeholder, optional, invalid, describedBy, className = "" }: Props) {
+export function PlaceCombobox({ id, name, label, value, onValue, onPick, other, placeholder, optional, invalid, describedBy, className = "" }: Props) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -37,7 +39,7 @@ export function PlaceCombobox({ id, name, label, value, onValue, other, placehol
   }, [active]);
 
   const close = () => { setOpen(false); setActive(-1); };
-  const choose = (v: string) => { onValue(v); close(); };
+  const choose = (v: string) => { onValue(v); close(); onPick?.(v); };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
