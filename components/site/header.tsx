@@ -3,7 +3,7 @@
 import { ChevronDown, Menu, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { LiveLogo } from "@/components/ui/live-logo";
 import { Logo } from "@/components/ui/logo";
@@ -24,14 +24,27 @@ export function Header() {
   const [solid, setSolid] = useState(false);
   const servicesRef = useRef<HTMLDetailsElement>(null);
   const menuRef = useRef<HTMLDialogElement>(null);
+  const hover = useRef({ timer: 0, openedAt: -Infinity });
 
   const closeServices = () => servicesRef.current?.removeAttribute("open");
   const closeMenu = () => menuRef.current?.close();
+  /** À la souris, le menu s'ouvre après un court arrêt et pardonne une sortie de travers. */
+  const hoverServices = (e: PointerEvent, open: boolean) => {
+    if (e.pointerType !== "mouse") return;
+    window.clearTimeout(hover.current.timer);
+    hover.current.timer = window.setTimeout(() => {
+      if (!open) return closeServices();
+      if (servicesRef.current && !servicesRef.current.open) {
+        servicesRef.current.open = true;
+        hover.current.openedAt = performance.now();
+      }
+    }, open ? 90 : 220);
+  };
 
   useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > 24);
     onScroll();
-    const onDown = (e: PointerEvent) => {
+    const onDown = (e: globalThis.PointerEvent) => {
       if (!servicesRef.current?.contains(e.target as Node)) closeServices();
     };
     const onKey = (e: KeyboardEvent) => {
@@ -42,8 +55,15 @@ export function Header() {
     // Un lien vers la page déjà ouverte (logo, menus, pied de page) remonte en haut, ce que Next ne fait pas.
     const onClick = (e: globalThis.MouseEvent) => {
       const a = e.target instanceof Element && e.target.closest<HTMLAnchorElement>("a[href]");
-      if (!a || a.target || e.ctrlKey || e.metaKey || e.shiftKey || a.href !== location.href.split("#")[0]) return;
-      window.scrollTo({ top: 0 });
+      if (!a || a.target || e.ctrlKey || e.metaKey || e.shiftKey || a.href.split("#")[0] !== location.href.split("#")[0]) return;
+      // Le défilement doux est réservé à ces deux cas. En CSS sur toute la page, il se rejouait à chaque retour arrière.
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!a.hash) window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "instant" });
+      else if (smooth && !a.classList.contains("skip-link")) {
+        const root = document.documentElement;
+        root.style.scrollBehavior = "smooth";
+        window.addEventListener("scrollend", () => root.style.removeProperty("scroll-behavior"), { once: true });
+      }
     };
     const onBack = () => {
       closeServices();
@@ -68,19 +88,18 @@ export function Header() {
   }, []);
 
   const linkCls = "inline-flex h-11 items-center rounded-control px-3 text-[0.9688rem]";
-  const here = "underline decoration-neige decoration-2 underline-offset-8";
   const link = (href: string) => ({ href, "aria-current": pathname === href ? ("page" as const) : undefined });
 
   return (
     <header
       data-solid={solid || undefined}
-      className="site-header safe-x group/header fixed inset-x-0 top-0 z-50 text-neige transition-colors duration-300 has-[details[open]]:bg-laque data-solid:bg-laque forced-colors:bg-[Canvas]"
+      className="site-header safe-x group/header fixed inset-x-0 top-0 z-50 text-neige transition-colors delay-150 duration-200 has-[details[open]]:bg-laque has-[details[open]]:delay-0 data-solid:bg-laque data-solid:delay-0 forced-colors:bg-[Canvas]"
     >
       {/* Voile neutre : le menu reste lisible sur la neige, le ciel ou une façade rouge.
           L’accueil a le sien, sur sa photo. */}
       <span
         aria-hidden
-        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-laque/85 via-laque/65 via-45% to-transparent transition-opacity duration-300 group-has-[details[open]]/header:opacity-0 group-data-solid/header:opacity-0 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-laque/85 via-laque/65 via-45% to-transparent transition-opacity duration-200 group-has-[details[open]]/header:opacity-0 group-has-[details[open]]/header:delay-200 group-data-solid/header:opacity-0 group-data-solid/header:delay-200 ${
           pathname === "/" ? "opacity-0" : ""
         }`}
       />
@@ -91,16 +110,20 @@ export function Header() {
           <details
             ref={servicesRef}
             className="services-menu group relative"
+            onPointerEnter={(e) => hoverServices(e, true)}
+            onPointerLeave={(e) => hoverServices(e, false)}
             onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && closeServices()}
           >
             <summary
               aria-current={services.some((s) => s.href === pathname) || undefined}
+              // Le clic qui suit de près l'ouverture au survol ne referme pas le menu.
+              onClick={(e) => performance.now() - hover.current.openedAt < 500 && e.preventDefault()}
               className={`${linkCls} cursor-pointer list-none gap-1.5 [&::-webkit-details-marker]:hidden`}
             >
               <span className="nav-label">Services</span>
               <ChevronDown aria-hidden size={16} strokeWidth={1.5} className="transition-[rotate,translate] duration-200 group-open:rotate-180 group-[:not([open])]:group-has-[summary:hover]:translate-y-0.5" />
             </summary>
-            <ul onClick={closeServices} className="absolute left-0 top-[calc(100%+1.125rem)] w-[26rem] rounded-b-card border border-t-0 border-neige/10 bg-roche p-2">
+            <ul onClick={closeServices} className="absolute left-0 top-[calc(100%+1.125rem)] w-[26rem] rounded-b-card border border-t-0 border-neige/10 bg-roche p-2 before:absolute before:inset-x-0 before:-top-[1.125rem] before:h-[1.125rem]">
               {services.map((s) => (
                 <li key={s.href}>
                   <Link {...link(s.href)} className="group/service block rounded-control px-4 py-3 transition-colors duration-150 hover:bg-neige/8">
@@ -150,7 +173,9 @@ export function Header() {
         <div className="flex min-h-full flex-col">
           <div className="sticky top-0 z-10 bg-laque">
             <div className="wrap flex h-20 items-center justify-between short:h-17">
-              <Logo className="h-[58px] w-auto" />
+              <Link href="/" aria-label="Black Alps Transport, accueil" className="tap">
+                <Logo className="h-[58px] w-auto" />
+              </Link>
               <button
                 type="button"
                 {...invoke("close")}
@@ -167,19 +192,19 @@ export function Header() {
               <ul className="border-t border-neige/12">
                 {services.map((n) => (
                   <li key={n.href} className="border-b border-neige/12">
-                    <Link {...link(n.href)} className={`display-md flex min-h-14 items-center py-2.5 short:min-h-12 short:py-1.5 ${pathname === n.href ? here : ""}`}>{n.label}</Link>
+                    <Link {...link(n.href)} className={`display-md flex min-h-14 items-center py-2.5 short:min-h-12 short:py-1.5`}><span className="nav-label">{n.label}</span></Link>
                   </li>
                 ))}
               </ul>
               <ul className="grid grid-cols-2 content-start gap-x-6 sm:border-t sm:border-neige/12 sm:pt-1.5">
                 {mainNav.map((n) => (
                   <li key={n.href}>
-                    <Link {...link(n.href)} className={`flex min-h-12 items-center text-[1.125rem] ${pathname === n.href ? here : ""}`}>{n.label}</Link>
+                    <Link {...link(n.href)} className="flex min-h-12 items-center text-[1.125rem]"><span className="nav-label">{n.label}</span></Link>
                   </li>
                 ))}
                 {social.map((n) => (
                   <li key={n.href}>
-                    <a href={n.href} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[1.125rem] text-brume">{n.label}</a>
+                    <a href={n.href} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center text-[1.125rem] text-brume"><span className="nav-label">{n.label}</span></a>
                   </li>
                 ))}
               </ul>

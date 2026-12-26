@@ -30,7 +30,7 @@ export class MapStage {
   private ctx: CanvasRenderingContext2D;
   private view: View = { x: world.width / 2, y: world.height / 2, k: 0.03 };
   private size = { width: 0, height: 0, ratio: 1 };
-  private images: { base?: HTMLImageElement; valais?: HTMLImageElement } = {};
+  private images: { base?: ImageBitmap | HTMLImageElement; valais?: ImageBitmap | HTMLImageElement } = {};
   private valaisSince = 0;
   private paths = {
     land: new Path2D(suisse), canton: new Path2D(valais), rail: this.path(rail),
@@ -64,14 +64,13 @@ export class MapStage {
   load({ base, valais: fine }: Images) {
     const small = this.canvas.clientWidth * Math.min(devicePixelRatio, 2) < 1300 ? 1 : 0;
     const fetch = (key: "base" | "valais", src: string) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => {
+      const show = (img: ImageBitmap | HTMLImageElement) => {
         this.images[key] = img;
         if (key === "valais") this.run("valais", calm() ? 0 : 400, (t) => { this.valaisSince = t; });
         this.ask();
       };
-      img.src = src;
+      // Décodée hors du fil principal : dessiner une image encore compressée fige la page.
+      void globalThis.fetch(src).then((r) => r.blob()).then((b) => createImageBitmap(b)).then(show);
     };
     fetch("base", base[small]);
     fetch("valais", fine[small]);

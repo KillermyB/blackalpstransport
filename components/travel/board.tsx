@@ -1,12 +1,12 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { formatDuration } from "@/components/routes/geometry";
+import { buttonClass } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
 import { airports } from "./airports";
 import "./board.css";
 
-const action =
-  "btn inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-control border border-neige/30 px-4 font-medium whitespace-nowrap transition-[border-color,color] duration-200 ease-route [--btn-fill:var(--color-neige)] [--btn-ink:var(--color-laque)]";
+const action = buttonClass("ghost", "min-w-12 gap-2 px-4!");
 
 /** Ouverture : la montagne, puis les départs, un par ligne. */
 export function Board() {

@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Avant l'arrivée d'Archivo : Arial à la même largeur, selon l'étirement demandé. */
+@font-face { font-family: "Archivo secours"; src: local("Arial"); font-stretch: 62%; size-adjust: 71%; ascent-override: 123.7%; descent-override: 29.6%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo secours"; src: local("Arial"); font-stretch: 100%; size-adjust: 98%; ascent-override: 89.6%; descent-override: 21.4%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo secours"; src: local("Arial"); font-stretch: 105% 117%; size-adjust: 109%; ascent-override: 80.6%; descent-override: 19.3%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo secours"; src: local("Arial"); font-stretch: 118% 124%; size-adjust: 119.5%; ascent-override: 73.5%; descent-override: 17.6%; line-gap-override: 0%; }
+@font-face { font-family: "Archivo secours"; src: local("Arial"); font-stretch: 125%; size-adjust: 124%; ascent-override: 70.8%; descent-override: 16.9%; line-gap-override: 0%; }
+
 @theme {
   /* Noir et blanc, et des gris neutres entre les deux : la carrosserie et la neige. Aucune couleur d'accent :
      une action, un tracé ou un choix se voit à l'inversion, à l'épaisseur du trait ou au plein. */
@@ -15,7 +22,7 @@
   --color-erreur: #b3261e;
   --color-erreur-clair: #ffb4a9;
 
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), "Archivo secours", ui-sans-serif, system-ui, sans-serif;
 
   --radius-control: 8px;
   --radius-card: 12px;
@@ -27,13 +34,13 @@
 @layer base {
   html {
     background: var(--color-laque);
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
     /* Téléphone couché : la page s'arrête à l'encoche, de la laque de chaque côté. */
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
   body {
-    background: var(--color-neige);
+    /* Noir comme les deux bouts de la page : Safari montre ce fond quand on tire au-delà du bord. Le blanc est sur <main>. */
+    background: var(--color-laque);
     color: var(--color-encre);
     font-family: var(--font-sans);
     font-size: 1.0625rem;
@@ -105,6 +112,9 @@
 @utility safe-x { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
 @utility section-y { padding-block: clamp(4.5rem, 9vw, 8.5rem); }
 
+/* Les photos sous le pli attendent que la grande photo soit arrivée (script de app/layout.tsx). */
+.photo-d-abord img[loading="lazy"] { display: none; }
+
 /* Entrée au défilement : une seule fois, discrète, seulement si JS est actif */
 .js [data-reveal] {
   opacity: 0;
@@ -124,12 +134,27 @@
 
 /* Menu du téléphone : le rideau de l'ouverture, dans l'autre sens. */
 .site-menu {
+  /* Reste en place pendant la fermeture, là où `overlay` n'existe pas (Safari, Firefox). */
+  position: fixed;
+  inset: 0;
   clip-path: inset(0 0 100% 0);
   transition: clip-path 260ms cubic-bezier(0.7, 0, 0.2, 1), display 260ms allow-discrete, overlay 260ms allow-discrete;
 }
 .site-menu[open] { clip-path: inset(0); transition: clip-path 420ms var(--ease-route); }
 @starting-style { .site-menu[open] { clip-path: inset(0 0 100% 0); } }
 html:has(.site-menu[open]) { overflow: hidden; }
+
+/* Passage d'une page à l'autre (app/template.tsx). L'en-tête et la barre du téléphone sont nommés pour rester en place. */
+.site-header { view-transition-name: en-tete; }
+.mobile-bar { view-transition-name: barre; }
+::view-transition { pointer-events: none; }
+::view-transition-group(en-tete), ::view-transition-group(barre) { animation: none; z-index: 1; }
+::view-transition-old(en-tete), ::view-transition-old(barre) { display: none; }
+::view-transition-new(en-tete), ::view-transition-new(barre) { animation: none; }
+/* L'ancienne page reste pleine dessous : si les deux fondaient, le blanc du fond passerait entre deux pages noires. */
+::view-transition-old(.page) { animation: none; }
+::view-transition-new(.page) { animation: page-in 240ms var(--ease-route) both; }
+@keyframes page-in { from { opacity: 0; } }
 
 /* Ouverture : le logo se trace, puis le rideau se lève. Une fois par visite ; la classe
    `intro` est posée par le script de app/layout.tsx. Le rideau ne bloque jamais les clics. */
@@ -138,6 +163,7 @@ html:has(.site-menu[open]) { overflow: hidden; }
   position: fixed;
   inset: 0;
   z-index: 70;
+  --c: max(0.13vw, 0.9px);
   display: grid;
   place-items: center;
   background: var(--color-laque);
@@ -149,7 +175,11 @@ html:has(.site-menu[open]) { overflow: hidden; }
 .loader .logo-name { animation: loader-name 450ms 300ms var(--ease-route) both; }
 @keyframes loader-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes loader-name { from { opacity: 0; transform: translateY(10px); } }
-@keyframes loader-out { from { clip-path: inset(0); } to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
+/* Le bas du rideau a le profil de la crête du logo. */
+@keyframes loader-out {
+  from { clip-path: polygon(0 0, 100% 0, 100.0% calc(100% + 128 * var(--c)), 75.5% calc(100% + 0 * var(--c)), 60.7% calc(100% + 60 * var(--c)), 57.5% calc(100% + 51 * var(--c)), 40.5% calc(100% + 128 * var(--c)), 23.5% calc(100% + 47 * var(--c)), 17.5% calc(100% + 74 * var(--c)), 13.0% calc(100% + 70 * var(--c)), 0.0% calc(100% + 115 * var(--c))); }
+  to { clip-path: polygon(0 0, 100% 0, 100.0% calc(0% + 0 * var(--c)), 75.5% calc(0% + -128 * var(--c)), 60.7% calc(0% + -68 * var(--c)), 57.5% calc(0% + -77 * var(--c)), 40.5% calc(0% + 0 * var(--c)), 23.5% calc(0% + -81 * var(--c)), 17.5% calc(0% + -54 * var(--c)), 13.0% calc(0% + -58 * var(--c)), 0.0% calc(0% + -13 * var(--c))); visibility: hidden; }
+}
 
 /* Boutons : au survol, le noir et le blanc s'inversent, coupés en biais comme la pente de la crête. */
 .btn { position: relative; isolation: isolate; overflow: hidden; }
@@ -195,6 +225,11 @@ html:has(.site-menu[open]) { overflow: hidden; }
   transition: transform 360ms var(--ease-route);
 }
 [aria-current] > .nav-label::after { transform: none; }
+
+/* Retour à l'appui, pour le doigt qui n'a pas de survol : le trait se dessine d'un coup, le reste pâlit. */
+:is(a, button, summary):active > .nav-label::after, .trace-row:active::after { transform: none; transform-origin: left; transition-duration: 140ms; }
+.trace-row:active > :first-child { translate: 0.5rem 0; transition-duration: 140ms; }
+:is(a, button, summary, .tap):active:not(.btn, .trace-row, .live-logo, .svc, :disabled, [aria-disabled="true"], :has(> .nav-label)) { opacity: 0.6; }
 
 @media (hover: hover) and (pointer: fine) {
   .btn:hover { color: var(--btn-ink); }
@@ -254,7 +289,6 @@ html:not(.js) .site-header { background: var(--color-laque); }
 @keyframes logo-route { from { transform: translateX(var(--from, -100%)); } to { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   *, *::before, *::after {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
@@ -263,6 +297,7 @@ html:not(.js) .site-header { background: var(--color-laque); }
     transition-delay: 0ms !important;
   }
   .js [data-reveal] { opacity: 1; transform: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 /* Sur papier : de l'encre sur blanc, sans les éléments d'écran. Les feuilles faites pour

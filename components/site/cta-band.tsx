@@ -16,7 +16,7 @@ export function CtaBand({
   action = "Réserver un trajet",
 }: { title?: string; text?: string; href?: string; action?: string }) {
   const phone = (
-    <ButtonLink href={telHref} variant="ghost" className="nums">
+    <ButtonLink href={telHref} variant="ghost" className="nums lg:hidden">
       <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">Appeler le </span>{site.phone}
     </ButtonLink>
   );
@@ -29,7 +29,7 @@ export function CtaBand({
             <div className="lg:col-span-5 xl:col-start-8">
               <p className="lead max-w-[44ch] text-neige/80">{text}</p>
               {title && (
-                <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow lg:max-xl:[&>*]:px-4">
+                <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow">
                   <ButtonLink href={href} variant="snow">{action}</ButtonLink>
                   {phone}
                 </div>

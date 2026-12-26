@@ -41,12 +41,20 @@ const TITLE_ID = "b-titre";
 const urlOf = (step: Step) => window.location.pathname + (step === "trajet" ? "" : `?${STEP}=${step}`);
 
 const noSubscription = () => () => {};
-type Props = { initial: Partial<Draft>; /** L'agenda Google est relié */ linked: boolean; /** Heure du serveur, pour que son rendu et celui du navigateur concordent */ serverNow: number };
+type Props = { /** L'agenda Google est relié */ linked: boolean };
 
-/** Le brouillon vit dans le navigateur : il est lu une fois la page active. */
+/** Le brouillon et les valeurs du lien sont lus une fois la page active. */
 export function BookingForm(props: Props) {
   const active = useSyncExternalStore(noSubscription, () => true, () => false);
-  return <Flow key={active ? "actif" : "serveur"} {...props} active={active} />;
+  return active ? <Live {...props} /> : <Flow {...props} initial={{}} params={noParams} active={false} />;
+}
+const noParams = new URLSearchParams();
+const fromLink = ["depart", "arrivee", "date", "heure", "passagers", "fauteuils", "vehicule", "type", "dureeHeures", "retourDate", "retourHeure"];
+
+function Live(props: Props) {
+  const params = useSearchParams();
+  const [initial] = useState(() => readDraft(Object.fromEntries(fromLink.map((k) => [k, params.get(k) ?? undefined])), toZurich(Date.now()).date));
+  return <Flow {...props} initial={initial} params={params} active />;
 }
 
 function startingDraft(link: Partial<Draft>, active: boolean, now: number): Draft {
@@ -92,11 +100,10 @@ const keepTime = (date: LocalDate, time: string, rules: Rules) => {
   return ms !== null && slotStatus(ms, rules) === "free" ? time : "";
 };
 
-function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { active: boolean }) {
-  const params = useSearchParams();
+function Flow({ initial, params, linked: linkedAtStart, active }: Props & { initial: Partial<Draft>; params: URLSearchParams; active: boolean }) {
   const sent = params.get(SENT);
   const etape = params.get(STEP);
-  const [now, setNow] = useState(() => (active ? Date.now() : serverNow));
+  const [now, setNow] = useState(() => Date.now());
   const tick = useCallback(() => setNow(Date.now()), []);
   const [early] = useState(() => (active ? typedEarly() : null));
   const [draft, setDraft] = useState(() => {

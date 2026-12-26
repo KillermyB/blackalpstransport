@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
 import { fleet, vehicleById, type VehicleId } from "@/lib/fleet";
@@ -57,10 +57,6 @@ export function Stage() {
   const { count, wheelchair } = chosen ?? readGroup(search);
   // Les trois autres photos attendent que la première soit affichée.
   const [warm, setWarm] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setWarm(true), 1200);
-    return () => clearTimeout(t);
-  }, []);
 
   const id = vehicleFor(count, wheelchair);
   const vehicle = vehicleById(id);
@@ -103,7 +99,7 @@ export function Stage() {
         <span aria-hidden className="stage-scrim" />
       </div>
 
-      <div className="wrap relative pb-6 sm:pb-8">
+      <div className="wrap relative pb-6 sm:pb-8" onPointerEnter={() => setWarm(true)} onFocus={() => setWarm(true)}>
         <div className="stage-name">
           <div aria-hidden className="grid">
             {fleet.map((v) => (

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod/mini";
 import type { VehicleId } from "@/lib/fleet";
 import { cleanPasted, wholeCharacters } from "./clean";
 import { tripTypes } from "./config";
@@ -10,51 +10,50 @@ z.config({ jitless: true });
 
 const vehicleIds = ["classe-s", "classe-v", "sprinter", "pmr"] as const satisfies readonly VehicleId[];
 
-const text = (max: number) => z.string().overwrite(wholeCharacters).trim().max(max);
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choisissez une date.");
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choisissez une heure.");
+const text = (max: number, min = 0, message?: string) => z.string().check(z.overwrite(wholeCharacters), z.trim(), z.maxLength(max), z.minLength(min, message));
+const date = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/, "Choisissez une date."));
+const time = z.string().check(z.regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choisissez une heure."));
 
-const email = z.string().overwrite(cleanPasted).pipe(z.email("Vérifiez l’adresse e-mail.").max(160));
-const telephone = z.string().overwrite(cleanPasted).regex(/^\+?[\d\s().\/-]{8,24}$/, "Vérifiez le numéro de téléphone.");
+const email = z.pipe(z.string().check(z.overwrite(cleanPasted)), z.email("Vérifiez l’adresse e-mail.").check(z.maxLength(160)));
+const telephone = z.string().check(z.overwrite(cleanPasted), z.regex(/^\+?[\d\s().\/-]{8,24}$/, "Vérifiez le numéro de téléphone."));
 /**
  * Champ piège, qui doit rester vide. Son nom ne ressemble à rien de connu :
  * « site » était parfois rempli par les gestionnaires de mots de passe.
  */
-const trap = z.string().max(200).default("");
+const trap = z._default(z.string().check(z.maxLength(200)), "");
 
 /** Corps de POST /api/reservation, partagé entre le formulaire et le serveur. */
 export const bookingSchema = z
   .object({
     type: z.enum(tripTypes),
-    depart: text(160).min(2, "Indiquez le lieu de départ."),
+    depart: text(160, 2, "Indiquez le lieu de départ."),
     arrivee: text(160),
     date,
     heure: time,
     /** Aller-retour seulement */
-    retourDate: date.optional(),
-    retourHeure: time.optional(),
+    retourDate: z.optional(date),
+    retourHeure: z.optional(time),
     /** Mise à disposition seulement : nombre d'heures */
-    dureeHeures: z.number().int().min(2).max(14).optional(),
+    dureeHeures: z.optional(z.int().check(z.minimum(2), z.maximum(14))),
     vehicule: z.enum(vehicleIds),
-    passagers: z.number().int().min(1, "Indiquez le nombre de passagers.").max(16, "Au-delà de 16 personnes, appelez-nous."),
-    fauteuils: z.number().int().min(0).max(4).default(0),
-    bagages: text(120).default(""),
-    vol: text(20).default(""),
-    nom: text(100).min(2, "Indiquez votre nom."),
+    passagers: z.int().check(z.minimum(1, "Indiquez le nombre de passagers."), z.maximum(16, "Au-delà de 16 personnes, appelez-nous.")),
+    fauteuils: z._default(z.int().check(z.minimum(0), z.maximum(4)), 0),
+    bagages: z._default(text(120), ""),
+    vol: z._default(text(20), ""),
+    nom: text(100, 2, "Indiquez votre nom."),
     email,
     telephone,
-    message: text(1000).default(""),
+    message: z._default(text(1000), ""),
     ba_controle: trap,
   })
-  .superRefine((v, ctx) => {
-    if (v.type !== "mise-a-disposition" && v.arrivee.length < 2)
-      ctx.addIssue({ code: "custom", path: ["arrivee"], message: "Indiquez le lieu d’arrivée." });
+  .check((ctx) => {
+    const v = ctx.value;
+    const add = (path: string, message: string) => ctx.issues.push({ code: "custom", path: [path], message, input: v });
+    if (v.type !== "mise-a-disposition" && v.arrivee.length < 2) add("arrivee", "Indiquez le lieu d’arrivée.");
     else if (v.type !== "mise-a-disposition" && v.arrivee.toLocaleLowerCase("fr") === v.depart.toLocaleLowerCase("fr"))
-      ctx.addIssue({ code: "custom", path: ["arrivee"], message: "Le départ et l’arrivée sont au même endroit." });
-    if (v.type === "aller-retour" && (!v.retourDate || !v.retourHeure))
-      ctx.addIssue({ code: "custom", path: ["retourDate"], message: "Indiquez la date et l’heure du retour." });
-    if (v.type === "mise-a-disposition" && !v.dureeHeures)
-      ctx.addIssue({ code: "custom", path: ["dureeHeures"], message: "Indiquez la durée souhaitée." });
+      add("arrivee", "Le départ et l’arrivée sont au même endroit.");
+    if (v.type === "aller-retour" && (!v.retourDate || !v.retourHeure)) add("retourDate", "Indiquez la date et l’heure du retour.");
+    if (v.type === "mise-a-disposition" && !v.dureeHeures) add("dureeHeures", "Indiquez la durée souhaitée.");
   });
 
 export type BookingInput = z.input<typeof bookingSchema>;
@@ -87,10 +86,10 @@ export type AvailabilityResponse =
 
 /** Corps de POST /api/contact ; même forme de réponse que BookingResponse, sans référence. */
 export const contactSchema = z.object({
-  nom: text(100).min(2, "Indiquez votre nom."),
+  nom: text(100, 2, "Indiquez votre nom."),
   email,
   telephone,
-  message: text(2000).min(5, "Écrivez votre message."),
+  message: text(2000, 5, "Écrivez votre message."),
   ba_controle: trap,
 });
 export type ContactInput = z.input<typeof contactSchema>;
