@@ -216,6 +216,8 @@
     font-size: calc((100cqw - 2 * var(--m)) / 7.42);
     line-height: 1;
   }
+  /* « service in Valais » est plus long que « privé en Valais ». */
+  .une-rest:lang(en) { font-size: calc((100cqw - 2 * var(--m)) / 8.25); }
   .une-action { left: var(--m); right: var(--m); bottom: 6.75rem; }
   .une-action a { width: 100%; }
 

@@ -16,8 +16,8 @@ export function SideDoor({ lang }: { lang: Lang }) {
         />
         <div className="wrap relative pb-16 lg:pb-0 lg:max-w-none lg:pl-0">
           <h2 className="display-xl">
-            <span className="block">{t("Prenez", "Take")} </span>
-            <span className="block">{t("le temps", "all the time")} </span>
+            <span className="block">{t("Prenez", "Take all")} </span>
+            <span className="block">{t("le temps", "the time")} </span>
             <span className="block">{t("qu’il vous faut", "you need")}</span>
           </h2>
           <p data-reveal className="lead mt-6 max-w-[36ch] text-neige/80 lg:mt-8">

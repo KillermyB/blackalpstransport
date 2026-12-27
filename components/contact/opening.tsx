@@ -10,7 +10,7 @@ import "./contact.css";
 export function ContactOpening({ lang }: { lang: Lang }) {
   const t = pick(lang);
   // « 079 268 » et « 02 03 », ou « +41 79 » et « 268 02 03 » : deux lignes sur téléphone, une seule ensuite.
-  const [area, first, ...rest] = phoneIn(lang).split(" ");
+  const [area, first, ...rest] = phoneIn(lang).split(/\s/);
   return (
     <section className="bg-laque text-neige">
       <div className="wrap pb-10 pt-28 sm:pt-32 lg:pb-16 lg:pt-36">

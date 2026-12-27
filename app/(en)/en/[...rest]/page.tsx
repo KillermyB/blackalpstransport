@@ -3,7 +3,7 @@ import { notFoundMeta } from "@/components/site/not-found-page";
 
 export const metadata = notFoundMeta("en");
 
-/** Toute adresse inconnue : avec deux mises en page racines, Next ne sait pas laquelle prendre pour la page 404. */
+/** Une adresse inconnue sous /en. Les autres vont à app/global-not-found.tsx, en français. */
 export default function Unknown() {
   notFound();
 }

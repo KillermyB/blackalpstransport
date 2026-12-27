@@ -285,7 +285,7 @@ function Board({ active }: { active: boolean }) {
       <p className="composer-note text-granit">
         <span aria-live="polite">
           {past
-            ? t("Cette date est déjà passée, le message dira «\u00A0à préciser\u00A0».", "This date has already passed, the message will say “to be confirmed”.")
+            ? t("Cette date est déjà passée, le message dira «\u00A0à préciser\u00A0».", "This date has already passed, the message will say “to confirm”.")
             : whatsapp.tooLong
               ? t("Cet horaire est trop long pour s’écrire tout seul dans WhatsApp\u00A0: il est copié quand vous ouvrez la conversation, il reste à le coller.", "This schedule is too long to write itself into WhatsApp: it is copied when you open the conversation, you just need to paste it.")
               : t("Rien n’est réservé à ce stade, nous vous répondons avec un prix.", "Nothing is booked at this stage, we reply with a price.")}

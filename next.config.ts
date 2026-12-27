@@ -31,6 +31,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
+  // Une page 404 entière : le site a deux mises en page racines, une par langue.
+  experimental: { globalNotFound: true },
   images: {
     // Photos de Black Alps Transport, hébergées pour l'instant avec l'ancien site.
     remotePatterns: [

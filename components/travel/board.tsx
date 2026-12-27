@@ -14,7 +14,7 @@ export function Board({ lang }: { lang: Lang }) {
     <section className="board bg-laque text-neige">
       <Photo lang={lang} name="v-aeroport-sion" focus="var(--focus)" sizes="(max-width: 767px) 100vw, 56vw" quality={82} priority className="board-photo bg-transparent!" />
       <div className="wrap relative pb-10 lg:pb-14">
-        <h1 className="display-xl board-title">{t("Transferts aéroport et excursions en\u00A0Valais", "Airport transfers and day trips in\u00A0Valais")}</h1>
+        <h1 className="display-xl board-title">{t("Transferts aéroport et excursions en\u00A0Valais", "Airport transfers and day\u00A0trips in\u00A0Valais")}</h1>
         <table role="table" className="board-table nums w-full">
           <caption className="pb-3 text-left text-brume max-sm:text-[0.9375rem]">
             {t("Depuis Granges, sans trafic.", "From Granges, without traffic.")}

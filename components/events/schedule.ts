@@ -134,7 +134,7 @@ const vehiclesOf = (rows: Departure[]) => [...new Set(rows.map((r) => r.vehicle)
 export const vehicleChoicesIn = (lang: Lang) => fleet.map((v) => ({ id: v.id, label: shortName(v.id, lang) }));
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
-export const toSay = (lang: Lang) => pick(lang)("à préciser", "to be confirmed");
+export const toSay = (lang: Lang) => pick(lang)("à préciser", "to confirm");
 
 const greeting = (occasion: OccasionId, lang: Lang) => {
   const { phrase } = occasionById(occasion, lang);
