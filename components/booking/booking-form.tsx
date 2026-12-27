@@ -3,11 +3,13 @@
 import { ArrowLeft, ArrowRight, Loader2, MessageCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useLang } from "@/components/site/lang";
 import { Button } from "@/components/ui/button";
+import { say } from "@/lib/messages";
 import { knownRoad } from "@/lib/booking/time";
 import type { BookingResponse } from "@/lib/booking/types";
 import { shortName, type VehicleId } from "@/lib/fleet";
-import { site, telHref, whatsappHref } from "@/lib/site";
+import { phoneIn, site, telHref, whatsappHref } from "@/lib/site";
 import { addDays, formatDate, formatDateShort, formatDuration, formatTime, fromZurich, isRealDate, monthOf, nightNote, toZurich, type LocalDate } from "./dates";
 import { DayPicker } from "./day-picker";
 import {
@@ -130,6 +132,7 @@ const reveal = (cursor: LocalDate | "", rules: Rules, date: LocalDate) =>
   shownDays(rules, cursor).days.some((d) => d.date === date) ? cursor : addDays(date, -13);
 
 function Flow({ initial, params, linked: linkedAtStart, active }: Props & { initial: Partial<Draft>; params: URLSearchParams; active: boolean }) {
+  const { lang, t } = useLang();
   const sent = params.get(SENT);
   const etape = params.get(STEP);
   const [now, setNow] = useState(() => Date.now());
@@ -319,7 +322,7 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
       const res = await fetch("/api/reservation", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(toInput(draft, contact)),
+        body: JSON.stringify(toInput(draft, contact, lang)),
         signal: AbortSignal.timeout(65_000),
       });
       reply = (await res.json()) as BookingResponse;
@@ -353,7 +356,7 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
         refresh();
         // Véhicule seulement proposé : un autre peut être libre, et le visiteur doit le voir avant de renvoyer.
         if (!draft.choisi && draft.vehicule && vehicleOptions(draft).length > 1) {
-          fail({ vehicule: `${theVehicle(draft.vehicule).replace("l", "L")} n’est plus libre pour ce trajet.` });
+          fail({ vehicule: `${theVehicle(draft.vehicule, lang).replace(/^./, (c) => c.toUpperCase())} ${t("n’est plus libre pour ce trajet.", "is no longer free for this ride.")}` });
           return;
         }
         fail(reply.fields && firstError(reply.fields)
@@ -394,7 +397,7 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
       void send();
       return;
     }
-    window.open(whatsappHref(whatsappMessage(draft, contact)), "_blank", "noopener");
+    window.open(whatsappHref(whatsappMessage(draft, contact, lang)), "_blank", "noopener");
     handOver();
   };
 
@@ -448,15 +451,15 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
 
   const chartered = draft.type === "mise-a-disposition";
   const titles: Record<Step, string> = {
-    trajet: chartered ? "Où venir vous chercher\u00A0?" : "Où allez-vous\u00A0?",
-    horaire: chartered ? "Quand commencer\u00A0?" : "Quand partez-vous\u00A0?",
-    retour: "Et le retour\u00A0?",
-    vehicule: "Combien de personnes\u00A0?",
-    contact: linked ? "Où vous répondre\u00A0?" : "À quel nom\u00A0?",
+    trajet: chartered ? t("Où venir vous chercher\u00A0?", "Where shall we pick you up?") : t("Où allez-vous\u00A0?", "Where are you going?"),
+    horaire: chartered ? t("Quand commencer\u00A0?", "When shall we start?") : t("Quand partez-vous\u00A0?", "When are you leaving?"),
+    retour: t("Et le retour\u00A0?", "And the return?"),
+    vehicule: t("Combien de personnes\u00A0?", "How many people?"),
+    contact: linked ? t("Où vous répondre\u00A0?", "Where shall we reply?") : t("À quel nom\u00A0?", "Under what name?"),
   };
 
   // L'onglet dit où en est la demande ; à l'ouverture, la première question garde le titre de la page.
-  const tab = submission.state === "done" ? "Demande envoyée" : submission.state === "handoff" ? "Demande prête à envoyer" : titles[step];
+  const tab = submission.state === "done" ? t("Demande envoyée", "Request sent") : submission.state === "handoff" ? t("Demande prête à envoyer", "Request ready to send") : titles[step];
   const opening = useRef(true);
   useLayoutEffect(() => {
     if (tab !== titles.trajet) opening.current = false;
@@ -472,7 +475,7 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
 
   if (submission.state === "done" || submission.state === "handoff")
     return (
-      <section aria-label="Votre demande" className="flex min-h-svh flex-col justify-center bg-laque text-neige">
+      <section aria-label={t("Votre demande", "Your request")} className="flex min-h-svh flex-col justify-center bg-laque text-neige">
         <div className="wrap pb-8 pt-22">
           {submission.state === "done" ? (
             <Confirmation draft={submission.draft} email={submission.email} emailSent={submission.emailSent} reference={submission.reference} onRestart={restart} />
@@ -486,23 +489,23 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
   const ready = !blocking(step, todo);
   const before = steps[steps.indexOf(step) - 1];
   const road = knownRoad(draft.depart, draft.arrivee);
-  const ride = road && `${road.km}\u00A0km, environ ${formatDuration(road.minutes)} sans trafic`;
-  const last = roadEnd(draft);
-  const during = (date: string, time: string) => (nightNote(date, time) ? `, ${nightNote(date, time)}` : "");
-  const at = (date: string, time: string) => `${formatDate(date)} à\u00A0${formatTime(time)}${during(date, time)}`;
-  const brief = (date: string, time: string) => `${formatDateShort(date).replaceAll(" ", "\u00A0")} à\u00A0${formatTime(time)}${during(date, time)}`;
+  const ride = road && `${road.km}\u00A0km, ${t("environ", "about")} ${formatDuration(road.minutes)} ${t("sans trafic", "without traffic")}`;
+  const last = roadEnd(draft, lang);
+  const during = (date: string, time: string) => (nightNote(date, time) ? `, ${nightNote(date, time, lang)}` : "");
+  const at = (date: string, time: string) => `${formatDate(date, lang)} ${t("à", "at")}\u00A0${formatTime(time, lang)}${during(date, time)}`;
+  const brief = (date: string, time: string) => `${formatDateShort(date, lang).replaceAll(" ", "\u00A0")} ${t("à", "at")}\u00A0${formatTime(time, lang)}${during(date, time)}`;
   const taken = live.heure ?? live.retourHeure;
   /** Le retour tomberait après le dernier jour ouvert : il ne reste que le téléphone. */
   const stuck = step === "retour" && (!back || back.first > back.last);
 
   /** Sous les heures, une seule phrase : la plus utile à ce jour-là. */
   const note = (rules: Rules, from: LocalDate | "", date: string): ReactNode => {
-    if (lapsed && !date && rules === outbound) return "Le jour choisi est passé.";
+    if (lapsed && !date && rules === outbound) return t("Le jour choisi est passé.", "The day you chose has passed.");
     if (own && date && [own.draft.date, own.draft.retourDate].includes(date))
-      return <>Vous changez votre demande {own.reference}&nbsp;? Appelez-nous au <PhoneLink className="text-neige" />.</>;
-    if (silent) return "Nous vérifions l’heure à l’envoi.";
+      return <>{t(`Vous changez votre demande ${own.reference}\u00A0? Appelez-nous au`, `Changing your request ${own.reference}? Call us on`)} <PhoneLink className="text-neige" />.</>;
+    if (silent) return t("Nous vérifions l’heure à l’envoi.", "We check the time when you send.");
     if (!shownDays(rules, from).days.some((d) => d.status === "full")) return undefined;
-    return `Les jours barrés sont complets${draft.choisi && draft.vehicule ? ` pour ${theVehicle(draft.vehicule)}` : ""}.`;
+    return `${t("Les jours barrés sont complets", "The days crossed out are full")}${draft.choisi && draft.vehicule ? ` ${t("pour", "for")} ${theVehicle(draft.vehicule, lang)}` : ""}.`;
   };
   const after = nextNight(draft.date, draft.heure, outbound);
   const returnFrom = returnCursor || draft.date;
@@ -518,18 +521,18 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
       body: (
         <>
           <DayPicker
-            name="date" label={roundTrip ? "Jour de l’aller" : "Jour du trajet"} rules={outbound} value={draft.date} error={shown.date}
+            name="date" label={roundTrip ? t("Jour de l’aller", "Day of the outward ride") : t("Jour du trajet", "Day of the ride")} rules={outbound} value={draft.date} error={shown.date}
             onValue={(date) => change({ date, heure: keepTime(date, draft.heure, outbound) })} cursor={cursor} onCursor={setCursor}
           />
           <div className="mt-3 md:mt-4 [@media(max-height:46rem)]:mt-3">
             <HourPicker
-              name="heure" label="Heure de départ" date={draft.date} value={draft.heure} onValue={(heure) => change({ heure })} rules={outbound} error={shown.heure}
+              name="heure" label={t("Heure de départ", "Pick-up time")} date={draft.date} value={draft.heure} onValue={(heure) => change({ heure })} rules={outbound} error={shown.heure}
               onNextNight={after ? () => { change({ date: after }); setCursor(reveal(cursor, outbound, after)); } : undefined}
               note={note(outbound, cursor, draft.date)}
               beside={chartered && (
                 <Stepper
-                  inline name="dureeHeures" label="Pendant" unit="heures" min={2} max={14} value={draft.dureeHeures}
-                  onValue={(dureeHeures) => change({ dureeHeures })} less="Une heure de moins" more="Une heure de plus" error={shown.dureeHeures}
+                  inline name="dureeHeures" label={t("Pendant", "For")} unit={t("heures", "hours")} min={2} max={14} value={draft.dureeHeures}
+                  onValue={(dureeHeures) => change({ dureeHeures })} less={t("Une heure de moins", "One hour less")} more={t("Une heure de plus", "One hour more")} error={shown.dureeHeures}
                 />
               )}
             />
@@ -538,22 +541,22 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
       ),
     },
     retour: {
-      detail: draft.date && draft.heure ? `Aller le ${at(draft.date, draft.heure)}` : undefined,
+      detail: draft.date && draft.heure ? `${t("Aller le", "Outward on")} ${at(draft.date, draft.heure)}` : undefined,
       body:
         !back || stuck ? (
           <p id={fieldId("retourDate")} className="text-center">
-            Le retour tombe au-delà des dates ouvertes en ligne. Appelez-nous au <PhoneLink />.
+            {t("Le retour tombe au-delà des dates ouvertes en ligne. Appelez-nous au", "The return falls after the last day open online. Call us on")} <PhoneLink />.
           </p>
         ) : (
           <>
             <DayPicker
-              name="retourDate" label="Jour du retour" rules={back} value={draft.retourDate} error={shown.retourDate}
+              name="retourDate" label={t("Jour du retour", "Day of the return")} rules={back} value={draft.retourDate} error={shown.retourDate}
               onValue={(retourDate) => change({ retourDate, retourHeure: keepTime(retourDate, draft.retourHeure, back) })}
               cursor={returnFrom} onCursor={setReturnCursor}
             />
             <div className="mt-3 md:mt-4 [@media(max-height:46rem)]:mt-3">
               <HourPicker
-                name="retourHeure" label="Heure du retour" value={draft.retourHeure}
+                name="retourHeure" label={t("Heure du retour", "Return time")} value={draft.retourHeure}
                 date={draft.retourDate && dayStatus(draft.retourDate, back) !== "out" ? draft.retourDate : ""}
                 onValue={(retourHeure) => change({ retourHeure })} rules={back} error={shown.retourHeure}
                 onNextNight={returnAfter ? () => { change({ retourDate: returnAfter }); setReturnCursor(reveal(returnFrom, back, returnAfter)); } : undefined}
@@ -571,8 +574,8 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
           <div role="status" className="text-center">
             {taken && (
               <p className="mt-3 font-medium text-erreur-clair">
-                {taken}{" "}
-                <button type="button" onClick={() => show(live.heure ? "heure" : "retourHeure")} className="min-h-11 text-neige underline underline-offset-4">Changer l’heure</button>
+                {say(lang, taken)}{" "}
+                <button type="button" onClick={() => show(live.heure ? "heure" : "retourHeure")} className="min-h-11 text-neige underline underline-offset-4">{t("Changer l’heure", "Change the time")}</button>
               </p>
             )}
           </div>
@@ -583,8 +586,8 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
       detail: draft.date && draft.heure && draft.vehicule && (
         <>
           {routeText(draft)}, {brief(draft.date, draft.heure)}
-          {roundTrip && draft.retourDate && draft.retourHeure && `, retour ${brief(draft.retourDate, draft.retourHeure)}`}
-          {chartered && `, ${draft.dureeHeures}\u00A0heures`}, {shortName(draft.vehicule)} pour {draft.passagers}
+          {roundTrip && draft.retourDate && draft.retourHeure && `, ${t("retour", "return")} ${brief(draft.retourDate, draft.retourHeure)}`}
+          {chartered && `, ${draft.dureeHeures}\u00A0${t("heures", "hours")}`}, {shortName(draft.vehicule, lang)} {t("pour", "for")} {draft.passagers}
         </>
       ),
       body: (
@@ -602,8 +605,8 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
   const question = questions[step];
 
   return (
-    <form noValidate onSubmit={onSubmit} data-active={active || undefined} aria-label="Demande de réservation" className="booking-stage flex min-h-svh flex-col bg-laque text-neige">
-      <h1 className="sr-only">Réserver un trajet</h1>
+    <form noValidate onSubmit={onSubmit} data-active={active || undefined} aria-label={t("Demande de réservation", "Booking request")} className="booking-stage flex min-h-svh flex-col bg-laque text-neige">
+      <h1 className="sr-only">{t("Réserver un trajet", "Book a ride")}</h1>
       <div className="wrap flex flex-1 flex-col pt-20">
         <RouteRail draft={draft} step={step} reached={reached} limit={limit} locked={sending} onStep={(s) => { setErrors({}); open(s); }} />
         <div key={step} data-move={move} className="booking-panel mx-auto flex w-full max-w-[60rem] flex-1 flex-col justify-center">
@@ -611,8 +614,8 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
           {question.detail && <p ref={detailRoom} className="nums mx-auto mt-1.5 max-w-[92ch] text-center text-balance leading-snug text-brume [overflow-wrap:anywhere]">{question.detail}</p>}
           <noscript>
             <p className="mx-auto mt-4 max-w-[60ch] text-center">
-              Ce formulaire a besoin de JavaScript. Sans lui, réservez au{" "}
-              <a href={telHref} className="nums underline underline-offset-4">{site.phone}</a> ou <a href={whatsappHref()} className="underline underline-offset-4">sur WhatsApp</a>.
+              {t("Ce formulaire a besoin de JavaScript. Sans lui, réservez au", "This form needs JavaScript. Without it, book on")}{" "}
+              <a href={telHref} className="nums underline underline-offset-4">{phoneIn(lang)}</a> {t("ou", "or")} <a href={whatsappHref()} className="underline underline-offset-4">{t("sur WhatsApp", "on WhatsApp")}</a>.
             </p>
           </noscript>
           <div className="booking-body">{question.body}</div>
@@ -624,7 +627,7 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
         <div className="wrap flex justify-center gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 [@media(max-height:46rem)]:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           {before && (
             <Button variant="ghost" disabled={sending} onClick={() => { setErrors({}); open(before); }} className="min-h-14 w-14 shrink-0 px-0! sm:w-auto sm:px-6!">
-              <ArrowLeft aria-hidden size={18} strokeWidth={1.5} /> <span className="max-sm:sr-only">Précédent</span>
+              <ArrowLeft aria-hidden size={18} strokeWidth={1.5} /> <span className="max-sm:sr-only">{t("Précédent", "Back")}</span>
             </Button>
           )}
           {/* Avant que la page soit active, un envoi mettrait les coordonnées dans l'adresse. */}
@@ -634,17 +637,17 @@ function Flow({ initial, params, linked: linkedAtStart, active }: Props & { init
             className={`min-h-14 flex-1 sm:min-w-64 sm:flex-none ${stuck ? "hidden!" : ""}`}
           >
             {sending ? (
-              <><Loader2 aria-hidden size={18} strokeWidth={1.5} className="animate-spin motion-reduce:animate-none" /> Envoi en cours</>
+              <><Loader2 aria-hidden size={18} strokeWidth={1.5} className="animate-spin motion-reduce:animate-none" /> {t("Envoi en cours", "Sending")}</>
             ) : step !== "contact" ? (
-              <>Continuer <ArrowRight aria-hidden size={18} strokeWidth={1.5} /></>
+              <>{t("Continuer", "Continue")} <ArrowRight aria-hidden size={18} strokeWidth={1.5} /></>
             ) : linked ? (
-              "Envoyer la demande"
+              t("Envoyer la demande", "Send the request")
             ) : (
-              <><MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Envoyer par WhatsApp</>
+              <><MessageCircle aria-hidden size={18} strokeWidth={1.5} /> {t("Envoyer par WhatsApp", "Send by WhatsApp")}</>
             )}
           </Button>
         </div>
-        <p role="status" className="sr-only">{sending ? "Envoi de votre demande en cours" : ""}</p>
+        <p role="status" className="sr-only">{sending ? t("Envoi de votre demande en cours", "Sending your request") : ""}</p>
       </div>
     </form>
   );

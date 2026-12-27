@@ -112,7 +112,7 @@ export function ReplyStep({ trip, demande, answer, note, onNote, onBack, onSend,
         className={`${inputClass} max-h-48 resize-none py-3 leading-snug [field-sizing:content] ${dark ? "focus-visible:outline-neige" : ""}`}
       />
       <p id={`${id}-aide`} className={`small mt-1 flex justify-between gap-4 ${soft}`}>
-        <span>Il part tel quel dans l’e-mail.{answer === "confirmer" && " Le client attend le prix."}</span>
+        <span>Il part tel quel dans l’e-mail{trip.langue === "en" && ", écrit en anglais\u00A0: ce client lit le site en anglais"}.{answer === "confirmer" && " Le client attend le prix."}</span>
         <span className="nums shrink-0"><span className="sr-only">Signes utilisés&nbsp;: </span>{note.length}&nbsp;/&nbsp;{NOTE_MAX}</span>
       </p>
 

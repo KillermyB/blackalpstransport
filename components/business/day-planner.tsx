@@ -9,7 +9,7 @@ const share = (min: number) => `${((min - FIRST) / (LAST - FIRST)) * 100}%`;
 const ticks = [5, 8, 12, 16, 20, 24].map((h) => h * 60);
 
 /** Le titre porte les deux formules ; la mise à disposition est ouverte d'abord. */
-const modes = [["back", "La voiture repart,", "The car leaves,"], ["stay", "ou elle reste avec vous", "or it stays with you"]] as const;
+const modes: ["back" | "stay", fr: string, en: string][] = [["back", "La voiture repart,", "The car leaves,"], ["stay", "ou elle reste avec vous", "or it stays with you"]];
 
 /** Le visiteur choisit une formule dans le titre et étire sa journée ; le lien emporte ses heures. */
 export function DayPlanner() {
@@ -33,8 +33,8 @@ export function DayPlanner() {
   return (
     <>
       <h2 className="day-title" data-reveal>
-        {modes.map(([key, ...label]) => (
-          <button key={key} type="button" aria-pressed={mode === key} onClick={() => setMode(key)}>{t(...label)}</button>
+        {modes.map(([key, fr, en]) => (
+          <button key={key} type="button" aria-pressed={mode === key} onClick={() => setMode(key)}>{t(fr, en)}</button>
         ))}
       </h2>
       <div className="day" data-mode={mode} style={vars}>

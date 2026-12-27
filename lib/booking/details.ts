@@ -22,6 +22,8 @@ export function bookingDetails(booking: Booking, legs: Leg[]) {
     email: booking.email,
     telephone: booking.telephone,
     message: booking.message,
+    // Seulement en anglais : une demande en français garde l'empreinte qu'elle avait.
+    ...(booking.langue === "en" && { langue: booking.langue }),
     trajets: legs.map((l) => ({
       sens: l.sens,
       debut: l.start.toISOString(),
@@ -64,4 +66,5 @@ export const toTripMail = (d: BookingDetails, reference: string): TripMail => ({
   email: d.email,
   telephone: d.telephone,
   message: d.message,
+  ...(d.langue && { langue: d.langue }),
 });

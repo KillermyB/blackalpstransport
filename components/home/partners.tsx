@@ -7,7 +7,7 @@ import { pick, type Lang } from "@/lib/i18n";
  * Le dessin de Favela est tout en largeur, celui de la HEG tout rond : les tailles sont
  * réglées à l'œil pour qu'ils aient le même poids.
  */
-const partners = [
+const partners: { name: [fr: string, en: string]; href: string; logo: string; width: number; height: number; size: string }[] = [
   {
     name: ["Favela, bar à Sierre", "Favela, a bar in Sierre"],
     href: "https://www.favelabarsierre.ch",
@@ -24,7 +24,7 @@ const partners = [
     height: 1347,
     size: "w-36 lg:w-40",
   },
-] as const;
+];
 
 export function Partners({ lang }: { lang: Lang }) {
   const t = pick(lang);

@@ -32,6 +32,7 @@ const instant = () => Date.now();
 const example = { from: starts[0], id: "geneve-aeroport", takeoff: "10:30", typed: "", margin: 120 as number };
 /** Les réglages du visiteur, tant que le site reste ouvert : au retour de la réservation, son calcul est encore là. */
 let kept: typeof example | null = null;
+const keep = (settings: typeof example) => (kept = settings);
 
 /** Combien de temps avant le vol : la réponse en une phrase, puis la route et l'attente à l'échelle du temps. */
 export function PickupTime() {
@@ -39,7 +40,7 @@ export function PickupTime() {
   const airports = airportsIn(lang);
   const [settings, setSettings] = useState(() => kept ?? example);
   const { from, id, takeoff, typed, margin } = settings;
-  const set = (patch: Partial<typeof example>) => setSettings((kept = { ...settings, ...patch }));
+  const set = (patch: Partial<typeof example>) => setSettings(keep({ ...settings, ...patch }));
   // Lue dans le navigateur seulement : la page, elle, est rendue une fois pour toutes.
   const [now, setNow] = useState<number | null>(null);
   const [changed, setChanged] = useState(false);

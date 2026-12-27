@@ -103,6 +103,7 @@ export function Ride({ trip, now, as: Title, big = false }: { trip: TripMail; no
         <Fact label="Véhicule">{vehicleById(trip.vehicule).name.replace("Mercedes ", "")}</Fact>
         <Fact label={trip.passagers > 1 ? "Passagers" : "Passager"}>{people(trip)}</Fact>
         {flightRows(trip).map((r) => r.value && <Fact key={r.label} label={r.label}>{r.value}</Fact>)}
+        {trip.langue === "en" && <Fact label="Langue du client">Anglais</Fact>}
         {panneau && <Fact label="Nom sur le panneau" wide={panneau.length > 24}>{panneau}</Fact>}
         {trip.bagages && <Fact label="Bagages" wide={trip.bagages.length > 40}>{trip.bagages}</Fact>}
       </dl>

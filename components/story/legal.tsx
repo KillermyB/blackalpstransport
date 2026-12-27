@@ -3,6 +3,9 @@ import { CtaBand } from "@/components/site/cta-band";
 import { pick, type Lang } from "@/lib/i18n";
 import { LegalToc } from "./legal-toc";
 
+/** Sous chaque page légale en anglais. */
+export const translated = "Last updated: December 2026. Translated from French. If the two versions differ, the French one applies.";
+
 export type LegalSection = { id: string; title: string; body: ReactNode };
 
 /** Mise en page de lecture : sommaire à gauche, texte à droite. */

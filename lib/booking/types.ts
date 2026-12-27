@@ -1,5 +1,6 @@
 import * as z from "zod/mini";
 import type { VehicleId } from "@/lib/fleet";
+import { langs } from "@/lib/i18n";
 import { cleanPasted, normalize, wholeCharacters } from "./clean";
 import { tripTypes } from "./config";
 import { hasEnoughDigits } from "./phone";
@@ -22,6 +23,8 @@ const telephone = z.string().check(
   z.regex(/^\+?[\d\s().\/-]{8,24}$/, "Vérifiez le numéro de téléphone."),
   z.refine(hasEnoughDigits, "Il manque des chiffres au numéro de téléphone."),
 );
+/** La langue de la page : celle des e-mails que le client recevra. */
+const langue = z._default(z.enum(langs), "fr");
 /**
  * Champ piège, qui doit rester vide. Son nom ne ressemble à rien de connu :
  * « site » était parfois rempli par les gestionnaires de mots de passe.
@@ -54,6 +57,7 @@ export const bookingSchema = z
     /** 1000 signes pour le client, et la place de la ligne « Panneau » que le formulaire met en tête. */
     message: z._default(text(1300), ""),
     ba_controle: trap,
+    langue,
   })
   .check((ctx) => {
     const v = ctx.value;
@@ -100,6 +104,7 @@ export const contactSchema = z.object({
   telephone,
   message: text(2000, 5, "Écrivez votre message."),
   ba_controle: trap,
+  langue,
 });
 export type ContactInput = z.input<typeof contactSchema>;
 export type ContactResponse =

@@ -1,5 +1,6 @@
 import type { VehicleId } from "@/lib/fleet";
 import type { TripType } from "@/lib/booking/config";
+import type { Lang } from "@/lib/i18n";
 
 /** Contrat commun aux e-mails : modèles, envoi et page de réponse de l'entreprise. */
 
@@ -28,9 +29,11 @@ export type TripMail = {
   email: string;
   telephone: string;
   message: string;
+  /** Celle de la page où la demande a été écrite, et des e-mails au client ; absente : français */
+  langue?: Lang;
 };
 
-export type ContactMail = { nom: string; email: string; telephone: string; message: string };
+export type ContactMail = { nom: string; email: string; telephone: string; message: string; langue?: Lang };
 
 export type Email = { subject: string; html: string; text: string };
 

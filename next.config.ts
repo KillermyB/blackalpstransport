@@ -53,7 +53,8 @@ const nextConfig: NextConfig = {
     return [
       // Les pages de l'ancien site ont gardé la même adresse ; seule /home était un doublon de l'accueil.
       ...to("/", "/home", "/index.html"),
-      ...to("/reservation", "/reserver", "/booking"),
+      ...to("/reservation", "/reserver"),
+      ...to("/en/booking", "/booking"),
       ...to("/privacy", "/confidentialite", "/protection-des-donnees"),
       // Les essais de page d'accueil, envoyés pour choisir : la une retenue est l'accueil.
       { source: "/variantes/:id*", destination: "/", permanent: false },

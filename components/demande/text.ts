@@ -2,20 +2,24 @@ import { formatDate, formatTime, nightNote, toZurich, type LocalDate } from "@/c
 import { international } from "@/lib/booking/phone";
 import type { AskedTime, MailLeg, RequestState, TripMail } from "@/lib/email/types";
 import { vehicleById } from "@/lib/fleet";
-import { site } from "@/lib/site";
+import { pick, type Lang } from "@/lib/i18n";
+import { phoneIn, site } from "@/lib/site";
 
-/** Dates, numéros et messages de la page de réponse. Fonctions pures, toujours en heure suisse. */
+/**
+ * Dates, numéros et messages de la page de réponse. Fonctions pures, toujours en heure suisse.
+ * La page est en français ; un message au client prend la langue de sa demande.
+ */
 
 export const NOTE_MAX = 500;
 
 const at = (iso: string) => toZurich(Date.parse(iso));
-export const dayOf = (iso: string) => formatDate(at(iso).date);
-export const timeOf = (iso: string) => formatTime(at(iso).time);
+export const dayOf = (iso: string, lang: Lang = "fr") => formatDate(at(iso).date, lang);
+export const timeOf = (iso: string, lang: Lang = "fr") => formatTime(at(iso).time, lang);
 /** « samedi 9 janvier 2027 à 8 h 15 » */
-export const momentOf = (iso: string) => `${dayOf(iso)} à\u00A0${timeOf(iso)}`;
+export const momentOf = (iso: string, lang: Lang = "fr") => `${dayOf(iso, lang)} ${pick(lang)("à", "at")}\u00A0${timeOf(iso, lang)}`;
 /** « , dans la nuit de vendredi à samedi » avant 5 h du matin ; vide sinon. */
-export const nightOf = (iso: string) => {
-  const night = nightNote(at(iso).date, at(iso).time);
+export const nightOf = (iso: string, lang: Lang = "fr") => {
+  const night = nightNote(at(iso).date, at(iso).time, lang);
   return night && `, ${night}`;
 };
 
@@ -37,15 +41,22 @@ export function chatHref(phone: string, text: string): string | null {
 }
 
 /** Heures que l'entreprise a changées dans son agenda : « 11 h 30, au lieu de 10 h », avec le jour s'il change aussi. */
-export function movedTimes(t: TripMail, demande: AskedTime[] = []): { label: string; which: string; text: string }[] {
+export function movedTimes(t: TripMail, demande: AskedTime[] = [], lang: Lang = "fr"): { label: string; which: string; text: string }[] {
+  const en = pick(lang);
   return demande.flatMap(({ sens, debut }) => {
     const leg = t.trajets.find((l) => l.sens === sens);
     if (!leg) return [];
     const say = dayOf(leg.debut) === dayOf(debut) ? timeOf : momentOf;
-    const [label, which] = t.type !== "aller-retour" ? ["", ""] : sens === "aller" ? ["Aller", "de l’aller"] : ["Retour", "du retour"];
-    return [{ label, which, text: `${say(leg.debut)}, au lieu de ${say(debut)}` }];
+    const [label, which] = t.type !== "aller-retour" ? ["", ""] : sens === "aller" ? en(["Aller", "de l’aller"], ["Outward", "of the outward ride"]) : en(["Retour", "du retour"], ["Return", "of the return"]);
+    return [{ label, which, text: `${say(leg.debut, lang)}, ${en("au lieu de", "instead of")} ${say(debut, lang)}` }];
   });
 }
+
+/** « L'heure du retour a changé : 11 h 30, au lieu de 10 h. », une ligne par trajet déplacé. */
+export const movedText = (t: TripMail, demande?: AskedTime[], lang: Lang = "fr") =>
+  movedTimes(t, demande, lang)
+    .map(({ which, text }) => pick(lang)(`L’heure${which && ` ${which}`} a changé\u00A0: ${text}.`, `The time${which && ` ${which}`} has changed: ${text}.`))
+    .join("\n");
 
 /**
  * Ce que ce navigateur sait de plus que le site : une réponse donnée ici, que rien d'autre n'a notée.
@@ -62,35 +73,45 @@ export const mapsHref = (from: string, to: string) =>
 export const people = (t: Pick<TripMail, "passagers" | "fauteuils">) =>
   `${t.passagers}${t.fauteuils ? `, dont ${t.fauteuils} en fauteuil roulant` : ""}`;
 
-const summary = (t: TripMail) =>
-  t.trajets
+const langOf = (t: TripMail): Lang => t.langue ?? "fr";
+const summary = (t: TripMail) => {
+  const lang = langOf(t);
+  const say = pick(lang);
+  return t.trajets
     .map((l) => {
-      const label = t.trajets.length > 1 ? (l.sens === "aller" ? "Aller\u00A0: " : "Retour\u00A0: ") : "";
-      const where = l.arrivee ? `${l.depart} → ${l.arrivee}` : `mise à disposition depuis ${l.depart}`;
-      return `${label}${momentOf(l.debut)}${nightOf(l.debut)}, ${where}`;
+      const label = t.trajets.length > 1 ? (l.sens === "aller" ? say("Aller\u00A0: ", "Outward: ") : say("Retour\u00A0: ", "Return: ")) : "";
+      const where = l.arrivee ? `${l.depart} → ${l.arrivee}` : `${say("mise à disposition depuis", "hire by the hour from")} ${l.depart}`;
+      return `${label}${momentOf(l.debut, lang)}${nightOf(l.debut, lang)}, ${where}`;
     })
     .join("\n");
+};
 
 const compose = (...parts: string[]) => parts.map((p) => p.trim()).filter(Boolean).join("\n\n");
-const hello = (t: TripMail) => `Bonjour ${t.nom.trim()},`;
-const signature = `${site.name}, ${site.phone}`;
+const hello = (t: TripMail) => `${pick(langOf(t))("Bonjour", "Hello")} ${t.nom.trim()},`;
+const signature = (t: TripMail) => `${site.name}, ${phoneIn(langOf(t))}`;
 
 /** Pour poser une question avant de répondre. */
 export const questionMessage = (t: TripMail) =>
-  compose(`${hello(t)} ici ${site.name}, au sujet de votre demande ${t.reference}\u00A0:`, summary(t));
+  compose(
+    `${hello(t)} ${pick(langOf(t))(`ici ${site.name}, au sujet de votre demande ${t.reference}\u00A0:`, `this is ${site.name}, about your request ${t.reference}:`)}`,
+    summary(t),
+  );
 
-const openings: Record<Exclude<RequestState, "attente">, string> = {
-  confirme: "votre trajet est confirmé.",
-  refuse: "nous ne sommes malheureusement pas disponibles pour ce trajet.",
-  annule: "nous devons malheureusement annuler ce trajet.",
+const openings: Record<Exclude<RequestState, "attente">, [fr: string, en: string]> = {
+  confirme: ["votre trajet est confirmé.", "your ride is confirmed."],
+  refuse: ["nous ne sommes malheureusement pas disponibles pour ce trajet.", "unfortunately we are not available for this ride."],
+  annule: ["nous devons malheureusement annuler ce trajet.", "unfortunately we have to cancel this ride."],
 };
 
 /** La réponse elle-même, quand l'e-mail n'est pas parti. */
-export const answerMessage = (t: TripMail, state: Exclude<RequestState, "attente">, note: string, demande: AskedTime[] = []) =>
-  compose(
-    `${hello(t)} ${openings[state]}`,
-    state === "confirme" ? movedTimes(t, demande).map(({ which, text }) => `L’heure${which && ` ${which}`} a changé\u00A0: ${text}.`).join("\n") : "",
-    `${summary(t)}${state === "confirme" ? `\nVéhicule\u00A0: ${vehicleById(t.vehicule).name}` : ""}\nRéférence\u00A0: ${t.reference}`,
+export const answerMessage = (t: TripMail, state: Exclude<RequestState, "attente">, note: string, demande: AskedTime[] = []) => {
+  const lang = langOf(t);
+  const say = pick(lang);
+  return compose(
+    `${hello(t)} ${say(...openings[state])}`,
+    state === "confirme" ? movedText(t, demande, lang) : "",
+    `${summary(t)}${state === "confirme" ? `\n${say("Véhicule\u00A0:", "Vehicle:")} ${vehicleById(t.vehicule, lang).name}` : ""}\n${say("Référence\u00A0:", "Reference:")} ${t.reference}`,
     note,
-    signature,
+    signature(t),
   );
+};

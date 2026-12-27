@@ -15,6 +15,6 @@ export const reservationMeta = (lang: Lang): Metadata => ({
 });
 
 /** Page statique : le lien suivi est lu dans le navigateur. */
-export function ReservationPage({ lang }: { lang: Lang }) {
+export function ReservationPage() {
   return <BookingForm linked={isConfigured() || isEmailConfigured()} />;
 }

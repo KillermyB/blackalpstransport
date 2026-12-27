@@ -116,7 +116,7 @@ export function Viewer() {
       for (const el of [ground.current!, ui.current!]) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
     }
     if (!soft(items[at])) link.setAttribute("data-away", "");
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {

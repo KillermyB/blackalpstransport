@@ -44,9 +44,10 @@ function load(): State {
 }
 
 const noSubscription = () => () => {};
-const hourOption = (lang: Lang) => (h: number) => (
-  <option key={h} value={String(h).padStart(2, "0")}>{lang === "en" ? `${String(h % 24).padStart(2, "0")}:` : `${h % 24}\u00A0h`}</option>
-);
+const hourOptions = (hours: number[], lang: Lang) =>
+  hours.map((h) => (
+    <option key={h} value={String(h).padStart(2, "0")}>{lang === "en" ? `${String(h % 24).padStart(2, "0")}:` : `${h % 24}\u00A0h`}</option>
+  ));
 
 /** L'horaire commencé est gardé le temps de l'onglet : il est encore là au retour sur la page. */
 export function Composer() {
@@ -203,8 +204,8 @@ function Board({ active }: { active: boolean }) {
                 {title && <p className="run-part">{title}</p>}
                 <span className="run-time nums">
                   <select id={`${r.id}-heure`} aria-label={`${t("Heure", "Hour")}, ${n}`} value={h} onChange={(e) => edit(r, { time: `${e.target.value}:${m}` }, e.target.id)}>
-                    <optgroup label={date ? partLabel("jour", date, lang) : t("Le jour même", "On the day")}>{dayHours.map(hourOption(lang))}</optgroup>
-                    <optgroup label={partLabel("après", date, lang)}>{nightHours.map(hourOption(lang))}</optgroup>
+                    <optgroup label={date ? partLabel("jour", date, lang) : t("Le jour même", "On the day")}>{hourOptions(dayHours, lang)}</optgroup>
+                    <optgroup label={partLabel("après", date, lang)}>{hourOptions(nightHours, lang)}</optgroup>
                   </select>
                   <select id={`${r.id}-minutes`} aria-label={`Minutes, ${n}`} value={m} onChange={(e) => edit(r, { time: `${h}:${e.target.value}` }, e.target.id)}>
                     {quarters.map((x) => <option key={x} value={x}>{x}</option>)}

@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { LegalPage, type LegalSection } from "@/components/story/legal";
+import { alternates } from "@/lib/page-meta";
 import { mailHref, site, telHref } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Protection des données",
   description:
     "Les données que Black Alps Transport reçoit quand vous réservez ou écrivez, leur usage, leur lieu d’enregistrement et vos droits.",
-  alternates: { canonical: `${site.url}/privacy` },
+  alternates: alternates("fr", "/privacy"),
   robots: { index: true, follow: true },
 };
 
@@ -43,6 +44,7 @@ const sections: LegalSection[] = [
             à écrire sur le panneau d’accueil et votre message.
           </li>
           <li>Pour une prise de contact&nbsp;: votre nom, votre e-mail, votre téléphone et votre message.</li>
+          <li>Dans les deux cas, la langue de la page, pour vous répondre dans cette langue.</li>
         </ul>
         <p>Nous recevons aussi ce que vous nous dites au téléphone, par e-mail, sur WhatsApp ou sur Instagram.</p>
         <p>
@@ -228,6 +230,7 @@ const sections: LegalSection[] = [
 export default function PrivacyPage() {
   return (
     <LegalPage
+      lang="fr"
       title="Protection des données"
       lead="Vos données servent à organiser votre trajet et à vous répondre. Voici ce que nous recevons, où nous l’enregistrons et ce que vous pouvez demander."
       updated="Dernière mise à jour&nbsp;: décembre 2026"

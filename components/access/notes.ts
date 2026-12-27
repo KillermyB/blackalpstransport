@@ -31,17 +31,17 @@ export type Answers = {
 export const noAnswers: Answers = { fauteuil: "", largeur: "", poids: "", accompagnant: "", acces: [] };
 
 export const clean = (s: unknown) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
-const pick = <K extends string>(table: Record<K, string>, value: unknown): K | "" =>
+const known = <K extends string>(table: Record<K, string>, value: unknown): K | "" =>
   typeof value === "string" && Object.hasOwn(table, value) ? (value as K) : "";
 
 /** Lit le formulaire ; un groupe de champs désactivé n'y figure pas. */
 export function readAnswers(data: FormData): Answers {
   return {
-    fauteuil: pick(chairs, data.get("fauteuil")),
+    fauteuil: known(chairs, data.get("fauteuil")),
     largeur: clean(data.get("largeur")),
     poids: clean(data.get("poids")),
-    accompagnant: pick(companions, data.get("accompagnant")),
-    acces: data.getAll("acces").flatMap((v) => pick(accesses, v) || []),
+    accompagnant: known(companions, data.get("accompagnant")),
+    acces: data.getAll("acces").flatMap((v) => known(accesses, v) || []),
   };
 }
 

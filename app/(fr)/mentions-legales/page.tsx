@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { LegalPage, type LegalSection } from "@/components/story/legal";
+import { alternates } from "@/lib/page-meta";
 import { mailHref, site, telHref } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Mentions légales",
   description:
     "Éditeur du site Black Alps Transport Sàrl, à Granges en Valais, hébergement, droits d’auteur sur les photos et marques citées.",
-  alternates: { canonical: `${site.url}/mentions-legales` },
+  alternates: alternates("fr", "/mentions-legales"),
   robots: { index: true, follow: true },
 };
 
@@ -108,6 +109,7 @@ const sections: LegalSection[] = [
 export default function LegalNoticePage() {
   return (
     <LegalPage
+      lang="fr"
       title="Mentions légales"
       lead="Qui publie ce site, qui l’héberge et ce que vous pouvez en reprendre."
       updated="Dernière mise à jour&nbsp;: décembre 2026"

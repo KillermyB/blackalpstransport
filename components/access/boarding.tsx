@@ -5,11 +5,11 @@ import { useLang } from "@/components/site/lang";
 import { Lift } from "@/components/access/lift";
 
 /** `time` : durée du geste. Avec les pauses, les trois tiennent en moins de cinq secondes. */
-const steps = [
+const steps: { text: [fr: string, en: string]; time: number }[] = [
   { text: ["La plateforme descend jusqu’au sol.", "The lift comes down to the ground."], time: 1200 },
   { text: ["Vous avancez dessus avec votre fauteuil.", "You roll onto it in your wheelchair."], time: 1800 },
   { text: ["Elle vous monte au niveau du plancher.", "It raises you to floor level."], time: 1200 },
-] as const;
+];
 const PAUSE = 200;
 const CUT = 140;
 
