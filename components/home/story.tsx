@@ -1,25 +1,27 @@
 import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
+import { pick, type Lang } from "@/lib/i18n";
 import "./story.css";
 
 /** La phrase de la maison sur toute la largeur, puis Emi sur la route, et l'histoire en deux lignes au pied de la photo. */
-export function Story() {
+export function Story({ lang }: { lang: Lang }) {
+  const t = pick(lang);
   return (
     <section aria-labelledby="histoire-titre" className="story bg-givre">
       <blockquote data-reveal className="story-quote">
         <p>
-          <span className="story-line">«&nbsp;Chaque trajet compte.</span>{" "}
-          <span className="story-line">Chaque client aussi.&nbsp;»</span>
+          <span className="story-line">{t("«\u00A0Chaque trajet compte.", "“Every journey matters.")}</span>{" "}
+          <span className="story-line">{t("Chaque client aussi.\u00A0»", "So does every client.”")}</span>
         </p>
       </blockquote>
       <figure className="story-photo">
-        <Photo name="emi" focus="50% 64%" quality={82} sizes="(max-width: 767px) 92vw, 62vw" className="story-frame" />
+        <Photo lang={lang} name="emi" focus="50% 64%" quality={82} sizes="(max-width: 767px) 92vw, 62vw" className="story-frame" />
       </figure>
       <div className="story-text">
-        <h2 id="histoire-titre" className="display-md">Une entreprise familiale, de&nbsp;père à&nbsp;fille</h2>
+        <h2 id="histoire-titre" className="display-md">{t("Une entreprise familiale, de\u00A0père à\u00A0fille", "A family business, from father to\u00A0daughter")}</h2>
         <div>
-          <p>En 2026, Emi a repris l’entreprise de son père.</p>
-          <ButtonLink href="/notre-histoire" variant="outline" className="mt-6">Lire notre histoire</ButtonLink>
+          <p>{t("En 2026, Emi a repris l’entreprise de son père.", "In 2026, Emi took over her father’s business.")}</p>
+          <ButtonLink href="/notre-histoire" variant="outline" className="mt-6">{t("Lire notre histoire", "Read our story")}</ButtonLink>
         </div>
       </div>
     </section>

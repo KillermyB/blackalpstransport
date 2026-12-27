@@ -90,6 +90,8 @@
   .svc-list > li:nth-child(1) .svc-photo { height: calc(var(--u) * 32.5); }
   .svc-list > li:nth-child(2) { margin-top: calc(var(--u) * -23.4 + 2.4rem); }
   .svc-list > li:nth-child(2) .svc-photo { width: calc(var(--u) * 38); aspect-ratio: 6 / 5; border-radius: var(--radius-card); }
+  /* « Business and VIP » est plus long : la photo lui cède de la largeur, sans changer de hauteur. */
+  .services:lang(en) .svc-list > li:nth-child(2) .svc-photo { width: calc(var(--u) * 32.5); aspect-ratio: 32.5 / 31.67; }
   .svc-list > li:nth-child(3) { margin-top: calc(var(--u) * 4); }
   .svc-list > li:nth-child(3) .svc-photo { height: calc(var(--u) * 30); }
   .svc-list > li:nth-child(4) { margin-top: calc(var(--u) * -19.3 + 2.4rem); }

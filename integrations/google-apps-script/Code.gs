@@ -20,6 +20,8 @@ const TYPES = {
   'aller-retour': 'Aller-retour',
   'mise-a-disposition': 'Mise à disposition',
 };
+/** Pour la copie au client qui a réservé depuis le site en anglais. Tout le reste est en français. */
+const VEHICULES_EN = { 'classe-s': 'Mercedes S-Class', 'classe-v': 'Mercedes V-Class', sprinter: 'Mercedes Sprinter', pmr: 'Adapted Sprinter' };
 const JOUR_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 /** Trajet à vide le plus long accepté, en minutes. */
@@ -531,10 +533,7 @@ function envoyerEmailsReservation_(r, corrigee) {
 
   // Le client ne reçoit ni son message ni de lien : le formulaire ne peut pas servir à envoyer du spam.
   if (!entreprise) console.warn('Demande ' + r.reference + ' inscrite, mais l’e-mail à l’entreprise n’est pas parti.');
-  const client = resteAssez_() && copiePermise_(r.email) && envoyer_({
-    to: r.email,
-    replyTo: EMAIL_ENTREPRISE,
-    name: ENTREPRISE,
+  const copie = r.langue === 'en' ? copieAnglaise_(r) : {
     subject: 'Votre demande de réservation ' + r.reference,
     titre: 'Nous avons bien reçu votre demande',
     intro: [
@@ -546,8 +545,41 @@ function envoyerEmailsReservation_(r, corrigee) {
       'Une correction, une question\u00A0? Répondez à cet e-mail ou appelez-nous au ' + TELEPHONE_ENTREPRISE + ', en indiquant votre référence.',
       'Black Alps Transport\nRoute du Canal Neuf 33, 3977 Granges',
     ],
-  });
+  };
+  const client = resteAssez_() && copiePermise_(r.email) && envoyer_(Object.assign({ to: r.email, replyTo: EMAIL_ENTREPRISE, name: ENTREPRISE }, copie));
   return { entreprise: entreprise, client: client };
+}
+
+/** La même copie, dans la langue de la page où le client a réservé. */
+function copieAnglaise_(r) {
+  const retour = r.type === 'aller-retour';
+  const trajets = r.trajets.map((t) => [
+    retour ? (t.sens === 'aller' ? 'Outward' : 'Return') : 'Pick-up',
+    dateEn_(t.debut) + '\n' + (t.arrivee ? t.depart + ' → ' + t.arrivee : t.depart) +
+      (r.type === 'mise-a-disposition' ? '\nHire by the hour, ' + duree_(t) : ''),
+  ]);
+  const vols = retour
+    ? [['Outward flight or train', r.vol], ['Return flight or train', r.volRetour]]
+    : [['Flight or train', r.vol]];
+  const details = [['Reference', r.reference]].concat(trajets, [
+    ['Vehicle', VEHICULES_EN[r.vehicule]],
+    ['Passengers', String(r.passagers)],
+    ['Wheelchairs', r.fauteuils ? String(r.fauteuils) : ''],
+    ['Luggage', r.bagages],
+  ], vols);
+  return {
+    subject: 'Your booking request ' + r.reference,
+    titre: 'We have received your request',
+    intro: [
+      'Hello ' + sansLien_(r.nom) + ',',
+      'Thank you for your request. It is not confirmed yet: we reply with the price and the confirmation.',
+    ],
+    details: details.map((d) => [d[0], sansLien_(d[1])]),
+    fin: [
+      'A correction, a question? Reply to this email or call us on +41 79 268 02 03, quoting your reference.',
+      'Black Alps Transport\nRoute du Canal Neuf 33, 3977 Granges, Switzerland',
+    ],
+  };
 }
 
 /** Garde les derniers e-mails du jour pour prévenir l'entreprise. */
@@ -651,6 +683,7 @@ function lireReservation_(d) {
     email: email_(d.email),
     telephone: ligne_(d.telephone, 30),
     message: texte_(d.message, 1300),
+    langue: d.langue === 'en' ? 'en' : 'fr',
     trajets: trajets,
   };
   const valide =
@@ -686,6 +719,7 @@ function detailsClient_(r) {
   return [
     ['Panneau', panneau ? panneau[1].trim() : ''],
     ['Nom', r.nom],
+    ['Langue', r.langue === 'en' ? 'Anglais' : ''],
     ['Téléphone', r.telephone],
     ['E-mail', r.email],
     ['Message', panneau ? r.message.slice(panneau[0].length).trim() : r.message],
@@ -749,6 +783,16 @@ function dateFr_(date) {
   const jour = jours[p[0] - 1];
   const nuit = p[4] < '05:00' ? ', dans la nuit de ' + jours[(Number(p[0]) + 5) % 7] + ' à ' + jour : '';
   return jour + ' ' + (p[1] === '1' ? '1er' : p[1]) + ' ' + mois[p[2] - 1] + ' ' + p[3] + ' à ' + p[4] + nuit;
+}
+
+/** « Wednesday 20 January 2027 at 08:00 » ; avant 5 h du matin, la nuit est nommée. */
+function dateEn_(date) {
+  const p = Utilities.formatDate(date, FUSEAU, 'u|d|M|yyyy|HH:mm').split('|');
+  const jours = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const mois = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const jour = jours[p[0] - 1];
+  const nuit = p[4] < '05:00' ? ', the night between ' + jours[(Number(p[0]) + 5) % 7] + ' and ' + jour : '';
+  return jour + ' ' + p[1] + ' ' + mois[p[2] - 1] + ' ' + p[3] + ' at ' + p[4] + nuit;
 }
 
 function duree_(t) {

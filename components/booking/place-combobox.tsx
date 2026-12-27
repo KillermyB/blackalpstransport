@@ -2,6 +2,7 @@
 
 import { MapPin } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useLang } from "@/components/site/lang";
 import { complete, suggest } from "./places";
 
 type Props = {
@@ -25,12 +26,13 @@ type Props = {
 
 /** Lieu en saisie libre avec suggestions (modèle ARIA « combobox » à liste), dans une barre blanche. */
 export function PlaceCombobox({ id, name, label, value, onValue, onPick, other, placeholder, optional, freeText, invalid, describedBy, className = "" }: Props) {
+  const { lang, t } = useLang();
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   /** Quelque chose a été écrit depuis que le champ a le focus ; sinon la liste propose de changer de lieu. */
   const [typed, setTyped] = useState(false);
-  const options = open ? suggest(typed ? value : "", other, name).filter((o) => typed || o !== value) : [];
+  const options = open ? suggest(typed ? value : "", other, name, lang).filter((o) => typed || o !== value) : [];
   const shown = options.length > 0 && !(options.length === 1 && options[0] === value);
   const input = useRef<HTMLInputElement>(null);
   const arriving = useRef(false);
@@ -74,7 +76,7 @@ export function PlaceCombobox({ id, name, label, value, onValue, onPick, other, 
     <div className={`relative min-w-0 rounded-[6px] text-encre focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-encre ${invalid ? "outline-2 -outline-offset-2 outline-erreur" : ""} ${className}`}>
       <label htmlFor={id} className="block cursor-text px-5 pb-3 pt-3">
         <span className="block text-[0.9375rem] font-medium leading-snug text-granit">
-          {label}{optional && <span className="font-normal"> (facultatif)</span>}
+          {label}{optional && <span className="font-normal"> {t("(facultatif)", "(optional)")}</span>}
         </span>
         <input
           ref={input}

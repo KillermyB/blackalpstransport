@@ -1,11 +1,14 @@
-import { destinations, type Destination } from "@/lib/routes";
+import type { Lang } from "@/lib/i18n";
+import { destinationsIn, placeIn, type Destination } from "@/lib/routes";
 
 export type Airport = Destination & { short: string };
 
 /** Aéroports de lib/routes.ts, du plus proche au plus lointain, avec leur nom court. */
-export const airports: Airport[] = [
+const near = [
   { id: "sion-aeroport", short: "Sion" },
   { id: "geneve-aeroport", short: "Genève" },
   { id: "milan-malpensa", short: "Milan Malpensa" },
   { id: "zurich-aeroport", short: "Zurich" },
-].map(({ id, short }) => ({ ...destinations.find((d) => d.id === id)!, short }));
+];
+export const airportsIn = (lang: Lang): Airport[] =>
+  near.map(({ id, short }) => ({ ...destinationsIn(lang).find((d) => d.id === id)!, short: placeIn(lang, short) }));

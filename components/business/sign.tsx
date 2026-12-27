@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLang } from "@/components/site/lang";
 import { Logo } from "@/components/ui/logo";
 import { boardLines, caretOnBoard, cleanName, type Sign as SignText } from "./name-board";
 
@@ -79,9 +80,10 @@ function Line({ text, index, from, to }: { text: string; index: number; from?: P
  * `writing` : le visiteur écrit dessus ; `children` : le champ invisible qui reçoit le clavier.
  */
 export function Sign({ sign, largest = 19, writing, children }: { sign: SignText; largest?: number; writing?: Selection | null; children?: ReactNode }) {
+  const { t } = useLang();
   const written = useRef<HTMLParagraphElement>(null);
   const [name, second] = [cleanName(sign.name), cleanName(sign.second)];
-  const lines = boardLines(name || second || "Votre invité");
+  const lines = boardLines(name || second || t("Votre invité", "Your guest"));
   const under = name ? second : "";
   const [from, to] = writing ? [caretOnBoard(name ? sign.name : "", writing.start), caretOnBoard(name ? sign.name : "", writing.end)] : [];
   const key = `${lines.join("\n")}\n${under}`;
@@ -101,7 +103,7 @@ export function Sign({ sign, largest = 19, writing, children }: { sign: SignText
   }, [largest]);
 
   return (
-    <div role="group" aria-label="Panneau" className="sign">
+    <div role="group" aria-label={t("Panneau", "Sign")} className="sign">
       <Logo className="sign-logo" />
       <div className="sign-room">
         <p ref={written} className="sign-name" data-blank={(!name && !second) || undefined}>

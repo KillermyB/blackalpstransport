@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import type { ComponentProps, ReactNode } from "react";
 
 /* Le survol (.btn dans globals.css) : le noir et le blanc s'inversent, coupés en biais comme la pente de la crête.

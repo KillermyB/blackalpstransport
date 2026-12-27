@@ -1,3 +1,4 @@
+import { pick, type Lang } from "@/lib/i18n";
 import type { Destination, RoutePoint } from "@/lib/routes";
 
 /** Haut de l'axe d'altitude, identique pour toutes les destinations. */
@@ -49,9 +50,12 @@ export const formatAlt = (m: number) => `${Math.round(m)}\u00A0m`;
 export { formatDuration } from "@/components/booking/dates";
 
 /** Équivalent texte du profil. */
-export function describe(d: Destination): string {
+export function describe(d: Destination, lang: Lang = "fr"): string {
   const stops = d.profile.filter((p) => p.label).map((p) => `${p.label} ${formatAlt(p.alt)}`).join(", ");
-  return `Profil d’altitude de la route de Granges à ${d.name}, ${d.km}\u00A0km\u00A0: ${stops}.`;
+  return pick(lang)(
+    `Profil d’altitude de la route de Granges à ${d.name}, ${d.km}\u00A0km\u00A0: ${stops}.`,
+    `Elevation profile of the road from Granges to ${d.name}, ${d.km}\u00A0km: ${stops}.`,
+  );
 }
 
 export const ALT_TICKS = [1000, 1500, 2000];

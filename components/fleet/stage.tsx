@@ -2,11 +2,12 @@
 
 import { Check } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLang } from "@/components/site/lang";
 import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
-import { fleet, shortName, vehicleById, type VehicleId } from "@/lib/fleet";
+import { fleetIn, shortName, vehicleById, type VehicleId } from "@/lib/fleet";
 import type { PhotoName } from "@/lib/media";
-import { telHref, site } from "@/lib/site";
+import { phoneIn, telHref } from "@/lib/site";
 import { typo, withArticle } from "./details";
 import "./stage.css";
 
@@ -22,10 +23,10 @@ const adaptedMax = vehicleById("pmr").maxPassengers;
 
 /** Le plus petit véhicule qui convient ; le Sprinter adapté dès qu'un fauteuil est à bord. */
 const vehicleFor = (n: number, wheelchair: boolean): VehicleId =>
-  wheelchair ? "pmr" : (fleet.find((v) => v.id !== "pmr" && n <= v.maxPassengers)?.id ?? "sprinter");
+  wheelchair ? "pmr" : (fleetIn("fr").find((v) => v.id !== "pmr" && n <= v.maxPassengers)?.id ?? "sprinter");
 
 /** Bornes de chaque véhicule sur la règle, tirées des capacités. */
-const ranges = fleet
+const ranges = fleetIn("fr")
   .filter((v) => v.id !== "pmr")
   .map((v, i, all) => ({ id: v.id, from: i ? all[i - 1].maxPassengers + 1 : 1, to: v.maxPassengers }));
 
@@ -53,6 +54,8 @@ const onBack = (update: () => void) => {
 
 /** Ouverture de la page Flotte : on dit combien on est, le véhicule qui convient entre en scène. */
 export function Stage() {
+  const { lang, t } = useLang();
+  const fleet = fleetIn(lang);
   // Au retour depuis la réservation, ou par un lien envoyé à quelqu'un, l'adresse redonne le choix.
   const search = useSyncExternalStore(onBack, () => location.search, () => "");
   const [chosen, setChosen] = useState<Group | null>(null);
@@ -99,11 +102,12 @@ export function Stage() {
     };
   }, [id, warm]);
 
-  const vehicle = vehicleById(id);
+  const vehicle = vehicleById(id, lang);
   const range = wheelchair ? { from: 1, to: adaptedMax } : ranges.find((r) => r.id === id)!;
   const query = new URLSearchParams({ passagers: String(count), vehicule: id, ...(wheelchair ? { fauteuils: "1" } : {}) });
+  const adapted = t(`Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à\u00A0bord`, `Up to ${adaptedMax}\u00A0passengers, depending on the wheelchairs on\u00A0board`);
   const capacity = wheelchair
-    ? `Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à\u00A0bord`
+    ? adapted
     : typo(vehicle.capacity);
 
   const choose = (next: Group) => {
@@ -125,7 +129,7 @@ export function Stage() {
           if (v.id !== id && !warm && v.id !== first) return null;
           return (
             <div key={v.id} aria-hidden={v.id !== id} className="stage-photo" data-vehicle={v.id} data-on={v.id === pictured || undefined}>
-              <Photo
+              <Photo lang={lang}
                 name={photos[v.id]}
                 sizes="100vw"
                 quality={82}
@@ -144,25 +148,25 @@ export function Stage() {
           <div aria-hidden className="grid">
             {fleet.map((v) => (
               <span key={v.id} className="stage-title" data-vehicle={v.id} data-on={v.id === id || undefined}>
-                {shortName(v.id)}
+                {shortName(v.id, lang)}
               </span>
             ))}
           </div>
           <div aria-hidden className="stage-line grid">
             {fleet.map((v) => (
               <p key={v.id} data-on={v.id === id || undefined}>
-                <span className="block text-brume">{v.id === "pmr" ? `Jusqu’à ${adaptedMax}\u00A0passagers, selon les fauteuils à\u00A0bord` : typo(v.capacity)}</span>
+                <span className="block text-brume">{v.id === "pmr" ? adapted : typo(v.capacity)}</span>
               </p>
             ))}
           </div>
         </div>
         <p aria-live="polite" className="sr-only">
-          {`Pour ${count} passager${count > 1 ? "s" : ""}\u00A0: ${vehicle.name}. ${capacity}.`}
+          {t(`Pour ${count} passager${count > 1 ? "s" : ""}\u00A0: ${vehicle.name}. ${capacity}.`, `For ${count} passenger${count > 1 ? "s" : ""}: ${vehicle.name}. ${capacity}.`)}
         </p>
 
         <fieldset className="mt-5 min-w-0 sm:mt-7">
           <legend className="contents">
-            <h1 className="display-md">Notre flotte Mercedes&nbsp;: combien serez-vous&nbsp;?</h1>
+            <h1 className="display-md">{t("Notre flotte Mercedes\u00A0: combien serez-vous\u00A0?", "Our Mercedes fleet: how many of you?")}</h1>
           </legend>
           <div className="stage-scale nums mt-3 sm:mt-4">
             {numbers.map((n) => {
@@ -177,7 +181,7 @@ export function Stage() {
                     checked={n === count}
                     disabled={off}
                     onChange={() => choose({ count: n, wheelchair })}
-                    aria-label={`${n} passager${n > 1 ? "s" : ""}`}
+                    aria-label={`${n} ${t("passager", "passenger")}${n > 1 ? "s" : ""}`}
                     className="sr-only"
                   />
                   <span aria-hidden>{n}</span>
@@ -199,17 +203,17 @@ export function Stage() {
                 className="sr-only"
               />
               <span aria-hidden className="stage-box"><Check size={16} strokeWidth={2.25} /></span>
-              Avec un fauteuil roulant à bord
+              {t("Avec un fauteuil roulant à bord", "With a wheelchair on board")}
             </label>
             {wheelchair && (
               <p className="small text-brume">
-                Plus de {adaptedMax}&nbsp;passagers&nbsp;? <a href={telHref} className="nums inline-block py-2.5 text-neige underline underline-offset-4">{site.phone}</a>
+                {t("Plus de", "More than")} {adaptedMax}&nbsp;{t("passagers\u00A0?", "passengers?")} <a href={telHref} className="nums inline-block py-2.5 text-neige underline underline-offset-4">{phoneIn(lang)}</a>
               </p>
             )}
           </div>
           <div className="flex w-full sm:w-auto">
             <ButtonLink href={`/reservation?${query}`} variant="snow" className="nums grow">
-              Réserver {withArticle[id]} pour {count}
+              {t("Réserver", "Book")} {withArticle(id, lang)} {t("pour", "for")} {count}
             </ButtonLink>
           </div>
         </div>

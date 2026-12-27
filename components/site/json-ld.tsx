@@ -1,3 +1,4 @@
+import { localeOf } from "@/lib/i18n";
 import { services, site } from "@/lib/site";
 import { PageJsonLd } from "./page-json-ld";
 
@@ -66,7 +67,7 @@ export const businessData = {
       "@id": `${site.url}/#site`,
       url: `${site.url}/`,
       name: site.name,
-      inLanguage: "fr-CH",
+      inLanguage: Object.values(localeOf),
       publisher: { "@id": business },
     },
   ],

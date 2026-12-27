@@ -1,3 +1,5 @@
+import type { Lang } from "./i18n";
+
 /**
  * Toutes les photos viennent du site actuel de Black Alps Transport.
  * `focus` : point d’intérêt (object-position), en pourcentage x y.
@@ -59,9 +61,46 @@ const entries = {
 
 export type PhotoName = keyof typeof entries;
 
+/** Les mêmes textes alternatifs, en anglais. */
+const englishAlts: Record<PhotoName, string> = {
+  "v-printemps": "Black Mercedes V-Class beside a vineyard, under a tree in blossom, snowy peaks behind",
+  "sprinter-foret": "Black Mercedes Sprinter seen from the front on a mountain road lined with fir trees",
+  "v-automne": "Mercedes V-Class on a small road through an orange autumn forest",
+  "v-hiver": "Black Mercedes V-Class on a snowy road between white fir trees",
+  "s-lac": "Black Mercedes S-Class on a vineyard road, lake and mountains behind",
+  "s-interieur-arriere": "Rear seats of the S-Class in quilted light leather, with screens",
+  "s-face": "Bonnet and grille of a black Mercedes S-Class seen from above",
+  "s-route": "Mercedes S-Class seen from behind, facing a mountain in Valais",
+  "s-volant": "Driving seat of the S-Class, steering wheel and light leather upholstery",
+  "s-console": "Centre console and passenger seat of the S-Class",
+  "s-porte-ouverte": "Black Mercedes S-Class with a rear door open, mountains behind",
+  "s-aviation": "Mercedes S-Class in front of a private aviation terminal",
+  "s-hotel": "Mercedes S-Class at a hotel entrance decorated with garlands",
+  "v-automne-face": "Front of a Mercedes V-Class with its headlights on, in an autumn forest",
+  "v-automne-profil": "Rear of a black Mercedes V-Class among autumn leaves",
+  "v-ciel-etoile": "Black leather seats of the V-Class under a starlight ceiling",
+  "v-ciel-bleu": "Open side door of the V-Class, blue starlight ceiling",
+  "v-interieur-clair": "Rear cabin of a V-Class with light leather seats facing each other",
+  "v-siege-vigne": "Black leather passenger seat, a vineyard in blossom through the window",
+  "v-fleurs": "Mercedes V-Class in front of a tree in blossom and a vineyard",
+  "v-aeroport-sion": "Mercedes V-Class outside Sion Airport",
+  "v-montagnes": "Mercedes V-Class on a track, the Rhone Valley behind",
+  "v-jardin": "Side view of a black Mercedes V-Class in a garden courtyard",
+  "sprinter-interieur": "Inside the Sprinter, quilted black leather seats with contrast stitching",
+  "sprinter-prairie": "Black Mercedes Sprinter on a mountain road in summer",
+  "sprinter-montagnes": "Black Mercedes Sprinter above the Rhone Valley",
+  "sprinter-aeroport-sion": "Black Mercedes Sprinter outside Sion Airport",
+  "sprinter-hiver": "Side view of a black Mercedes Sprinter in a snowy landscape",
+  "sprinter-soir": "Black Mercedes Sprinter in front of a lit entrance",
+  "pmr-rampe": "Adapted Sprinter with its rear doors open and the wheelchair lift lowered",
+  "pmr-lateral": "Side door of the adapted Sprinter, a wheelchair on board and the step on the ground",
+  "pmr-exterieur": "Dark grey adapted Sprinter, mountains behind",
+  "emi": "A woman in a dark suit in front of a Mercedes V-Class, on a road lined with autumn trees",
+};
+
 const local = process.env.NEXT_PUBLIC_LOCAL_MEDIA === "1";
 
-export function photo(name: PhotoName) {
+export function photo(name: PhotoName, lang: Lang = "fr") {
   const { file, w, h, alt, focus, dev } = entries[name] as Entry;
-  return { src: local ? dev : CDN + file, width: w, height: h, alt, focus };
+  return { src: local ? dev : CDN + file, width: w, height: h, alt: lang === "en" ? englishAlts[name] : alt, focus };
 }

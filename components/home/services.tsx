@@ -1,8 +1,9 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Photo } from "@/components/ui/photo";
+import { pick, type Lang } from "@/lib/i18n";
 import type { PhotoName } from "@/lib/media";
-import { services } from "@/lib/site";
+import { servicesIn, type services } from "@/lib/site";
 import "./services.css";
 
 const photos: Record<(typeof services)[number]["href"], { name: PhotoName; focus?: string; sizes: string }> = {
@@ -17,18 +18,18 @@ const photos: Record<(typeof services)[number]["href"], { name: PhotoName; focus
  * en quinconce. Un lien par service, sans JavaScript. Au survol ou au clavier, un trait part
  * du titre et rejoint sa photo, comme un trajet.
  */
-export function Services() {
+export function Services({ lang }: { lang: Lang }) {
   return (
     <section aria-labelledby="services-titre" className="services overflow-x-clip bg-neige">
       <div className="wrap py-[clamp(4rem,7vw,6.75rem)]">
         <h2 id="services-titre" data-reveal className="display-md max-w-[30ch] text-granit">
-          Nos services de&nbsp;transport avec&nbsp;chauffeur
+          {pick(lang)("Nos services de\u00A0transport avec\u00A0chauffeur", "Our chauffeur\u00A0services")}
         </h2>
         <ul className="svc-list">
-          {services.map((s) => (
+          {servicesIn(lang).map((s) => (
             <li key={s.href}>
               <Link href={s.href} className="svc">
-                <Photo {...photos[s.href]} alt="" quality={82} className="svc-photo" />
+                <Photo lang={lang} {...photos[s.href]} alt="" quality={82} className="svc-photo" />
                 <span className="svc-text">
                   <span data-reveal className="svc-title">{s.label}</span>
                   <span className="svc-short">

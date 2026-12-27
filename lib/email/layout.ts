@@ -1,4 +1,5 @@
-import { site, telHref, whatsappHref } from "@/lib/site";
+import { localeOf, localize, pick, type Lang } from "@/lib/i18n";
+import { phoneIn, site, telHref, whatsappHref } from "@/lib/site";
 
 /**
  * Mise en page commune des e-mails : tableaux et styles en ligne, 600 px au plus.
@@ -37,6 +38,9 @@ export const unlink = (s: string) =>
 
 export const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+/** « Départ : Granges », « Pick-up: Granges » */
+const colon = (lang: Lang) => pick(lang)("\u00A0:", ":");
 
 /** « e-mail » et « appelez-nous » ne se coupent pas en fin de ligne. */
 const multiline = (s: string) => escapeHtml(s).replace(/\n/g, "<br>").replace(/\b(?:e-mail|appelez-nous)\b/gi, '<span style="white-space:nowrap;">$&</span>');
@@ -134,7 +138,8 @@ export type Stop = {
 };
 
 /** Le trajet comme une ligne d'horaire : l'heure à gauche, les deux lieux à droite. */
-export function timetable(stops: Stop[], top = 32): Block {
+export function timetable(stops: Stop[], top = 32, lang: Lang = "fr"): Block {
+  const t = pick(lang);
   const place = "font-size:20px;line-height:28px;word-break:break-word;";
   const html = stops
     .map((s, i) => {
@@ -145,7 +150,7 @@ export function timetable(stops: Stop[], top = 32): Block {
         `<tr><td class="${i ? "r" : "o"} t" colspan="2" style="${cell}${FONT}font-size:17px;line-height:24px;color:${ENCRE};">${escapeHtml(s.day)}</td></tr>` +
         `<tr><td class="col hour t" width="${COL}" valign="top" style="width:${COL}px;padding:6px 0 18px 0;${FONT}font-size:32px;line-height:32px;letter-spacing:-0.8px;white-space:nowrap;color:${ENCRE};">${escapeHtml(s.time)}</td>` +
         `<td class="place t" valign="top" style="padding:6px 0 18px 0;${FONT}${place}color:${ENCRE};">${escapeHtml(s.from)}` +
-        (s.to ? `<br><span class="m" style="color:${GRANIT};">à</span> ${escapeHtml(s.to)}` : "") +
+        (s.to ? `<br><span class="m" style="color:${GRANIT};">${t("à", "to")}</span> ${escapeHtml(s.to)}` : "") +
         (s.detail ? `<div class="m" style="padding-top:4px;${SMALL}">${multiline(s.detail)}</div>` : "") +
         "</td></tr>"
       );
@@ -153,14 +158,14 @@ export function timetable(stops: Stop[], top = 32): Block {
     .join("");
   return {
     html: row(`<table ${TABLE}>${html}</table>`, top),
-    text: stops.map((s) => [`${s.day}, ${s.time}`, `Départ\u00A0: ${s.from}`, s.to && `Arrivée\u00A0: ${s.to}`, s.detail].filter(Boolean).join("\n")).join("\n\n"),
+    text: stops.map((s) => [`${s.day}, ${s.time}`, `${t("Départ", "Pick-up")}${colon(lang)} ${s.from}`, s.to && `${t("Arrivée", "Destination")}${colon(lang)} ${s.to}`, s.detail].filter(Boolean).join("\n")).join("\n\n"),
   };
 }
 
 export type Detail = { label: string; value: string; /** L'essentiel, en plus grand */ big?: boolean; links?: { href: string; label: string; plain?: string }[] };
 
 /** Libellé et valeur, alignés sur la colonne de l'horaire. Les lignes vides sont omises. `strong` : filet noir en tête ; `dense` : lignes serrées. */
-export function details(list: Detail[], { top = 0, strong = false, dense = false } = {}): Block {
+export function details(list: Detail[], { top = 0, strong = false, dense = false, lang = "fr" as Lang } = {}): Block {
   const shown = list.filter((d) => d.value || d.links?.length);
   const html = shown
     .map((d, i) => {
@@ -176,29 +181,30 @@ export function details(list: Detail[], { top = 0, strong = false, dense = false
   return {
     html: row(`<table ${TABLE}>${html}<tr><td class="r" colspan="2" style="border-top:1px solid ${TRAIT};font-size:0;line-height:0;">&nbsp;</td></tr></table>`, top),
     text: shown
-      .map((d) => `${d.label}\u00A0: ${[d.value, ...(d.links ?? []).map((l) => l.plain ?? l.label)].filter(Boolean).join("\n")}`)
+      .map((d) => `${d.label}${colon(lang)} ${[d.value, ...(d.links ?? []).map((l) => l.plain ?? l.label)].filter(Boolean).join("\n")}`)
       .join("\n"),
   };
 }
 
 /** Un mot de quelqu'un, entre guillemets et signé. */
-export function quote(text: string, author: string): Block | null {
+export function quote(text: string, author: string, lang: Lang = "fr"): Block | null {
+  const [open, close] = pick(lang)(["«\u00A0", "\u00A0»"], ["“", "”"]);
   const body = prose(text);
   if (!body) return null;
   return {
     html: row(
-      `<table ${TABLE}><tr><td class="t" style="${FONT}font-size:21px;line-height:31px;color:${ENCRE};word-break:break-word;">«\u00A0${multiline(body)}\u00A0»</td></tr>` +
+      `<table ${TABLE}><tr><td class="t" style="${FONT}font-size:21px;line-height:31px;color:${ENCRE};word-break:break-word;">${open}${multiline(body)}${close}</td></tr>` +
         `<tr><td class="m" style="padding-top:8px;${SMALL}">${escapeHtml(author)}</td></tr></table>`,
       28,
     ),
-    text: `«\u00A0${body}\u00A0»\n${author}`,
+    text: `${open}${body}${close}\n${author}`,
   };
 }
 
 export type Action = { href: string; label: string; main?: boolean };
 
 /** Boutons de 48 px, dessinés par la cellule : ils tiennent aussi dans Outlook. Ils passent à la ligne d'eux-mêmes si la feuille de style est retirée. */
-export function actions(list: Action[], top = 28): Block {
+export function actions(list: Action[], top = 28, lang: Lang = "fr"): Block {
   const cells = list
     .map((a) => {
       const pad = a.main ? "13px 24px" : "12px 23px";
@@ -213,20 +219,22 @@ export function actions(list: Action[], top = 28): Block {
     .join("");
   return {
     html: row(cells, top),
-    text: list.map((a) => `${a.label}\u00A0: ${a.href.replace(/^(?:tel|mailto):/, "").replace(/\?(?:subject|text)=.*/, "")}`).join("\n"),
+    text: list.map((a) => `${a.label}${colon(lang)} ${a.href.replace(/^(?:tel|mailto):/, "").replace(/\?(?:subject|text)=.*/, "")}`).join("\n"),
   };
 }
 
 /** Appeler, écrire ou répondre : le bas de chaque e-mail au client. */
-export function reachUs(text: string, about: string): Block {
+export function reachUs(text: string, about: string, lang: Lang = "fr"): Block {
+  const t = pick(lang);
+  const phone = phoneIn(lang);
   const words = paragraph(text, 28);
   const buttons = actions([
-    { href: telHref, label: `Appeler le ${site.phone.replace(/ /g, "\u00A0")}`, main: true },
+    { href: telHref, label: `${t("Appeler le", "Call")} ${phone.replace(/ /g, "\u00A0")}`, main: true },
     { href: whatsappHref(about), label: "WhatsApp" },
-  ], 18);
+  ], 18, lang);
   return {
     html: words.html + buttons.html,
-    text: `${text}\n\nTéléphone\u00A0: ${site.phone}\nWhatsApp\u00A0: ${whatsappHref()}`,
+    text: `${text}\n\n${t("Téléphone", "Phone")}${colon(lang)} ${phone}\nWhatsApp${colon(lang)} ${whatsappHref()}`,
   };
 }
 
@@ -244,19 +252,24 @@ export function renderEmail(o: {
   blocks: (Block | null | undefined | false)[];
   /** Vers l'entreprise : pas de signature à rappeler */
   internal?: boolean;
+  lang?: Lang;
 }): { subject: string; html: string; text: string } {
   const blocks = o.blocks.filter((b): b is Block => !!b);
-  const url = mailSiteUrl();
+  const lang = o.lang ?? "fr";
+  const phone = phoneIn(lang);
+  const root = mailSiteUrl();
+  /** L'accueil, dans la langue du message */
+  const url = lang === "fr" ? root : `${root}${localize(lang, "/")}`;
   const address = `${site.address.street}, ${site.address.zip}\u00A0${site.address.city}`;
   const footer = o.internal
     ? `Envoyé par le site ${host(site.url)}`
     : `<span class="t" style="color:${ENCRE};">${site.legalName}</span><br>${escapeHtml(address)}<br>` +
-      `${link(telHref, site.phone.replace(/ /g, "\u00A0"))} &nbsp; ${link(`mailto:${site.email}`, site.email)}<br>${link(url, host(site.url))}`;
+      `${link(telHref, phone.replace(/ /g, "\u00A0"))} &nbsp; ${link(`mailto:${site.email}`, site.email)}<br>${link(url, host(site.url))}`;
   const subject = line(o.subject).slice(0, 180);
-  const img = `<img class="t" src="${escapeHtml(`${url}/email/${o.picture.file}`)}" width="600" height="${o.picture.height}" alt="${escapeHtml(o.picture.alt)}" border="0" style="display:block;width:100%;max-width:600px;height:auto;${FONT}font-size:20px;line-height:28px;color:${ENCRE};">`;
+  const img = `<img class="t" src="${escapeHtml(`${root}/email/${o.picture.file}`)}" width="600" height="${o.picture.height}" alt="${escapeHtml(o.picture.alt)}" border="0" style="display:block;width:100%;max-width:600px;height:auto;${FONT}font-size:20px;line-height:28px;color:${ENCRE};">`;
 
   const html = `<!DOCTYPE html>
-<html lang="fr-CH" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<html lang="${localeOf[lang]}" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -283,7 +296,7 @@ ${blocks.map((b) => b.html).join("\n")}
 
   const signature = o.internal
     ? `Envoyé par le site ${host(site.url)}`
-    : `${site.legalName}\n${address}\n${site.phone}\n${site.email}\n${url}`;
+    : `${site.legalName}\n${address}\n${phone}\n${site.email}\n${url}`;
   const text = [...blocks.map((b) => b.text), `--\n${signature}`].join("\n\n") + "\n";
   return { subject, html, text };
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLang } from "@/components/site/lang";
 import { Photo } from "@/components/ui/photo";
 import { shortName, type VehicleId } from "@/lib/fleet";
 import type { PhotoName } from "@/lib/media";
-import { tripRows, tripTypeLabels, type Draft } from "./draft";
+import { party, rowLines, tripRows, tripTypeLabel, type Draft } from "./draft";
 import { line, railLeft, relief } from "./route-rail";
 
 type Season = "hiver" | "printemps" | "ete" | "automne";
@@ -28,6 +29,7 @@ const ease = "cubic-bezier(0.22, 1, 0.36, 1)";
  * derrière lui, puis le texte arrive. Page rechargée ou mouvement réduit : tout est déjà là.
  */
 export function Arrival({ draft, long, children }: { draft: Draft; /** Un paragraphe de plus sous le trajet */ long?: boolean; children: ReactNode }) {
+  const { lang } = useLang();
   const road = useRef<SVGSVGElement>(null);
   const photo = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
@@ -60,7 +62,7 @@ export function Arrival({ draft, long, children }: { draft: Draft; /** Un paragr
     <div className="booking-panel trip-end text-center" data-long={long || undefined} data-legs={draft.type === "aller-retour" ? 2 : 1}>
       <div className="relative mx-auto max-w-[60rem]">
         <div ref={photo} className="trip-photo">
-          <Photo name={view} focus={framing[view]} alt="" sizes="(max-width: 767px) 92vw, (max-height: 736px) 440px, 576px" className="size-full" priority />
+          <Photo lang={lang} name={view} focus={framing[view]} alt="" sizes="(max-width: 767px) 92vw, (max-height: 736px) 440px, 576px" className="size-full" priority />
         </div>
         <svg ref={road} viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true" fill="none" className="booking-relief absolute inset-x-0 bottom-0 w-full overflow-visible">
           <path d={`${path} L1200,226 L0,226 Z`} fill="var(--color-laque)" />
@@ -74,25 +76,25 @@ export function Arrival({ draft, long, children }: { draft: Draft; /** Un paragr
 
 /** Le trajet demandé, tel qu'on le relit avant de ranger son téléphone : où, quand, puis le reste. */
 export function TripLines({ draft: d }: { draft: Draft }) {
-  const { trip, schedule } = tripRows(d);
+  const { lang, t } = useLang();
+  const { trip, schedule } = tripRows(d, lang);
   const chartered = d.type === "mise-a-disposition";
   const [from, to] = [d.depart.trim(), d.arrivee.trim()];
-  const lasting = `${d.dureeHeures}\u00A0heures`;
-  const vehicle = d.vehicule && shortName(d.vehicule);
-  const people = `${d.passagers}\u00A0passager${d.passagers > 1 ? "s" : ""}${d.fauteuils ? `, dont ${d.fauteuils} en fauteuil roulant` : ""}`;
-  const noted = trip.filter((r) => ["Programme", "Panneau", "Bagages"].includes(r.label) || r.label.startsWith("Vol ou train"));
+  const lasting = `${d.dureeHeures}\u00A0${t("heures", "hours")}`;
+  const vehicle = d.vehicule && shortName(d.vehicule, lang);
+  const noted = trip.filter((r) => ["programme", "panneau", "vol", "bagages"].includes(r.key));
   return (
     <div className="nums mx-auto max-w-[60rem] text-balance [overflow-wrap:anywhere]">
-      <p className="trip-line font-medium">{chartered ? `${tripTypeLabels[d.type]}, ${from}` : `${from} → ${to}`}</p>
-      {schedule.filter((r) => r.label !== "Véhicule").map((r) => (
+      <p className="trip-line font-medium">{chartered ? `${tripTypeLabel(d.type, lang)}, ${from}` : `${from} → ${to}`}</p>
+      {schedule.filter((r) => r.key !== "vehicule").map((r) => (
         <p key={r.label} className="trip-line first-letter:uppercase">
-          {r.label === "Retour" && "Retour "}{r.value}{chartered && `, pendant ${lasting}`}
+          {r.key === "retour" && `${r.label} `}{r.value}{chartered && `, ${t("pendant", "for")} ${lasting}`}
         </p>
       ))}
       <p className="mt-1.5 text-brume">
         {[
-          [...(chartered ? [] : [tripTypeLabels[d.type]]), people, vehicle].filter(Boolean).join(", "),
-          ...noted.map((r) => `${r.label}\u00A0: ${r.value.replace(/[.\s]+$/, "")}`),
+          [...(chartered ? [] : [tripTypeLabel(d.type, lang)]), party(d, lang), vehicle].filter(Boolean).join(", "),
+          ...noted.map((r) => rowLines([{ ...r, value: r.value.replace(/[.\s]+$/, "") }], lang)),
         ].join(". ")}
       </p>
     </div>

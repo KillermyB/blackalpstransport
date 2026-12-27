@@ -1,7 +1,10 @@
 import Image from "next/image";
+import type { Lang } from "@/lib/i18n";
 import { photo, type PhotoName } from "@/lib/media";
 
 type Props = {
+  /** Langue du texte alternatif */
+  lang: Lang;
   name: PhotoName;
   sizes: string;
   /** Classes du cadre : donner un ratio (aspect-*) ou une hauteur. */
@@ -15,8 +18,8 @@ type Props = {
 };
 
 /** Photo recadrée dans son cadre (object-cover), avec point d'intérêt. */
-export function Photo({ name, sizes, className = "", imgClassName = "", alt, focus, priority, quality = 75 }: Props) {
-  const p = photo(name);
+export function Photo({ lang, name, sizes, className = "", imgClassName = "", alt, focus, priority, quality = 75 }: Props) {
+  const p = photo(name, lang);
   return (
     <div className={`relative overflow-hidden bg-ardoise ${className}`}>
       <Image

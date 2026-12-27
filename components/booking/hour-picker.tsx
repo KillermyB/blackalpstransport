@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLang } from "@/components/site/lang";
 import { bookingConfig } from "@/lib/booking/config";
 import type { FieldName } from "./draft";
 import { formatTime, nightNote } from "./dates";
@@ -9,7 +10,7 @@ import { moveInGrid } from "./grid-keys";
 import { slotsOf, type Rules } from "./schedule";
 
 /** Dans l'ordre du calendrier : la nuit du samedi, c'est celle qui précède samedi matin. */
-const periods: [string, number][] = [["Nuit", 0], ["Matin", 6], ["Après-midi", 12], ["Soir", 18]];
+const periods: [string, string, number][] = [["Nuit", "Night", 0], ["Matin", "Morning", 6], ["Après-midi", "Afternoon", 12], ["Soir", "Evening", 18]];
 const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
 
 type Props = {
@@ -30,6 +31,7 @@ type Props = {
 
 /** Une touche pour l'heure pleine, une seconde seulement si le quart d'heure compte. */
 export function HourPicker({ name, label, date, value, onValue, rules, error, beside, onNextNight, note }: Props) {
+  const { lang, t } = useLang();
   // Petit écran : les quarts d'heure, juste dessous, remontent au-dessus de la barre dès qu'une heure est choisie.
   const below = useRef<HTMLDivElement>(null);
   const picked = useRef(false);
@@ -50,7 +52,7 @@ export function HourPicker({ name, label, date, value, onValue, rules, error, be
   const quarters = date && hour ? inHour(hour) : ["00", "15", "30", "45"].map((m) => ({ time: `${hour}:${m}`, status: "free" as const }));
   const soon = slots.some((s) => s.status === "soon");
   const full = date !== "" && !slots.some((s) => s.status === "free");
-  const night = nightNote(date, value);
+  const night = nightNote(date, value, lang);
   // Un seul arrêt de tabulation : l'heure choisie, sinon la première libre de la journée.
   const stop = hour || hours.find((h) => h >= "06" && starts[h]) || hours.find((h) => starts[h]);
 
@@ -58,7 +60,7 @@ export function HourPicker({ name, label, date, value, onValue, rules, error, be
     const start = starts[h];
     if (!start || h === hour) return;
     picked.current = true;
-    setTold(start.endsWith(":00") ? "" : `${formatTime(`${h}:00`)} n’est pas libre, heure retenue\u00A0: ${formatTime(start)}`);
+    setTold(start.endsWith(":00") ? "" : t(`${formatTime(`${h}:00`)} n’est pas libre, heure retenue\u00A0: ${formatTime(start)}`, `${h}:00 is not available, time chosen: ${start}`));
     onValue(start);
   };
 
@@ -68,8 +70,8 @@ export function HourPicker({ name, label, date, value, onValue, rules, error, be
         id={fieldId(name)} role="group" aria-label={label} aria-describedby={describedBy(name, error)} onKeyDown={(e) => void moveInGrid(e)}
         className="grid gap-1 md:grid-cols-2 md:gap-x-4 md:gap-y-1.5"
       >
-        {periods.map(([period, from]) => (
-          <div key={period} role="group" aria-label={period} className="grid grid-cols-6 gap-1 md:gap-1.5">
+        {periods.map(([period, english, from]) => (
+          <div key={period} role="group" aria-label={t(period, english)} className="grid grid-cols-6 gap-1 md:gap-1.5">
             {hours.slice(from, from + 6).map((h) => {
               const on = h === hour;
               return (
@@ -84,7 +86,7 @@ export function HourPicker({ name, label, date, value, onValue, rules, error, be
                     on ? "border-neige bg-neige font-medium text-encre" : `enabled:hover:border-neige enabled:hover:bg-neige/10 ${error ? "border-erreur-clair" : "border-neige/25"}`
                   }`}
                 >
-                  {Number(h)}&nbsp;h
+                  {t(`${Number(h)}\u00A0h`, `${h}:00`)}
                 </button>
               );
             })}
@@ -99,7 +101,7 @@ export function HourPicker({ name, label, date, value, onValue, rules, error, be
           <div className={`min-h-11 ${beside ? "md:w-[24rem]" : ""}`}>
             {hour && (
               <fieldset className="booking-quarters mx-auto max-w-[24rem]">
-                <legend className="sr-only">Quart d’heure</legend>
+                <legend className="sr-only">{t("Quart d’heure", "Quarter hour")}</legend>
                 <div className="grid grid-cols-4">
                   {quarters.map((s) => (
                     <label key={s.time} className="relative">
@@ -109,7 +111,7 @@ export function HourPicker({ name, label, date, value, onValue, rules, error, be
                         className="peer absolute inset-0 size-full cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
                       />
                       <span className="nums flex h-11 items-center justify-center border-b-2 border-transparent text-brume transition-colors duration-150 peer-checked:border-neige peer-checked:font-medium peer-checked:text-neige peer-hover:text-neige peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-neige peer-disabled:line-through">
-                        {formatTime(s.time)}
+                        {formatTime(s.time, lang)}
                       </span>
                     </label>
                   ))}
@@ -129,15 +131,15 @@ export function HourPicker({ name, label, date, value, onValue, rules, error, be
         <div role="status" className={`small mt-2 text-center text-brume ${error ? "empty:hidden" : "sm:min-h-lh"}`}>
           {night && !error ? (
             <>
-              {night.replace("dans la nuit", "Nuit")}.{" "}
+              {t(night.replace("dans la nuit", "Nuit"), night.replace("the night", "Night"))}.{" "}
               {onNextNight && (
-                <button type="button" onClick={onNextNight} className="-my-3 py-3 text-neige underline underline-offset-4 hover:no-underline">Plutôt la suivante</button>
+                <button type="button" onClick={onNextNight} className="-my-3 py-3 text-neige underline underline-offset-4 hover:no-underline">{t("Plutôt la suivante", "Make it the next one")}</button>
               )}
             </>
           ) : soon ? (
-            <>Pour partir dans moins de {bookingConfig.minNoticeHours}&nbsp;heures, appelez-nous au <PhoneLink className="text-neige" />.</>
+            <>{t("Pour partir dans moins de", "To leave in less than")} {bookingConfig.minNoticeHours}&nbsp;{t("heures, appelez-nous au", "hours, call us on")} <PhoneLink className="text-neige" />.</>
           ) : full && !error ? (
-            <>Ce jour est complet. Choisissez un autre jour ou appelez-nous au <PhoneLink className="text-neige" />.</>
+            <>{t("Ce jour est complet. Choisissez un autre jour ou appelez-nous au", "This day is full. Choose another day or call us on")} <PhoneLink className="text-neige" />.</>
           ) : (
             !error && note
           )}

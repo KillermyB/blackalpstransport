@@ -1,4 +1,5 @@
-import { site } from "@/lib/site";
+import { pick, type Lang } from "@/lib/i18n";
+import { countryIn, site } from "@/lib/site";
 
 const encoder = new TextEncoder();
 
@@ -22,8 +23,8 @@ export function fold(line: string): string {
 }
 
 /** Fiche de contact de l'entreprise, en vCard 3.0 : la version lue par iPhone, Android et Outlook. */
-export function companyCard(logoBase64?: string): string {
-  const { street, city, region, zip, country } = site.address;
+export function companyCard(logoBase64?: string, lang: Lang = "fr"): string {
+  const { street, city, region, zip } = site.address;
   return [
     "BEGIN:VCARD",
     "VERSION:3.0",
@@ -33,12 +34,12 @@ export function companyCard(logoBase64?: string): string {
     "X-ABSHOWAS:COMPANY",
     `TEL;TYPE=CELL,VOICE:${site.phoneIntl}`,
     `EMAIL;TYPE=INTERNET,WORK:${site.email}`,
-    `ADR;TYPE=WORK:;;${[street, city, region, zip, country].map(text).join(";")}`,
+    `ADR;TYPE=WORK:;;${[street, city, region, zip, countryIn(lang)].map(text).join(";")}`,
     `URL:${site.url}`,
-    `NOTE:${text("Transport avec chauffeur en Valais.")}`,
+    `NOTE:${text(pick(lang)("Transport avec chauffeur en Valais.", "Chauffeur service in Valais, Switzerland."))}`,
     ...(logoBase64 ? [`PHOTO;ENCODING=b;TYPE=PNG:${logoBase64}`] : []),
     "END:VCARD",
   ].map((line) => `${fold(line)}\r\n`).join("");
 }
 
-export const cardHref = "/contact/black-alps-transport.vcf";
+export const cardHref = (lang: Lang) => pick(lang)("/contact/black-alps-transport.vcf", "/en/contact/black-alps-transport.vcf");

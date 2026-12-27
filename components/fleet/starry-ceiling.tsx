@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "@/components/site/lang";
 import { Photo } from "@/components/ui/photo";
 import { LIGHT_UP, STAR_FADE, stars } from "./stars";
 import "./starry-ceiling.css";
@@ -57,6 +58,7 @@ type Props = {
  * Le cadre (.sky-frame) et la barre (.sky-bar) sont frères : l'accueil les place librement dans sa grille.
  */
 export function StarryCeiling({ className = "", auto = false, sizes = "(max-width: 1023px) 100vw, 62vw" }: Props) {
+  const { lang, t } = useLang();
   const [on, setOn] = useState(false);
   const [near, setNear] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -145,7 +147,7 @@ export function StarryCeiling({ className = "", auto = false, sizes = "(max-widt
     <div id="plafond" className={`sky ${className}`} data-on={on || undefined}>
       <div className="sky-frame">
         <div className="sky-photo">
-          <Photo name="v-ciel-etoile" focus="50% 0%" quality={82} imgClassName="grayscale" sizes={sizes} className="h-full w-full" />
+          <Photo lang={lang} name="v-ciel-etoile" focus="50% 0%" quality={82} imgClassName="grayscale" sizes={sizes} className="h-full w-full" />
           <span aria-hidden className="sky-off" />
           <span aria-hidden className="sky-dusk" />
           <canvas ref={canvas} aria-hidden className="sky-stars" />
@@ -157,7 +159,7 @@ export function StarryCeiling({ className = "", auto = false, sizes = "(max-widt
           onPointerEnter={(e) => e.pointerType === "mouse" && setNear(true)} onPointerLeave={() => setNear(false)}
         >
           <span aria-hidden className="sky-track"><span className="sky-thumb" /></span>
-          <span className="whitespace-nowrap">Plafond étoilé</span>
+          <span className="whitespace-nowrap">{t("Plafond étoilé", "Starlight ceiling")}</span>
         </button>
       </div>
     </div>

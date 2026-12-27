@@ -423,6 +423,17 @@ describe("e-mails", () => {
     assert.ok(!customer.body.includes("Siège enfant"), "le message libre n'est pas renvoyé au client");
   });
 
+  it("écrit en anglais au client qui a réservé en anglais, en français à l'entreprise", () => {
+    gas.post("book", booking({ langue: "en", vol: "LX 1" }));
+    const [owner, customer] = gas.mails;
+    assert.ok(owner.body.includes("Langue\u00A0: Anglais") && owner.subject.startsWith("À confirmer"));
+    assert.match(customer.subject, /^Your booking request BA-/);
+    assert.match(customer.body, /January 2027 at \d\d:\d\d/);
+    assert.ok(customer.body.includes("It is not confirmed yet"));
+    assert.doesNotMatch(customer.body, /\b(?:vous|votre|janvier|Véhicule|Passagers)\b/);
+    assert.ok(gas.calendar.events[0].description.includes("Anglais"));
+  });
+
   it("nomme la nuit d'un départ avant 5 h, dans l'objet comme dans le texte", () => {
     gas.post("book", booking({ trajets: [{ ...outbound, debut: "2027-01-18T00:00:00.000Z", fin: "2027-01-18T02:00:00.000Z" }] }));
     for (const text of [gas.mails[0].subject, gas.mails[1].body]) assert.ok(text.includes("lundi 18 janvier 2027 à 01:00, dans la nuit de dimanche à lundi"), text);

@@ -2,7 +2,9 @@
 
 import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
-import { site, telHref } from "@/lib/site";
+import { useLang } from "@/components/site/lang";
+import { say } from "@/lib/messages";
+import { phoneIn, telHref } from "@/lib/site";
 import type { FieldName } from "./draft";
 
 /** 17px : iOS ne zoome pas à la saisie. */
@@ -18,10 +20,11 @@ export const describedBy = (name: FieldName, error?: string) => (error ? errorId
 type FieldErrorProps = { name: FieldName; /** Le message vient de nous, pas d'une saisie : il est lu sans attendre */ alert?: boolean; children?: ReactNode };
 
 export function FieldError({ name, alert, children }: FieldErrorProps) {
+  const { lang } = useLang();
   if (!children) return null;
   return (
     <p id={errorId(name)} role={alert ? "alert" : undefined} className="mt-2 text-[1rem] font-medium leading-snug text-erreur-clair">
-      {children}
+      {typeof children === "string" ? say(lang, children) : children}
     </p>
   );
 }
@@ -71,9 +74,10 @@ export function Stepper({ name, label, value, min, max, onValue, less, more, uni
 }
 
 export function PhoneLink({ className = "" }: { className?: string }) {
+  const { lang } = useLang();
   return (
     <a href={telHref} className={`nums -my-3 inline-block whitespace-nowrap py-3 font-medium underline underline-offset-4 ${className}`}>
-      {site.phone}
+      {phoneIn(lang)}
     </a>
   );
 }

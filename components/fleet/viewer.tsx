@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 import { flushSync } from "react-dom";
 import { vehicleById, type VehicleId } from "@/lib/fleet";
 import { photo, type PhotoName } from "@/lib/media";
+import { useLang } from "@/components/site/lang";
 import "./viewer.css";
 
 /** `low` : l'image déjà affichée par la vignette, en attendant la grande. */
@@ -56,6 +57,7 @@ const within = (at: number, start: number, size: number, screen: number) =>
 
 /** Visionneuse de la page Flotte : une par page, elle ouvre les liens [data-photo] du même véhicule. */
 export function Viewer() {
+  const { lang, t } = useLang();
   const [shown, setShown] = useState<Shown | null>(null);
   const [index, setIndex] = useState(0);
   /** Photo vue de près : elle déborde de l'écran et se déplace. Un clic l'agrandit, un autre la rend entière. */
@@ -99,7 +101,7 @@ export function Viewer() {
     leaving.current = false;
     goal.current = at;
     flushSync(() => {
-      setShown({ label: vehicleById(section.id as VehicleId).name, items });
+      setShown({ label: vehicleById(section.id as VehicleId, lang).name, items });
       setIndex(at);
     });
     dialog.current!.showModal();
@@ -114,7 +116,7 @@ export function Viewer() {
       for (const el of [ground.current!, ui.current!]) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
     }
     if (!soft(items[at])) link.setAttribute("data-away", "");
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -365,7 +367,7 @@ export function Viewer() {
   return (
     <dialog
       ref={dialog}
-      aria-label={shown ? `Photos\u00A0: ${shown.label}` : "Photos"}
+      aria-label={shown ? `${t("Photos\u00A0:", "Photos:")} ${shown.label}` : "Photos"}
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -381,7 +383,7 @@ export function Viewer() {
           <div
             ref={track}
             role="group"
-            aria-label="Photo agrandie, Entrée pour la voir de plus près"
+            aria-label={t("Photo agrandie, Entrée pour la voir de plus près", "Enlarged photo, press Enter to look closer")}
             tabIndex={0}
             className="viewer-track"
             onScroll={onScroll}
@@ -413,15 +415,15 @@ export function Viewer() {
           </div>
           <div ref={ui} className="viewer-ui">
             <p aria-hidden className="viewer-count nums">{index + 1} sur {items.length}</p>
-            <button type="button" ref={closer} onClick={close} aria-label="Fermer la photo" className="viewer-button viewer-close">
+            <button type="button" ref={closer} onClick={close} aria-label={t("Fermer la photo", "Close the photo")} className="viewer-button viewer-close">
               <X aria-hidden size={22} strokeWidth={1.5} />
             </button>
-            <p aria-live="polite" className="sr-only">Photo {index + 1} sur {items.length}&nbsp;: {photo(current.name).alt}</p>
+            <p aria-live="polite" className="sr-only">Photo {index + 1} {t("sur", "of")} {items.length}{t("\u00A0:", ":")} {photo(current.name, lang).alt}</p>
             <div className="viewer-steps">
-              <button type="button" onClick={() => go(goal.current - 1)} aria-disabled={index === 0} aria-label="Photo précédente" className="viewer-button">
+              <button type="button" onClick={() => go(goal.current - 1)} aria-disabled={index === 0} aria-label={t("Photo précédente", "Previous photo")} className="viewer-button">
                 <ChevronLeft aria-hidden size={22} strokeWidth={1.5} />
               </button>
-              <button type="button" onClick={() => go(goal.current + 1)} aria-disabled={index === items.length - 1} aria-label="Photo suivante" className="viewer-button">
+              <button type="button" onClick={() => go(goal.current + 1)} aria-disabled={index === items.length - 1} aria-label={t("Photo suivante", "Next photo")} className="viewer-button">
                 <ChevronRight aria-hidden size={22} strokeWidth={1.5} />
               </button>
             </div>

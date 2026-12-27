@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useLang } from "@/components/site/lang";
 import { logoPaths } from "@/components/ui/logo";
 import { LAST, rollOf, runOf, tens, units, yearAt } from "./relay-count";
 import "./relay.css";
@@ -28,6 +29,7 @@ function Count() {
  * Le défilement de la page mène tout. Sans JavaScript ou sans animation, le dessin est déjà à l'arrivée.
  */
 export function Relay() {
+  const { t } = useLang();
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const peaks = useRef<HTMLDivElement>(null);
@@ -72,7 +74,7 @@ export function Relay() {
 
   return (
     <section aria-labelledby="relais-titre" className="relay">
-      <h2 id="relais-titre" className="wrap display-lg">De mon père à moi</h2>
+      <h2 id="relais-titre" className="wrap display-lg">{t("De mon père à moi", "From my father to me")}</h2>
       <div ref={track} className="relay-track">
         <div ref={stage} className="relay-stage">
           <div className="wrap">
@@ -89,11 +91,11 @@ export function Relay() {
                 <ol className="relay-dates">
                   <li className="relay-2014">
                     <h3>2014</h3>
-                    <p>Mon père se met à son compte.</p>
+                    <p>{t("Mon père se met à son compte.", "My father sets up on his own.")}</p>
                   </li>
                   <li className="relay-2026">
                     <h3>2026</h3>
-                    <p>Je prends la suite. L’entreprise devient <span className="whitespace-nowrap">Black Alps Transport.</span></p>
+                    <p>{t("Je prends la suite. L’entreprise devient", "I take over. The business becomes")} <span className="whitespace-nowrap">Black Alps Transport.</span></p>
                   </li>
                 </ol>
               </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo, useRef, type KeyboardEvent, type PointerEvent, type Ref } from "react";
+import { useLang } from "@/components/site/lang";
 import { destinations, type Destination } from "@/lib/routes";
 import {
   ALT_MAX, ALT_TICKS, VIEW_W, areaPath, describe, formatAlt, formatDuration, labelSizes, linePath, placeLabels, sample, type PlacedLabel,
@@ -97,6 +98,7 @@ type Props = {
 
 /** Le profil et le point que l'on déplace dessus : à la souris, au doigt ou au clavier. */
 export function ProfileChart({ d, alts, f, now, changed, peek, chartRef, onMove, onGlide }: Props) {
+  const { lang, t } = useLang();
   const slider = useRef<HTMLInputElement>(null);
   const drag = useRef<{ id: number; x: number; offset: number; moving: boolean } | null>(null);
   const line = useMemo(() => linePath(alts), [alts]);
@@ -171,7 +173,7 @@ export function ProfileChart({ d, alts, f, now, changed, peek, chartRef, onMove,
       onPointerCancel={cancel}
     >
       <div className="profile-frame relative h-[240px] @min-[34rem]:h-[280px] @min-[52rem]:h-[340px]">
-        <div role="img" aria-label={describe(d)} className="absolute inset-0">
+        <div role="img" aria-label={describe(d, lang)} className="absolute inset-0">
           {ALT_TICKS.map((a) => (
             <div key={a} className="absolute inset-x-0 border-t border-neige/10" style={{ bottom: `${pct(a)}%` }}>
               <span className="nums absolute bottom-0.5 left-0 text-[0.9375rem] leading-5 text-brume">{formatAlt(a)}</span>
@@ -203,8 +205,11 @@ export function ProfileChart({ d, alts, f, now, changed, peek, chartRef, onMove,
             step="any"
             value={f * d.km}
             autoComplete="off"
-            aria-label={`Position sur la route de Granges à ${d.name}`}
-            aria-valuetext={`${now.place}, ${now.alt} mètres, kilomètre ${now.km} sur ${d.km}, ${now.minutes ? `environ ${formatDuration(now.minutes)} de route` : "départ"}. ${compareWithStart(d, now.alt)}.`}
+            aria-label={t(`Position sur la route de Granges à ${d.name}`, `Position on the road from Granges to ${d.name}`)}
+            aria-valuetext={t(
+              `${now.place}, ${now.alt} mètres, kilomètre ${now.km} sur ${d.km}, ${now.minutes ? `environ ${formatDuration(now.minutes)} de route` : "départ"}. ${compareWithStart(d, now.alt)}.`,
+              `${now.place}, ${now.alt} metres, kilometre ${now.km} of ${d.km}, ${now.minutes ? `about ${formatDuration(now.minutes)} on the road` : "start"}. ${compareWithStart(d, now.alt, "en")}.`,
+            )}
             onKeyDown={keys}
             onChange={(e) => onMove(clamp(Number(e.currentTarget.value) / d.km))}
             className="pointer-events-none absolute inset-0 m-0 h-full w-full appearance-none opacity-0"
