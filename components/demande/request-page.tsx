@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, MessageCircle, Phone, RotateCw } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { exitRow, Horizon } from "@/components/contact/horizon";
 import { Button, ButtonLink } from "@/components/ui/button";

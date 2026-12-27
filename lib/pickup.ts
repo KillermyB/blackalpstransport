@@ -1,6 +1,7 @@
 import { addDays, formatDate, formatTime, fromZurich, toZurich, type LocalDate, type LocalTime } from "@/components/booking/dates";
 import { minutesAt } from "@/components/routes/trip";
 import { bookingConfig } from "@/lib/booking/config";
+import { pick, type Lang } from "@/lib/i18n";
 import { destinations, origin, type Destination, type RoutePoint } from "@/lib/routes";
 
 /** À quelle heure partir pour prendre un avion. Fonctions pures, en heure suisse. */
@@ -78,18 +79,21 @@ export function pickupIssue(departure: Moment, now: number): "past" | "soon" | "
 }
 
 /** « mardi 5 janvier », d'un seul tenant */
-const day = (date: LocalDate) => formatDate(date).replace(/ \d{4}$/, "").replaceAll(" ", "\u00A0");
+const day = (date: LocalDate, lang: Lang) => formatDate(date, lang).replace(/ \d{4}$/, "").replaceAll(" ", "\u00A0");
 
 /** « 6 h 30 », et « minuit » plutôt que « 0 h ». */
-export const clock = (time: LocalTime) => (time === "00:00" ? "minuit" : formatTime(time));
+export const clock = (time: LocalTime, lang: Lang = "fr") => (time === "00:00" ? pick(lang)("minuit", "midnight") : formatTime(time, lang));
 
 /** Le jour du départ, sans confusion possible : la veille se dit, et une heure de la nuit se rattache à ses deux jours. */
-export function dayOfDeparture({ departure }: Pickup, dated: boolean): string {
-  if (departure.eve) return dated ? `la veille, ${day(departure.date)}` : "la veille du vol";
-  if (departure.time >= "04:00") return dated ? `le ${day(departure.date)}` : "le jour du vol";
-  if (!dated) return "dans la nuit qui précède le vol";
-  const [before, after] = [day(addDays(departure.date, -1)), day(departure.date)];
+export function dayOfDeparture({ departure }: Pickup, dated: boolean, lang: Lang = "fr"): string {
+  const t = pick(lang);
+  const on = day(departure.date, lang);
+  if (departure.eve) return dated ? t(`la veille, ${on}`, `the day before, ${on}`) : t("la veille du vol", "the day before the flight");
+  if (departure.time >= "04:00") return dated ? t(`le ${on}`, `on ${on}`) : t("le jour du vol", "on the day of the flight");
+  if (!dated) return t("dans la nuit qui précède le vol", "during the night before the flight");
+  const before = day(addDays(departure.date, -1), lang);
   // « du lundi 4 au mardi 5 janvier » : le mois n'est dit qu'une fois.
-  const month = after.slice(after.lastIndexOf("\u00A0"));
-  return `dans la nuit du ${before.endsWith(month) ? before.slice(0, -month.length) : before} au\u00A0${after}`;
+  const month = on.slice(on.lastIndexOf("\u00A0"));
+  const eve = before.endsWith(month) ? before.slice(0, -month.length) : before;
+  return t(`dans la nuit du ${eve} au\u00A0${on}`, `in the night between ${eve} and\u00A0${on}`);
 }

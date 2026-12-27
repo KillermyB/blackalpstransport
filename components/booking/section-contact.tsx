@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { hasEnoughDigits, international } from "@/lib/booking/phone";
 import { mailRequestHref, showsTransportNumber, type Contact, type Draft, type Errors, type FieldName } from "./draft";

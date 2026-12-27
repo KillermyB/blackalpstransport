@@ -1,23 +1,28 @@
 "use client";
 
 import { Maximize, Minus, Plus } from "lucide-react";
-import Link from "next/link";
+import { useLang } from "@/components/site/lang";
+import Link from "@/components/ui/link";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { formatAlt, formatDuration } from "@/components/routes/geometry";
 import { tripHref } from "@/components/routes/trip";
 import { ButtonLink } from "@/components/ui/button";
-import { destinations, origin, type Destination } from "@/lib/routes";
+import { destinationsIn, origin, placeIn, type Destination } from "@/lib/routes";
 import { trips } from "./map-data";
 import { goal, home, MapStage, type Pin } from "./map-stage";
 import reliefSmall from "./relief-petit.webp";
 import valaisSmall from "./relief-valais-petit.webp";
 import valais from "./relief-valais.webp";
 import relief from "./relief.webp";
+import type { Lang } from "@/lib/i18n";
 import "./map.css";
 
-const byTime = [...destinations].sort((a, b) => a.minutes - b.minutes);
-/** Une destination ajoutée à lib/routes.ts entre dans la liste ; sur la carte, il lui faut aussi un tracé. */
-const drawn = byTime.filter((d) => trips[d.id]);
+/** Toutes les destinations, puis celles de la carte. Une destination ajoutée à lib/routes.ts entre dans la liste ; sur la carte, il lui faut aussi un tracé. */
+const listsIn = (lang: Lang) => {
+  const byTime = [...destinationsIn(lang)].sort((a, b) => a.minutes - b.minutes);
+  return [byTime, byTime.filter((d) => trips[d.id])];
+};
+const lists = { fr: listsIn("fr"), en: listsIn("en") };
 const altitude = (d: Destination, name: string) => d.profile.find((p) => p.label === name)?.alt;
 
 /** De quel côté du point s'écrit chaque nom : vue d'ensemble, puis trajet choisi. */
@@ -33,6 +38,8 @@ const stopSide: Record<string, string> = {
 
 /** La carte des trajets : le vrai relief des Alpes, le Valais éclairé, et la vraie route vers chaque destination. */
 export function GrangesMap() {
+  const { lang, t } = useLang();
+  const [byTime, drawn] = lists[lang];
   const [chosen, setChosen] = useState<Destination | null>(null);
   const [peek, setPeek] = useState<string | null>(null);
   const [moved, setMoved] = useState(false);
@@ -109,7 +116,7 @@ export function GrangesMap() {
     if (!d && !chosen) return;
     setChosen(d);
     setPeek(null);
-    setSaid(d ? `${d.name}\u00A0: ${d.km} kilomètres, ${formatDuration(d.minutes)}.` : "Toute la carte est affichée.");
+    setSaid(d ? t(`${d.name}\u00A0: ${d.km} kilomètres, ${formatDuration(d.minutes)}.`, `${d.name}: ${d.km} kilometres, ${formatDuration(d.minutes)}.`) : t("Toute la carte est affichée.", "The whole map is shown."));
     stage.current?.select(d && trips[d.id] ? d.id : null);
     const row = tabs.current!;
     const item = d && row.querySelector(`[value="${d.id}"]`)?.closest("label");
@@ -147,10 +154,10 @@ export function GrangesMap() {
     <section id="carte" aria-labelledby="carte-titre" className="gmap bg-laque text-neige">
       <div className="gmap-text wrap">
         <div ref={aside} className="gmap-aside">
-          <h2 id="carte-titre" className="display-lg">En route <br className="max-lg:hidden" />depuis&nbsp;Granges</h2>
+          <h2 id="carte-titre" className="display-lg">{t("En route", "On the road")} <br className="max-lg:hidden" />{t("depuis\u00A0Granges", "from\u00A0Granges")}</h2>
 
           <fieldset className="gmap-choice">
-            <legend className="sr-only">Destination au départ de Granges</legend>
+            <legend className="sr-only">{t("Destination au départ de Granges", "Destination from Granges")}</legend>
             <div ref={tabs} className="gmap-list">
               {byTime.map((d) => (
                 <label key={d.id} className="gmap-row" {...over(d.id)}>
@@ -169,17 +176,17 @@ export function GrangesMap() {
             {/* Les textes occupent tous la même case : choisir une destination ne déplace rien. */}
             <div className="gmap-notes">
               <p data-on={!chosen || undefined} aria-hidden={chosen !== null}>
-                Choisissez une destination pour voir la route. Durées indicatives, sans&nbsp;trafic.
+                {t("Choisissez une destination pour voir la route. Durées indicatives, sans\u00A0trafic.", "Choose a destination to see the road. Approximate times, without\u00A0traffic.")}
               </p>
-              {destinations.map((d) => (
+              {destinationsIn(lang).map((d) => (
                 <p key={d.id} data-on={d.id === chosen?.id || undefined} aria-hidden={d.id !== chosen?.id}>
                   <span className="nums text-neige">{d.km}&nbsp;km, {formatDuration(d.minutes)}{d.onward && `, ${d.onward}`}.</span> {d.note}
                 </p>
               ))}
             </div>
             <div ref={actions} className="gmap-actions">
-              <ButtonLink href={chosen ? tripHref(chosen) : "/reservation"}>{chosen ? "Réserver ce trajet" : "Réserver un trajet"}</ButtonLink>
-              {chosen && <button type="button" className="gmap-back" onClick={reset}>Toute la carte</button>}
+              <ButtonLink href={chosen ? tripHref(chosen) : "/reservation"}>{chosen ? t("Réserver ce trajet", "Book this ride") : t("Réserver un trajet", "Book a ride")}</ButtonLink>
+              {chosen && <button type="button" className="gmap-back" onClick={reset}>{t("Toute la carte", "Whole map")}</button>}
             </div>
           </div>
           <p aria-live="polite" className="sr-only">{said}</p>
@@ -194,10 +201,10 @@ export function GrangesMap() {
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         >
           {drawn.flatMap((d) => trips[d.id].stops.map((s) => {
-            const alt = altitude(d, s.name);
+            const alt = altitude(d, placeIn(lang, s.name));
             return (
               <span key={`${d.id}-${s.name}`} data-x={s.x} data-y={s.y} data-trip={d.id} data-at={s.at} data-on={d.id === chosen?.id || undefined} className={`gmap-pin gmap-stop gmap-${stopSide[s.name]}`}>
-                <span>{s.name}{alt && alt > 1000 ? <b className="nums">{formatAlt(alt)}</b> : null}</span>
+                <span>{placeIn(lang, s.name)}{alt && alt > 1000 ? <b className="nums">{formatAlt(alt)}</b> : null}</span>
               </span>
             );
           }))}
@@ -213,17 +220,17 @@ export function GrangesMap() {
           ))}
           <span data-x={home[0]} data-y={home[1]} className="gmap-pin gmap-home gmap-e"><span>{origin.name}</span></span>
         </div>
-        <div ref={tools} role="group" aria-label="Vue de la carte" data-moved={moved || undefined} className="gmap-zoom">
-          <button type="button" aria-label="Agrandir la carte" onClick={() => stage.current?.zoom(1.7)}><Plus aria-hidden size={20} strokeWidth={1.5} /></button>
-          <button type="button" aria-label="Réduire la carte" onClick={() => stage.current?.zoom(1 / 1.7)}><Minus aria-hidden size={20} strokeWidth={1.5} /></button>
-          <button type="button" aria-label={moved ? "Recentrer la carte" : "Voir toute la carte"} aria-disabled={!moved && !chosen} onClick={fit}><Maximize aria-hidden size={18} strokeWidth={1.5} /></button>
+        <div ref={tools} role="group" aria-label={t("Vue de la carte", "Map view")} data-moved={moved || undefined} className="gmap-zoom">
+          <button type="button" aria-label={t("Agrandir la carte", "Zoom in")} onClick={() => stage.current?.zoom(1.7)}><Plus aria-hidden size={20} strokeWidth={1.5} /></button>
+          <button type="button" aria-label={t("Réduire la carte", "Zoom out")} onClick={() => stage.current?.zoom(1 / 1.7)}><Minus aria-hidden size={20} strokeWidth={1.5} /></button>
+          <button type="button" aria-label={moved ? t("Recentrer la carte", "Recentre the map") : t("Voir toute la carte", "See the whole map")} aria-disabled={!moved && !chosen} onClick={fit}><Maximize aria-hidden size={18} strokeWidth={1.5} /></button>
         </div>
       </div>
 
       <p ref={credit} className="gmap-credit">
-        Routes et lacs&nbsp;: © contributeurs{" "}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>, Overture Maps.
-        Relief&nbsp;: données Copernicus financées par l’Union européenne (EU-DEM), USGS (SRTM).
+        {t("Routes et lacs\u00A0: © contributeurs", "Roads and lakes: ©")}{" "}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>{t("", " contributors")}, Overture Maps.{" "}
+        {t("Relief\u00A0: données Copernicus financées par l’Union européenne (EU-DEM), USGS (SRTM).", "Terrain: Copernicus data funded by the European Union (EU-DEM), USGS (SRTM).")}
       </p>
 
       <noscript>

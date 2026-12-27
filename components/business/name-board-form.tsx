@@ -3,9 +3,11 @@
 import { ChevronDown, Maximize2, MessageCircle, Printer, X } from "lucide-react";
 import Form from "next/form";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { useLang } from "@/components/site/lang";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
+import { localize } from "@/lib/i18n";
 import { site } from "@/lib/site";
-import { boardHref, boardText, caretInField, NAME_MAX, pastedLines, pickupPlaces, readSign, type Sign as SignText } from "./name-board";
+import { boardHref, boardText, caretInField, NAME_MAX, pastedLines, pickupLabel, pickupPlaces, readSign, type Sign as SignText } from "./name-board";
 import { usePrintSheet } from "./print-sheet";
 import { Sign, type Selection } from "./sign";
 
@@ -66,6 +68,7 @@ function letterAt(room: Element, x: number, y: number): { line: number; at: numb
 
 /** Un panneau d'accueil à écrire soi-même, dessus ou dans le champ en dessous. Le nom part avec la demande, à côté du lieu. */
 export function NameBoard() {
+  const { lang, t } = useLang();
   const sign = useSyncExternalStore(store.subscribe, store.read, () => blank);
   const [origin, setOrigin] = useState<string>(site.url);
   const fields = useRef<HTMLDivElement>(null);
@@ -156,11 +159,11 @@ export function NameBoard() {
   const field = { type: "text", maxLength: NAME_MAX, autoComplete: "off", spellCheck: false, enterKeyHint: "done", dir: "auto", onKeyDown } as const;
 
   return (
-    <Form action="/reservation" autoComplete="off" aria-labelledby="panneau" className="sign-form">
+    <Form action={localize(lang, "/reservation")} autoComplete="off" aria-labelledby="panneau" className="sign-form">
       <div className="sign-card">
         <Sign sign={sign} writing={writing}>
           <input
-            {...field} autoCapitalize="words" tabIndex={-1} aria-label="Nom, écrit directement sur le panneau" className="sign-write"
+            {...field} autoCapitalize="words" tabIndex={-1} aria-label={t("Nom, écrit directement sur le panneau", "Name, written straight onto the sign")} className="sign-write"
             value={sign.name}
             onChange={(e) => { store.write({ name: e.target.value }); follow(e.target); }}
             onPaste={onPaste}
@@ -182,42 +185,43 @@ export function NameBoard() {
           />
         </Sign>
         <button type="button" onClick={show} className="sign-enlarge">
-          <Maximize2 aria-hidden size={18} strokeWidth={1.5} /> Afficher en grand
+          <Maximize2 aria-hidden size={18} strokeWidth={1.5} /> {t("Afficher en grand", "Show full screen")}
         </button>
       </div>
 
       <div ref={fields} className="sign-fields">
         <div className="sign-field">
-          <label htmlFor="panneau-nom">Nom sur le panneau</label>
+          <label htmlFor="panneau-nom">{t("Nom sur le panneau", "Name on the sign")}</label>
           <input id="panneau-nom" {...field} autoCapitalize="words" value={sign.name} onChange={(e) => store.write({ name: e.target.value })} onPaste={onPaste} />
         </div>
         <div className="sign-field">
-          <label htmlFor="panneau-ligne">Société ou second invité (facultatif)</label>
+          <label htmlFor="panneau-ligne">{t("Société ou second invité (facultatif)", "Company or second guest (optional)")}</label>
           <input id="panneau-ligne" {...field} autoCapitalize="words" value={sign.second} onChange={(e) => store.write({ second: e.target.value })} />
         </div>
         <div className="sign-field sign-field-place">
-          <label htmlFor="panneau-lieu">Lieu d’arrivée</label>
-          <select id="panneau-lieu" name="depart" value={sign.place} onChange={(e) => store.write({ place: pickupPlaces[e.target.selectedIndex] })}>
-            {pickupPlaces.map((p) => <option key={p}>{p}</option>)}
+          <label htmlFor="panneau-lieu">{t("Lieu d’arrivée", "Place of arrival")}</label>
+          <select id="panneau-lieu" value={sign.place} onChange={(e) => store.write({ place: pickupPlaces[e.target.selectedIndex] })}>
+            {pickupPlaces.map((p) => <option key={p} value={p}>{pickupLabel(p, lang)}</option>)}
           </select>
           <ChevronDown aria-hidden size={20} strokeWidth={1.5} />
         </div>
+        <input type="hidden" name="depart" value={pickupLabel(sign.place, lang)} />
         {text && <input type="hidden" name="panneau" value={text} />}
         <input type="hidden" name="vehicule" value="classe-s" />
         <div className="sign-actions">
-          <button type="submit" className={buttonClass("black")}>Réserver ce trajet</button>
-          <ButtonLink href={boardHref(sign.place, sign, origin)} variant="outline">
-            <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Envoyer par WhatsApp
+          <button type="submit" className={buttonClass("black")}>{t("Réserver ce trajet", "Book this ride")}</button>
+          <ButtonLink href={boardHref(sign.place, sign, origin, lang)} variant="outline">
+            <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> {t("Envoyer par WhatsApp", "Send by WhatsApp")}
           </ButtonLink>
         </div>
       </div>
 
-      <dialog ref={dialog} tabIndex={-1} aria-label="Panneau à montrer" className="show" onClose={closed}>
+      <dialog ref={dialog} tabIndex={-1} aria-label={t("Panneau à montrer", "Sign to show")} className="show" onClose={closed}>
         <div className="show-board">
           <Sign sign={sign} largest={34} />
           <div className="show-actions">
-            <button type="button" onClick={print}><Printer aria-hidden size={20} strokeWidth={1.5} /> Imprimer</button>
-            <button type="button" onClick={() => dialog.current?.close()}><X aria-hidden size={22} strokeWidth={1.5} /> Fermer</button>
+            <button type="button" onClick={print}><Printer aria-hidden size={20} strokeWidth={1.5} /> {t("Imprimer", "Print")}</button>
+            <button type="button" onClick={() => dialog.current?.close()}><X aria-hidden size={22} strokeWidth={1.5} /> {t("Fermer", "Close")}</button>
           </div>
         </div>
       </dialog>

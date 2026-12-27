@@ -1,14 +1,15 @@
 "use client";
 
 import { ChevronDown, Menu, Phone, X } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/ui/link";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { LiveLogo } from "@/components/ui/live-logo";
 import { Logo } from "@/components/ui/logo";
-import { mainNav, services, site, telHref } from "@/lib/site";
+import { mainNavIn, phoneIn, servicesIn, site, telHref } from "@/lib/site";
 import { bookingHref } from "./booking-href";
+import { useLang, useRoute } from "./lang";
+import { LangLink } from "./lang-link";
 
 const social = [
   { href: site.instagram, label: "Instagram" },
@@ -19,7 +20,9 @@ const social = [
 const invoke = (command: "show-modal" | "close") => ({ command, commandfor: "menu" });
 
 export function Header() {
-  const pathname = usePathname();
+  const pathname = useRoute();
+  const { lang, t } = useLang();
+  const [services, mainNav] = [servicesIn(lang), mainNavIn(lang)];
   const [solid, setSolid] = useState(false);
   const servicesRef = useRef<HTMLDetailsElement>(null);
   const menuRef = useRef<HTMLDialogElement>(null);
@@ -135,7 +138,7 @@ export function Header() {
       <div className="wrap flex h-20 items-center justify-between gap-6">
         <LiveLogo progress className="h-[58px] w-auto" linkClassName="header-logo shrink-0" />
 
-        <nav aria-label="Navigation principale" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label={t("Navigation principale", "Main navigation")} className="hidden items-center gap-1 lg:flex">
           <details
             ref={servicesRef}
             className="services-menu group relative"
@@ -173,6 +176,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <LangLink className={`${linkCls} min-w-11 justify-center`} />
           <a
             href={telHref}
             // Un double clic sur « Réserver » tomberait sur le téléphone, qui vient de prendre sa place.
@@ -180,7 +184,7 @@ export function Header() {
             className={`nums hidden h-11 items-center gap-2 px-3 text-[0.9688rem] sm:inline-flex ${booking ? "lg:translate-x-3" : ""}`}
           >
             <Phone aria-hidden size={16} strokeWidth={1.5} />
-            <span className="nav-label"><span className="sr-only">Appeler le </span>{site.phone}</span>
+            <span className="nav-label"><span className="sr-only">{t("Appeler le", "Call")} </span>{phoneIn(lang)}</span>
           </a>
           {/* Sur la réservation, il ramènerait au début. Sa place reste prise, à gauche du téléphone, pour que le menu ne bouge pas. */}
           <ButtonLink
@@ -189,14 +193,14 @@ export function Header() {
             onClick={() => { reservedAt.current = performance.now(); }}
             className={`max-sm:hidden ${booking ? "invisible order-first" : ""}`}
           >
-            Réserver
+            {t("Réserver", "Book")}
           </ButtonLink>
           <button
             type="button"
             {...invoke("show-modal")}
             // Le navigateur qui connaît `command` ouvre le menu lui-même.
             onClick={() => !("command" in HTMLButtonElement.prototype) && !menuRef.current?.open && menuRef.current?.showModal()}
-            aria-label="Ouvrir le menu"
+            aria-label={t("Ouvrir le menu", "Open the menu")}
             aria-haspopup="dialog"
             className="-mr-3 inline-flex size-12 items-center justify-center rounded-control lg:hidden"
           >
@@ -215,14 +219,14 @@ export function Header() {
         <div className="flex min-h-full flex-col">
           <div className="sticky top-0 z-10 bg-laque">
             <div className="wrap flex h-20 items-center justify-between short:h-17">
-              <Link href="/" aria-label="Black Alps Transport, accueil" className="tap">
+              <Link href="/" aria-label={t("Black Alps Transport, accueil", "Black Alps Transport, home")} className="tap">
                 <Logo className="h-[58px] w-auto" />
               </Link>
               <button
                 type="button"
                 {...invoke("close")}
                 onClick={() => menuRef.current?.open && !("command" in HTMLButtonElement.prototype) && closeMenu()}
-                aria-label="Fermer le menu"
+                aria-label={t("Fermer le menu", "Close the menu")}
                 className="-mr-3 inline-flex size-12 items-center justify-center rounded-control"
               >
                 <X aria-hidden size={24} strokeWidth={1.5} />
@@ -230,7 +234,7 @@ export function Header() {
             </div>
           </div>
           <div className="wrap flex grow flex-col gap-y-8 short:gap-y-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 short:pt-0">
-            <nav aria-label="Menu mobile" className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
+            <nav aria-label={t("Menu mobile", "Mobile menu")} className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
               <ul className="border-t border-neige/12">
                 {services.map((n) => (
                   <li key={n.href} className="border-b border-neige/12">
@@ -253,10 +257,10 @@ export function Header() {
             </nav>
             <div className="mt-auto grid gap-3 sm:mt-0 sm:grid-cols-2 sm:gap-x-10">
               <ButtonLink href={telHref} variant="ghost" className="nums">
-                <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">Appeler le </span>{site.phone}
+                <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">{t("Appeler le", "Call")} </span>{phoneIn(lang)}
               </ButtonLink>
               {/* Absent du menu ouvert sur la réservation, mais pas retiré sous les yeux quand il vient d'y mener. */}
-              <ButtonLink href={bookingHref(pathname)} variant="snow" className={booking ? "group-open/menu:hidden" : ""}>Réserver un trajet</ButtonLink>
+              <ButtonLink href={bookingHref(pathname)} variant="snow" className={booking ? "group-open/menu:hidden" : ""}>{t("Réserver un trajet", "Book a ride")}</ButtonLink>
             </div>
           </div>
         </div>

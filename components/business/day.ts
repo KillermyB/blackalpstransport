@@ -1,4 +1,5 @@
 import { formatTime } from "@/components/booking/dates";
+import { pick, type Lang } from "@/lib/i18n";
 
 /** La journée du visiteur, en minutes depuis minuit. Fonctions pures. */
 
@@ -24,7 +25,7 @@ export function moveEnd(day: Day, to: number): Day {
 }
 
 const clock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-export const hourLabel = (min: number) => (min === LAST ? "Minuit" : formatTime(clock(min)));
+export const hourLabel = (min: number, lang: Lang = "fr") => (min === LAST ? pick(lang)("Minuit", "Midnight") : formatTime(clock(min), lang));
 /** La réservation en ligne compte en heures entières : la voiture reste alors jusqu'à `stayEnd`, écrit sur le schéma. */
 export const hoursOf = ({ start, end }: Day) => Math.ceil((end - start) / 60);
 export const stayEnd = (day: Day) => day.start + hoursOf(day) * 60;

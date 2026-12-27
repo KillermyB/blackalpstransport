@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useEffect, useRef, type PointerEvent } from "react";
+import { useLang } from "@/components/site/lang";
 import { litPath, pointsOf, raise, toPath, yAt } from "./logo-motion";
 import { logoPaths } from "./logo";
 
@@ -20,6 +21,7 @@ const RAISE = { k: 170, c: 17 };
  * s'y trace avec les derniers pixels de la page (.footer-ridge dans globals.css).
  */
 export function LiveLogo({ size = "small", progress = false, wordmark = false, className = "", linkClassName = "" }: { size?: keyof typeof logoPaths; progress?: boolean; wordmark?: boolean; className?: string; linkClassName?: string }) {
+  const { t } = useLang();
   const p = logoPaths[size];
   const [left, top, width] = p.viewBox.split(" ").map(Number);
   const viewBox = wordmark ? `${left} ${top} ${width} ${200 - top}` : p.viewBox;
@@ -121,7 +123,7 @@ export function LiveLogo({ size = "small", progress = false, wordmark = false, c
   return (
     <Link
       href="/"
-      aria-label="Black Alps Transport, accueil"
+      aria-label={t("Black Alps Transport, accueil", "Black Alps Transport, home")}
       className={`live-logo relative block w-fit ${linkClassName}`}
       onPointerEnter={(e) => (e.pointerType === "mouse" ? enter(reached()) : tour())}
       onPointerMove={(e) => {

@@ -1,6 +1,7 @@
 import { Phone } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
-import { site, telHref } from "@/lib/site";
+import { pick, type Lang } from "@/lib/i18n";
+import { phoneIn, telHref } from "@/lib/site";
 import { DestinationLine } from "./destination-line";
 
 /**
@@ -9,18 +10,20 @@ import { DestinationLine } from "./destination-line";
  * `call` : la phrase invite à appeler, le téléphone est donc le bouton blanc, à toutes les tailles.
  */
 export function CtaBand({
+  lang,
   title,
   text = title
-    ? "Nous vous répondons avec le prix."
-    : "Indiquez le lieu, nous vous répondons avec le prix.",
+    ? pick(lang)("Nous vous répondons avec le prix.", "We reply with the price.")
+    : pick(lang)("Indiquez le lieu, nous vous répondons avec le prix.", "Tell us the place, we reply with the price."),
   href = "/reservation",
-  action = "Réserver un trajet",
+  action = pick(lang)("Réserver un trajet", "Book a ride"),
   call = false,
-}: { title?: string; text?: string; href?: string; action?: string; call?: boolean }) {
+}: { lang: Lang; title?: string; text?: string; href?: string; action?: string; call?: boolean }) {
+  const t = pick(lang);
   const phone = (
     // Dès que l'en-tête affiche le numéro (40rem), le bouton le répéterait.
     <ButtonLink href={telHref} variant={call ? "snow" : "ghost"} className={`nums ${call ? "" : "sm:hidden"}`}>
-      <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">Appeler le </span>{site.phone}
+      <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">{t("Appeler le", "Call")} </span>{phoneIn(lang)}
     </ButtonLink>
   );
   return (
@@ -28,7 +31,7 @@ export function CtaBand({
       <div className="wrap section-y">
         <div data-reveal>
           <div className="grid grid-cols-1 gap-x-12 gap-y-6 lg:grid-cols-12 lg:items-start xl:items-end">
-            <h2 className="display-xl max-w-[16ch] lg:col-span-7">{title ?? "Dites-nous où vous allez"}</h2>
+            <h2 className="display-xl max-w-[16ch] lg:col-span-7">{title ?? t("Dites-nous où vous allez", "Tell us where you’re going")}</h2>
             <div className="lg:col-span-5 xl:col-start-8">
               <p className="lead max-w-[44ch] text-neige/80">{text}</p>
               {title && (

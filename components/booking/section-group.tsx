@@ -59,7 +59,7 @@ export function SectionGroup({ draft: d, errors, onChange }: Props) {
                     on ? "border-neige bg-neige text-encre" : issue ? "border-neige/15 text-neige/60" : "border-neige/25 peer-hover:border-neige"
                   }`}
                 >
-                  <Photo
+                  <Photo lang={lang}
                     name={portraits[v.id]} alt="" sizes="(max-width: 767px) 46vw, 230px" className="booking-car w-full"
                     imgClassName={`transition-[opacity,filter] duration-300 ${issue ? "opacity-30 grayscale" : on ? "" : "opacity-70 group-hover/car:opacity-100"}`}
                   />

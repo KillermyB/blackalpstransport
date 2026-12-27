@@ -2,20 +2,22 @@
 
 import { Play, Square } from "lucide-react";
 import { memo, useCallback, useEffect, useRef, useState, type Ref } from "react";
+import { useLang } from "@/components/site/lang";
 import { ButtonLink } from "@/components/ui/button";
-import { destinations, type Destination } from "@/lib/routes";
+import { destinations as all, destinationsIn, type Destination } from "@/lib/routes";
 import { formatAlt, formatDuration, highest, sample } from "./geometry";
 import { ProfileChart, altOnLine } from "./profile-chart";
 import { kmAt, minutesAt, passage, tripHref } from "./trip";
+import { localize } from "@/lib/i18n";
 import "./profile.css";
 
-const profiles = new Map(destinations.map((d) => [d.id, sample(d)]));
+const profiles = new Map(all.map((d) => [d.id, sample(d)]));
 const altsOf = (d: Destination) => profiles.get(d.id)!;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Chaque destination a son adresse, `/#trajet-zermatt` : on peut l'envoyer, et la retrouver au retour. */
 const anchor = (d: Destination) => `trajet-${d.id}`;
-const fromHash = () => destinations.find((d) => `#${anchor(d)}` === location.hash);
+const fromHash = (destinations: Destination[]) => destinations.find((d) => `#${anchor(d)}` === location.hash);
 
 /** Ce qui est dessiné : la forme du profil et la position sur la route, de 0 (Granges) à 1 (arrivée). */
 type View = { alts: number[]; f: number };
@@ -47,14 +49,15 @@ type ChoiceProps = { id: string; list: Ref<HTMLDivElement>; onChoose: (d: Destin
 
 /** La liste des destinations. À part, pour ne pas être recalculée à chaque image pendant que la route se fait. */
 const Choice = memo(function Choice({ id, list, onChoose, onPeek }: ChoiceProps) {
+  const { lang, t } = useLang();
   return (
     <fieldset className="profile-choice min-w-0">
-      <legend className="sr-only">Destination au départ de Granges</legend>
+      <legend className="sr-only">{t("Destination au départ de Granges", "Destination from Granges")}</legend>
       <div
         ref={list}
         className="profile-tabs relative -mx-[clamp(1.25rem,4vw,4rem)] flex overflow-x-auto overscroll-x-contain px-[clamp(1.25rem,4vw,4rem)] max-lg:gap-x-6 lg:mx-0 lg:block lg:overflow-visible lg:border-t lg:border-neige/15 lg:px-0"
       >
-        {destinations.map((x) => (
+        {destinationsIn(lang).map((x) => (
           <label
             key={x.id}
             onPointerEnter={(e) => e.pointerType === "mouse" && onPeek(x.id)}
@@ -84,6 +87,8 @@ const Choice = memo(function Choice({ id, list, onChoose, onPeek }: ChoiceProps)
 
 /** Signature du site : la route du trajet choisi, que l'on parcourt du doigt, l'altitude sous les yeux. */
 export function ProfileExplorer() {
+  const { lang, t } = useLang();
+  const destinations = destinationsIn(lang);
   const [d, setD] = useState(destinations[0]);
   // Rendu du serveur, et état sans JavaScript : le trajet est fait, le point est à l'arrivée.
   const [view, setView] = useState<View>(() => ({ alts: altsOf(destinations[0]), f: 1 }));
@@ -176,7 +181,7 @@ export function ProfileExplorer() {
       io.disconnect();
       cancelAnimationFrame(frame.current);
     };
-  }, [drive, show]);
+  }, [drive, show, destinations]);
 
   const select = useCallback((next: Destination) => {
     touched.current = true;
@@ -193,7 +198,7 @@ export function ProfileExplorer() {
   // Un lien reçu, un retour en arrière ou une adresse modifiée à la main montrent la bonne route.
   useEffect(() => {
     const read = () => {
-      const next = fromHash();
+      const next = fromHash(destinations);
       if (next) select(next);
     };
     const first = requestAnimationFrame(read);
@@ -202,7 +207,7 @@ export function ProfileExplorer() {
       cancelAnimationFrame(first);
       removeEventListener("hashchange", read);
     };
-  }, [select]);
+  }, [select, destinations]);
 
   const choose = useCallback((next: Destination) => {
     select(next);
@@ -215,11 +220,11 @@ export function ProfileExplorer() {
     show({ alts: altsOf(d), f });
   };
 
-  const now = passage(d, view.f * d.km);
+  const now = passage(d, view.f * d.km, lang);
   // Pendant que la crête change de forme, le chiffre suit le tracé affiché.
   const alt = view.alts === altsOf(d) ? now.alt : Math.round(altOnLine(view.alts, view.f) / 10) * 10;
   const arrived = view.f === 1;
-  const plays = ["Arrêter", "Continuer la route", "Faire la route"];
+  const plays = t(["Arrêter", "Continuer la route", "Faire la route"], ["Stop", "Keep driving", "Drive the route"]);
   const play = plays[playing ? 0 : halted && view.f > 0 && !arrived ? 1 : 2];
   const top = highest(d);
 
@@ -228,7 +233,7 @@ export function ProfileExplorer() {
       {destinations.map((x) => <span key={x.id} id={anchor(x)} className="absolute top-0 scroll-mt-16" />)}
       <div className="wrap">
         <div data-reveal>
-          <h2 id="trajets-titre" className="display-lg">Distances et durées depuis Granges</h2>
+          <h2 id="trajets-titre" className="display-lg">{t("Distances et durées depuis Granges", "Distances and times from Granges")}</h2>
         </div>
 
         <div className="profile-grid mt-8 grid gap-x-14 gap-y-7 max-sm:gap-y-3 lg:mt-10 lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] xl:gap-x-20">
@@ -265,22 +270,25 @@ export function ProfileExplorer() {
                   ))}
                 </span>
               </button>
-              <ButtonLink href={tripHref(d)} className="max-sm:w-full">Réserver ce trajet</ButtonLink>
+              <ButtonLink href={tripHref(d)} className="max-sm:w-full">{t("Réserver ce trajet", "Book this ride")}</ButtonLink>
             </div>
 
             <p aria-live="polite" className="sr-only">
-              {changed && `${d.name}\u00A0: ${d.km} kilomètres, ${formatDuration(d.minutes)}, point le plus haut ${top.alt} mètres.`}
+              {changed && t(
+                `${d.name}\u00A0: ${d.km} kilomètres, ${formatDuration(d.minutes)}, point le plus haut ${top.alt} mètres.`,
+                `${d.name}: ${d.km} kilometres, ${formatDuration(d.minutes)}, highest point ${top.alt} metres.`,
+              )}
             </p>
           </div>
 
-          <p className="small max-w-[60ch] text-brume max-sm:mt-4 lg:col-start-1 lg:row-start-2 lg:self-end">Durées indicatives, sans trafic.</p>
+          <p className="small max-w-[60ch] text-brume max-sm:mt-4 lg:col-start-1 lg:row-start-2 lg:self-end">{t("Durées indicatives, sans trafic.", "Approximate times, without traffic.")}</p>
         </div>
         <noscript>
           <style>{".profile-choice,.profile-play{display:none}"}</style>
           <ul className="mt-12 grid gap-x-14 border-t border-neige/15 sm:grid-cols-2">
             {destinations.map((x) => (
               <li key={x.id} className="border-b border-neige/15">
-                <a href={tripHref(x)} className="nums flex min-h-12 items-center justify-between gap-4">
+                <a href={localize(lang, tripHref(x))} className="nums flex min-h-12 items-center justify-between gap-4">
                   {x.name} <span className="text-brume">{x.km}&nbsp;km, {formatDuration(x.minutes)}</span>
                 </a>
               </li>

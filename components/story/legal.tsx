@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 import { CtaBand } from "@/components/site/cta-band";
+import { pick, type Lang } from "@/lib/i18n";
 import { LegalToc } from "./legal-toc";
 
 export type LegalSection = { id: string; title: string; body: ReactNode };
 
 /** Mise en page de lecture : sommaire à gauche, texte à droite. */
-export function LegalPage({ title, lead, updated, sections }: {
-  title: string; lead: string; updated: string; sections: LegalSection[];
+export function LegalPage({ lang, title, lead, updated, sections }: {
+  lang: Lang; title: string; lead: string; updated: string; sections: LegalSection[];
 }) {
+  const t = pick(lang);
   return (
     <>
       <section className="bg-laque text-neige">
@@ -18,9 +20,9 @@ export function LegalPage({ title, lead, updated, sections }: {
       </section>
       <section className="bg-neige">
         <div className="wrap section-y grid gap-x-12 gap-y-14 lg:grid-cols-12">
-          <nav aria-label="Sommaire" className="lg:col-span-4">
+          <nav aria-label={t("Sommaire", "Contents")} className="lg:col-span-4">
             <div className="lg:sticky lg:top-28">
-              <h2 className="font-medium">Sur cette page</h2>
+              <h2 className="font-medium">{t("Sur cette page", "On this page")}</h2>
               <LegalToc items={sections.map(({ id, title }) => ({ id, title }))} />
             </div>
           </nav>
@@ -43,10 +45,11 @@ export function LegalPage({ title, lead, updated, sections }: {
         </div>
       </section>
       <CtaBand
-        title="Une question sur ces pages&nbsp;?"
-        text="Écrivez-nous ou appelez-nous."
+        lang={lang}
+        title={t("Une question sur ces pages\u00A0?", "A question about these pages?")}
+        text={t("Écrivez-nous ou appelez-nous.", "Write to us or give us a call.")}
         href="/contact"
-        action="Nous écrire"
+        action={t("Nous écrire", "Write to us")}
       />
     </>
   );

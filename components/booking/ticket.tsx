@@ -60,7 +60,7 @@ export function Arrival({ draft, long, children }: { draft: Draft; /** Un paragr
     <div className="booking-panel trip-end text-center" data-long={long || undefined} data-legs={draft.type === "aller-retour" ? 2 : 1}>
       <div className="relative mx-auto max-w-[60rem]">
         <div ref={photo} className="trip-photo">
-          <Photo name={view} focus={framing[view]} alt="" sizes="(max-width: 767px) 92vw, (max-height: 736px) 440px, 576px" className="size-full" priority />
+          <Photo lang={lang} name={view} focus={framing[view]} alt="" sizes="(max-width: 767px) 92vw, (max-height: 736px) 440px, 576px" className="size-full" priority />
         </div>
         <svg ref={road} viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true" fill="none" className="booking-relief absolute inset-x-0 bottom-0 w-full overflow-visible">
           <path d={`${path} L1200,226 L0,226 Z`} fill="var(--color-laque)" />
