@@ -49,7 +49,7 @@ export function Booking() {
         <div className="grid gap-x-12 gap-y-5 lg:grid-cols-12 lg:items-end">
           <h2 id="lm-message" tabIndex={-1} className="display-lg max-w-[12ch] outline-none lg:col-span-6">Réservez par WhatsApp</h2>
           <p className="max-w-[42ch] text-granit lg:col-span-5 lg:col-start-8">
-            Recopiez ce que vous avez lu dans la story.
+            Reprenez les détails de la story.
           </p>
         </div>
         <div role="group" aria-labelledby="lm-message" onKeyDown={onKeyDown} className="lm-letter">
@@ -82,7 +82,7 @@ export function Booking() {
             <MessageCircle aria-hidden size={20} strokeWidth={1.5} /> Envoyer par WhatsApp
           </ButtonLink>
           <p className="max-w-[48ch] text-granit">
-            Les offres dépendent des disponibilités. Celle que vous avez vue peut déjà être prise.
+            L’offre que vous avez vue peut déjà être prise.
           </p>
         </div>
       </div>

@@ -33,7 +33,7 @@ export function LastMinuteOpening() {
             <ButtonLink href={site.instagram} variant="snow">
               Voir les offres sur Instagram <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
             </ButtonLink>
-            <ToMessage>Réserver une offre vue</ToMessage>
+            <ToMessage>Réserver une offre</ToMessage>
           </div>
         </div>
       </div>

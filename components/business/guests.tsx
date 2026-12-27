@@ -7,7 +7,7 @@ export function Guests() {
       <div className="wrap guests">
         <div className="guests-text">
           <h2 id="invites" className="display-xl" data-reveal>L’accueil de vos&nbsp;invités</h2>
-          <p id="panneau" className="lead max-w-[34ch]">Souhaitez-vous que le chauffeur les attende avec un panneau&nbsp;? Écrivez le nom directement dessus.</p>
+          <p id="panneau" className="lead max-w-[34ch]">Un panneau à leur nom à l’arrivée&nbsp;? <span className="whitespace-nowrap">Écrivez-le</span> directement&nbsp;dessus.</p>
         </div>
         <NameBoard />
       </div>

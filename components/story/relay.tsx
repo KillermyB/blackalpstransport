@@ -83,7 +83,7 @@ export function Relay() {
                   </li>
                   <li className="relay-2026">
                     <h3>2026</h3>
-                    <p>Je reprends l’entreprise. Elle s’appelle désormais <span className="whitespace-nowrap">Black Alps Transport.</span></p>
+                    <p>Je prends la suite. L’entreprise devient <span className="whitespace-nowrap">Black Alps Transport.</span></p>
                   </li>
                 </ol>
               </div>

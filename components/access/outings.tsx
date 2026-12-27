@@ -15,7 +15,7 @@ export function Outings({ booking }: { booking: string }) {
             <p className="display-md mt-6 max-w-[26ch] lg:mt-8">
               Un rendez-vous médical, des courses, un concert, un repas de famille.
             </p>
-            <p className="lead mt-6 max-w-[34ch] text-neige/80">Nous vérifions la disponibilité et vous donnons le prix.</p>
+            <p className="lead mt-6 max-w-[34ch] text-neige/80">Nous vous répondons avec le prix.</p>
             <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow">
               <ButtonLink href={booking} variant="snow" className="min-h-16 text-[1.125rem]!">Réserver le Sprinter adapté</ButtonLink>
               <ButtonLink href={telHref} variant="ghost" className="nums min-h-16 text-[1.125rem]! lg:hidden">

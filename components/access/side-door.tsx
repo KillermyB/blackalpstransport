@@ -19,7 +19,7 @@ export function SideDoor() {
             <span className="block">qu’il vous faut</span>
           </h2>
           <p data-reveal className="lead mt-6 max-w-[36ch] text-neige/80 lg:mt-8">
-            Pour les personnes qui marchent, la porte latérale a un marchepied. <span className="whitespace-nowrap">Dites-nous</span> comment vous montez à bord.
+            Si vous marchez, montez par la porte latérale&nbsp;: elle a un&nbsp;marchepied.
           </p>
         </div>
       </div>

@@ -19,8 +19,8 @@ export default function LastMinutePage() {
       <Stories />
       <Booking />
       <CtaBand
-        title="Un autre jour, une autre heure"
-        text="Hors de ces offres, vous choisissez votre date, votre heure et votre véhicule."
+        title={"Un autre jour, une autre heure\u00A0?"}
+        text="Hors Last Minute, vous choisissez la date, l’heure et le véhicule."
       />
     </>
   );

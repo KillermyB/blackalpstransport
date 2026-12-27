@@ -11,8 +11,8 @@ import { DestinationLine } from "./destination-line";
 export function CtaBand({
   title,
   text = title
-    ? "Nous vérifions la disponibilité et vous donnons le prix."
-    : "Commencez par le lieu. Nous vérifions la disponibilité et vous donnons le prix.",
+    ? "Nous vous répondons avec le prix."
+    : "Indiquez le lieu, nous vous répondons avec le prix.",
   href = "/reservation",
   action = "Réserver un trajet",
   call = false,
