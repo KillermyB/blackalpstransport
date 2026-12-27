@@ -11,7 +11,7 @@ const etroit = localFont({ src: "../../app/fonts/archivo-etroit.woff2", weight: 
 const lines = [
   { href: "/last-minute", title: "Last Minute", text: "Jusqu’à 50\u00A0% sur une sélection de trajets" },
   { href: "/flotte", title: "La flotte", text: "Jusqu’à 16\u00A0passagers" },
-  { href: "/notre-histoire", title: "Notre histoire", text: "Du père à la\u00A0fille" },
+  { href: "/notre-histoire", title: "Notre histoire", text: "De père à\u00A0fille" },
 ];
 
 /**

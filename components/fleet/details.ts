@@ -12,4 +12,4 @@ export const withArticle: Record<VehicleId, string> = {
 };
 
 /** Annoncé par l’entreprise sur son compte Instagram en 2026. */
-export const newClasseS = "Nouveau modèle\u00A02026. À\u00A0notre connaissance, la première en\u00A0Valais.";
+export const newClasseS = "Modèle\u00A02026, à\u00A0notre connaissance la première en\u00A0Valais.";

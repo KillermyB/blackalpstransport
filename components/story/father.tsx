@@ -19,8 +19,8 @@ export function Father() {
           <h2 id="pere-titre" className="display-lg max-w-[13ch] lg:text-[clamp(2.5rem,4.1vw,4.25rem)]">Mon père a plus de vingt ans de métier</h2>
           <div data-reveal className="max-w-[38ch] text-neige/80">
             <p>
-              Il travaillait déjà dans le transport avant d’avoir sa propre entreprise. Au fil des années, il a
-              renouvelé la flotte avec des véhicules haut de gamme.
+              Il travaillait déjà dans le transport avant d’ouvrir son entreprise. Au fil des ans, sa flotte est montée
+              en&nbsp;gamme.
             </p>
             <TextLink href="/flotte" className="mt-4 text-neige">Voir la flotte</TextLink>
           </div>

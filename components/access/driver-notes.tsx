@@ -39,7 +39,7 @@ export function DriverNotes() {
           className="grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-2 xl:gap-x-20"
         >
           <div className="grid content-start gap-10 lg:gap-9">
-            <h2 id="notes-titre" className="display-xl max-w-[13ch]">Ce qu’il faut dire au chauffeur</h2>
+            <h2 id="notes-titre" className="display-xl max-w-[13ch]">Ce que le chauffeur doit savoir</h2>
             <Group legend="Quel fauteuil&nbsp;?">
               <Choices name="fauteuil" options={chairs} className="sm:grid-cols-[auto_auto_auto]" />
             </Group>

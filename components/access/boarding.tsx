@@ -6,8 +6,8 @@ import { Lift } from "@/components/access/lift";
 /** `time` : durée du geste. Avec les pauses, les trois tiennent en moins de cinq secondes. */
 const steps = [
   { text: "La plateforme descend jusqu’au sol.", time: 1200 },
-  { text: "Vous vous y placez avec votre fauteuil.", time: 1800 },
-  { text: "Elle monte au niveau du plancher.", time: 1200 },
+  { text: "Vous avancez dessus avec votre fauteuil.", time: 1800 },
+  { text: "Elle vous monte au niveau du plancher.", time: 1200 },
 ] as const;
 const PAUSE = 200;
 const CUT = 140;

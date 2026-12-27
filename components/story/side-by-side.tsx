@@ -19,8 +19,7 @@ export function SideBySide() {
         </div>
         <div data-reveal className="mt-10 max-w-[38ch] space-y-5 lg:order-1 lg:col-span-4 lg:mb-9 lg:mt-12 lg:self-end">
           <p className="lead lg:display-md lg:text-balance">
-            J’ai changé le nom, mais l’entreprise reste familiale, avec les mêmes exigences&nbsp;: le sérieux, la
-            confiance, le confort, la sécurité et&nbsp;le&nbsp;respect.
+            Le nom a changé, pas les exigences&nbsp;: sérieux, confiance, confort, sécurité et&nbsp;respect.
           </p>
         </div>
       </div>

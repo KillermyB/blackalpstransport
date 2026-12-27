@@ -24,7 +24,7 @@ export function AccessHero({ booking }: { booking: string }) {
         </h1>
         <div className="mt-6 grid grid-cols-1 gap-x-10 gap-y-6 lg:mt-auto lg:w-[55%] lg:pt-6 min-[72rem]:grid-cols-[minmax(0,1fr)_auto]">
           <p className="max-w-[34ch] text-encre/85">
-            Transport de personnes à mobilité réduite (PMR) et de seniors, à&nbsp;Sion, à&nbsp;Sierre et en&nbsp;Valais.
+            Transport de personnes à mobilité réduite (PMR) et de seniors, à&nbsp;Sion, à&nbsp;Sierre et dans tout le&nbsp;Valais.
           </p>
           <div>
             <h2 className="sr-only">Pour réserver</h2>

@@ -10,8 +10,7 @@ export function Granges() {
         <div data-reveal>
           <h2 className="display-lg">Nous sommes <br className="max-sm:hidden" />à&nbsp;Granges</h2>
           <p className="mt-5 max-w-[34ch] text-neige/80">
-            Le village est dans la plaine du Rhône, entre Sierre et Sion. Nous roulons en Valais, dans toute la Suisse et
-            à l’étranger.
+            Dans la plaine du Rhône, entre Sierre et Sion. Nous roulons dans toute la Suisse et à&nbsp;l’étranger.
           </p>
         </div>
       </div>

@@ -8,7 +8,7 @@ import { SideBySide } from "@/components/story/side-by-side";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Notre histoire, de père en fille",
+  title: "Notre histoire, de père à fille",
   description:
     "À Granges, en Valais, Emi a repris en 2026 l’entreprise de transport de son père, qui a plus de vingt ans de métier.",
   alternates: { canonical: `${site.url}/notre-histoire` },
