@@ -150,6 +150,8 @@ describe("jeton", () => {
     const opened = tokens.openToken(jeton, now);
     assert.ok(opened.ok);
     assert.deepEqual(opened.token.trip, trip);
+    const both = tokens.openToken(tokens.sealToken({ ...base, trip: { ...trip, volRetour: "LX 2" } })!, now);
+    assert.ok(both.ok && both.token.trip.volRetour === "LX 2");
     assert.match(jeton, /^[\w-]+$/);
     assert.ok(jeton.length < 600, String(jeton.length));
     assert.notEqual(jeton, tokens.sealToken(base));

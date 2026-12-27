@@ -80,7 +80,7 @@ export function TripLines({ draft: d }: { draft: Draft }) {
   const lasting = `${d.dureeHeures}\u00A0heures`;
   const vehicle = d.vehicule && shortName(d.vehicule);
   const people = `${d.passagers}\u00A0passager${d.passagers > 1 ? "s" : ""}${d.fauteuils ? `, dont ${d.fauteuils} en fauteuil roulant` : ""}`;
-  const noted = trip.filter((r) => ["Programme", "Panneau", "Vol ou train", "Bagages"].includes(r.label));
+  const noted = trip.filter((r) => ["Programme", "Panneau", "Bagages"].includes(r.label) || r.label.startsWith("Vol ou train"));
   return (
     <div className="nums mx-auto max-w-[60rem] text-balance [overflow-wrap:anywhere]">
       <p className="trip-line font-medium">{chartered ? `${tripTypeLabels[d.type]}, ${from}` : `${from} → ${to}`}</p>

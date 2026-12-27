@@ -1,4 +1,5 @@
 import { bookingConfig, bookingSchema, tripTypes, type BookingInput, type TripType } from "@/lib/booking/types";
+import { flightRows } from "@/lib/booking/flights";
 import { cleanPasted, normalize, wholeCharacters } from "@/lib/booking/clean";
 import { fleet, shortName, vehicleById, type Vehicle, type VehicleId } from "@/lib/fleet";
 import { site } from "@/lib/site";
@@ -14,6 +15,8 @@ export type Draft = {
   passagers: number;
   fauteuils: number;
   vol: string;
+  /** Aller-retour seulement ; `vol` est alors celui de l'aller */
+  volRetour: string;
   bagages: string;
   dureeHeures: number;
   vehicule: VehicleId | null;
@@ -35,7 +38,7 @@ export const tripTypeLabels: Record<TripType, string> = {
 };
 
 export const emptyDraft: Draft = {
-  type: "aller-simple", depart: "", arrivee: "", panneau: "", passagers: 2, fauteuils: 0, vol: "", bagages: "", dureeHeures: 4,
+  type: "aller-simple", depart: "", arrivee: "", panneau: "", passagers: 2, fauteuils: 0, vol: "", volRetour: "", bagages: "", dureeHeures: 4,
   vehicule: "classe-v", choisi: false, date: "", heure: "", retourDate: "", retourHeure: "",
 };
 export const emptyContact: Contact = { nom: "", email: "", telephone: "", message: "", ba_controle: "" };
@@ -115,6 +118,7 @@ export function readDraft(raw: Raw, today: LocalDate): Partial<Draft> {
     passagers: int(raw.passagers, 1, MAX_PASSENGERS),
     fauteuils: int(raw.fauteuils ?? (raw.vehicule === "pmr" ? 1 : undefined), 0, MAX_WHEELCHAIRS),
     vol: str(raw.vol, 40),
+    volRetour: str(raw.volRetour, 40),
     bagages: str(raw.bagages, 120),
     dureeHeures: int(raw.dureeHeures, 2, 14),
     vehicule: fleet.find((v) => v.id === raw.vehicule)?.id,
@@ -258,6 +262,7 @@ export function toInput(d: Draft, c: Contact): BookingInput {
     ...(d.type === "aller-retour" && {
       retourDate: d.retourDate || undefined,
       retourHeure: d.retourHeure || undefined,
+      volRetour: showsTransportNumber(d) ? d.volRetour : "",
     }),
     ...(d.type === "mise-a-disposition" && { dureeHeures: d.dureeHeures }),
     vehicule: d.vehicule as VehicleId,
@@ -275,14 +280,14 @@ export function toInput(d: Draft, c: Contact): BookingInput {
 /** Ordre des champs dans la page. */
 export const fieldOrder: FieldName[] = [
   "type", "depart", "arrivee", "date", "heure", "dureeHeures", "retourDate", "retourHeure",
-  "passagers", "fauteuils", "vehicule", "nom", "telephone", "email", "vol", "bagages", "message",
+  "passagers", "fauteuils", "vehicule", "nom", "telephone", "email", "vol", "volRetour", "bagages", "message",
 ];
 /** Champ en erreur le plus haut dans la page. */
 export const firstError = (errors: Errors) => fieldOrder.find((f) => errors[f]);
 
 const valid = {
   depart: "Granges", arrivee: "Sion", date: "2030-01-01", heure: "10:00", vehicule: "classe-v", passagers: 1,
-  fauteuils: 0, bagages: "", vol: "", nom: "Black Alps", email: "a@example.com", telephone: "0790000000", message: "", ba_controle: "",
+  fauteuils: 0, bagages: "", vol: "", volRetour: "", nom: "Black Alps", email: "a@example.com", telephone: "0790000000", message: "", ba_controle: "",
 } as const;
 
 /**
@@ -337,7 +342,7 @@ export function tripRows(d: Draft): { trip: Row[]; schedule: Row[] } {
       ["Départ", d.depart.trim()],
       [chartered ? "Programme" : "Arrivée", d.arrivee.trim()],
       ["Panneau", d.panneau],
-      ["Vol ou train", showsTransportNumber(d) && d.vol.trim()],
+      ...(showsTransportNumber(d) ? flightRows(d) : []).map((r): [string, string] => [r.label, r.value.trim()]),
       ["Passagers", people],
       ["Bagages", d.bagages.trim()],
     ]),

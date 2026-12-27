@@ -45,6 +45,7 @@ const geneve: TripMail = {
   vehicule: "classe-s",
   passagers: 2,
   vol: "LX 0000",
+  volRetour: "LX 0001",
   bagages: "",
 };
 const chartered: TripMail = {

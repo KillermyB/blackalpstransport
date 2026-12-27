@@ -187,11 +187,11 @@ html:has(.site-menu[open]) { overflow: hidden; }
 .btn::before {
   content: "";
   position: absolute;
-  inset: -1px -25%;
+  inset: -1px -1.25rem;
   z-index: -1;
-  background: var(--btn-fill);
-  transform: translateX(-102%) skewX(-28deg);
-  transition: transform 420ms var(--ease-route);
+  /* Le biais est dans un fond qui glisse, pas dans un transform : pendant un transform, Safari n'applique plus la fusion de .btn-invert et le mot disparaît sous l'aplat. */
+  background: linear-gradient(118deg, var(--btn-fill) 50%, transparent calc(50% + 1px)) 100% 0 / 250% 100% no-repeat;
+  transition: background-position 420ms var(--ease-route);
 }
 /* Le biais passe par-dessus et inverse tout ce qu'il couvre : chaque lettre est coupée au bon endroit, comme les chiffres de Notre histoire. */
 .btn-invert::before { z-index: 1; mix-blend-mode: difference; }
@@ -236,7 +236,7 @@ html:has(.site-menu[open]) { overflow: hidden; }
 
 @media (hover: hover) and (pointer: fine) {
   .btn:hover { color: var(--btn-ink); }
-  .btn:hover::before { transform: skewX(-28deg); }
+  .btn:hover::before { background-position: 0 0; }
   :is(a, button, summary):hover > .nav-label::after { transform: none; transform-origin: left; }
   .trace-row:hover::after { transform: none; transform-origin: left; }
   .trace-row:hover > :first-child { translate: 0.5rem 0; }

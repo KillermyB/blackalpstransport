@@ -40,6 +40,23 @@ it("une case vide n’est pas une faute de frappe", () => {
   assert.deepEqual(schemaErrors(trip, { ...contact, email: "marie@", telephone: "abc" }), { email: "Vérifiez l’adresse e-mail.", telephone: "Vérifiez le numéro de téléphone." });
 });
 
+describe("vols d’un aller-retour", () => {
+  const d = { ...emptyDraft, type: "aller-retour", depart: "Sion", arrivee: "Genève Aéroport", vol: "LX 1", volRetour: "LX 2" } as const;
+  const said = (over: object) => tripRows({ ...d, ...over }).trip.filter((r) => r.label.startsWith("Vol")).map((r) => `${r.label} ${r.value}`);
+  it("dit lequel est à l’aller et lequel au retour, même s’il n’y en a qu’un", () => {
+    assert.deepEqual(said({}), ["Vol ou train aller LX 1", "Vol ou train retour LX 2"]);
+    assert.deepEqual(said({ vol: " " }), ["Vol ou train retour LX 2"]);
+    assert.match(whatsappMessage(d, emptyContact), /Vol ou train aller\u00A0: LX 1\nVol ou train retour\u00A0: LX 2/);
+  });
+  it("oublie le second pour un aller simple, et les deux sans aéroport ni gare", () => {
+    assert.deepEqual(said({ type: "aller-simple" }), ["Vol ou train LX 1"]);
+    assert.equal(toInput({ ...d, type: "aller-simple" }, emptyContact).volRetour, undefined);
+    assert.deepEqual(said({ arrivee: "Verbier" }), []);
+    assert.equal(toInput({ ...d, arrivee: "Verbier" }, emptyContact).volRetour, "");
+    assert.equal(toInput(d, emptyContact).volRetour, "LX 2");
+  });
+});
+
 it("demande le numéro de vol pour Malpensa", () => {
   assert.equal(showsTransportNumber({ depart: "Milan Malpensa", arrivee: "Verbier" }), true);
 });

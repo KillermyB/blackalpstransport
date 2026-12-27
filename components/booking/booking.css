@@ -43,7 +43,9 @@
 .contact-card { --rest: 26.625rem; --most: 10rem; }
 .contact-card[data-cells="1"] { --rest: 31rem; }
 .contact-card[data-cells="2"] { --rest: 33.625rem; }
+.contact-card[data-cells="2"]:not([data-linked]) { --rest: 35rem; }
 .contact-card[data-cells="3"] { --rest: 37.375rem; }
+.contact-card[data-cells="4"] { --rest: 41.125rem; }
 .contact-sheet { padding: 0.375rem; border-radius: var(--radius-card); background: var(--color-neige); color: var(--color-encre); }
 .name-sign {
   display: grid;
@@ -94,14 +96,20 @@ textarea.contact-input { height: auto; min-height: 2.8em; max-height: 9.8em; lin
 @media (hover: hover) and (pointer: fine) {
   .name-sign:hover .name-sign-room::after, .contact-cell:hover::after { transform: none; transform-origin: left; }
 }
-@media (max-width: 39.99rem) { .contact-card[data-cells="3"] .contact-cell { padding-block: 0.5rem; } }
+@media (max-width: 39.99rem) { .contact-card:is([data-cells="3"], [data-cells="4"], [data-cells="2"]:not([data-linked])) .contact-cell { padding-block: 0.5rem; } }
 @media (min-width: 40rem) {
   .contact-card { --rest: 23.75rem; --most: 12.5rem; }
   .contact-card[data-cells="1"] { --rest: 28.25rem; }
   .contact-card:is([data-cells="2"], [data-cells="3"]) { --rest: 26.875rem; }
+  /* Sans agenda, les deux vols sont côte à côte, et la note prend une ligne de plus. */
+  .contact-card[data-cells="2"]:not([data-linked]) { --rest: 28.25rem; }
   .contact-cells { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .contact-cell + .contact-cell { border-left: 1px solid rgb(15 15 15 / 0.12); }
   .contact-sheet > .contact-cells:first-child > .contact-cell { border-top: 0; }
+  /* Quatre cases : le contact, puis les deux vols dessous. */
+  .contact-card[data-cells="4"] { --rest: 30.625rem; }
+  .contact-card[data-cells="4"] .name-sign + .contact-cells { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contact-card[data-cells="4"] .contact-cell:nth-child(3) { border-left: 0; }
 }
 /* La demande part : le nom reste sur le panneau, le reste s'efface. */
 .contact-cells, .contact-rest { transition: opacity 200ms; }

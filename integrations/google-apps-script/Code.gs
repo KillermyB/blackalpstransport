@@ -484,7 +484,7 @@ function titre_(r, t) {
 function description_(r, t) {
   const lignes = [['Référence', r.reference], ['Trajet', TYPES[r.type] + (r.type === 'aller-retour' ? ', ' + t.sens : '')]]
     .concat([['Départ', t.depart], ['Arrivée', t.arrivee]])
-    .concat(detailsVoyage_(r))
+    .concat(detailsVoyage_(r, t.sens))
     .concat(detailsClient_(r));
   const vide = [t.avant && t.avant + ' min avant', t.apres && t.apres + ' min après'].filter(Boolean).join(' et ');
   return pourAgenda_(
@@ -646,6 +646,7 @@ function lireReservation_(d) {
     fauteuils: Number(d.fauteuils) || 0,
     bagages: ligne_(d.bagages, 120),
     vol: ligne_(d.vol, 40),
+    volRetour: ligne_(d.volRetour, 40),
     nom: ligne_(d.nom, 100),
     email: email_(d.email),
     telephone: ligne_(d.telephone, 30),
@@ -665,14 +666,18 @@ function lireReservation_(d) {
   return valide ? r : null;
 }
 
-function detailsVoyage_(r) {
+/** `sens` : pour un seul des deux trajets d'un aller-retour, dont on ne donne alors que le vol. */
+function detailsVoyage_(r, sens) {
+  const vols =
+    r.type === 'aller-retour' && !sens
+      ? [['Vol ou train aller', r.vol], ['Vol ou train retour', r.volRetour]]
+      : [['Vol ou train', sens === 'retour' ? r.volRetour : r.vol]];
   return [
     ['Véhicule', r.vehiculeNom],
     ['Passagers', String(r.passagers)],
     ['Fauteuils roulants', r.fauteuils ? String(r.fauteuils) : ''],
     ['Bagages', r.bagages],
-    ['Vol ou train', r.vol],
-  ];
+  ].concat(vols);
 }
 
 /** Le nom du panneau d'accueil arrive en première ligne du message : le chauffeur doit le voir sans le chercher. */
