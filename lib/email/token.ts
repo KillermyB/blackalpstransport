@@ -39,6 +39,7 @@ const trip = z.strictObject({
   fauteuils: z.number().int().min(0).max(4),
   bagages: text(120),
   vol: text(40),
+  volRetour: text(40).optional(),
   nom: text(100),
   email: z.email().max(160),
   telephone: text(30),

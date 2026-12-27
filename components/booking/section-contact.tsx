@@ -54,11 +54,13 @@ export function SectionContact({ draft: d, contact: c, errors, linked, onDraft, 
   const [more, setMore] = useState(!!d.bagages);
   const extra = useRef<HTMLDivElement>(null);
   const travels = showsTransportNumber(d);
-  const cells = (linked ? 2 : 0) + (travels ? 1 : 0);
+  const back = travels && d.type === "aller-retour";
+  const cells = (linked ? 2 : 0) + (travels ? 1 : 0) + (back ? 1 : 0);
+  const number = { optional: true, type: "text", placeholder: "Par exemple LX\u00A01234", maxLength: 40, autoComplete: "off", autoCapitalize: "characters", spellCheck: false } as const;
   const [phoneLeft, setPhoneLeft] = useState(false);
   const abroad = phoneLeft && !errors.telephone && hasEnoughDigits(c.telephone) && !international(c.telephone);
   return (
-    <div className={`contact-card mx-auto ${linked ? "max-w-[46rem]" : "max-w-[34rem]"}`} data-cells={cells}>
+    <div className={`contact-card mx-auto ${linked ? "max-w-[46rem]" : "max-w-[34rem]"}`} data-cells={cells} data-linked={linked || undefined}>
       <div className="contact-sheet">
         <NameSign
           id={fieldId("nom")} name="nom" enterKeyHint={cells ? "next" : "send"} invalid={!!errors.nom}
@@ -80,14 +82,20 @@ export function SectionContact({ draft: d, contact: c, errors, linked, onDraft, 
             )}
             {travels && (
               <Cell
-                name="vol" label="Vol ou train" optional type="text" placeholder="Par exemple LX&nbsp;1234" maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="send"
+                {...number} name="vol" label={back ? "Vol ou train aller" : "Vol ou train"} enterKeyHint={back ? "next" : "send"}
                 value={d.vol} onValue={(vol) => onDraft({ vol })} error={errors.vol}
+              />
+            )}
+            {back && (
+              <Cell
+                {...number} name="volRetour" label="Vol ou train retour" enterKeyHint="send"
+                value={d.volRetour} onValue={(volRetour) => onDraft({ volRetour })} error={errors.volRetour}
               />
             )}
           </div>
         )}
       </div>
-      <CardErrors errors={errors} names={["nom", "telephone", "email", "vol"]} />
+      <CardErrors errors={errors} names={["nom", "telephone", "email", "vol", "volRetour"]} />
       {abroad && <p id={hintId("telephone")} className="mt-2 text-balance text-center leading-snug text-brume">Numéro étranger&nbsp;? Ajoutez l’indicatif, par exemple +33.</p>}
 
       <details

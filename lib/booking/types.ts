@@ -46,6 +46,8 @@ export const bookingSchema = z
     fauteuils: z._default(z.int().check(z.minimum(0), z.maximum(4)), 0),
     bagages: z._default(text(120), ""),
     vol: z._default(text(40), ""),
+    /** Aller-retour seulement ; `vol` est alors celui de l'aller */
+    volRetour: z._default(text(40), ""),
     nom: text(100, 2, "Indiquez votre nom."),
     email,
     telephone,
