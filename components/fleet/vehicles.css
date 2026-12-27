@@ -64,7 +64,7 @@
   padding-inline: var(--edge);
 }
 .van-open { margin-inline: calc(var(--edge) * -1); }
-.van-open .sky-frame { mask-image: linear-gradient(to top, transparent, #000 22%); }
+.van-open .sky-frame { mask-image: linear-gradient(to top, transparent, #000 22%, #000 82%, transparent); }
 .van-open .sky-bar { padding: 0.5rem var(--edge); }
 /* Téléphone : le plafond laisse voir le nom et le bouton dans le même écran. */
 @media (max-width: 39.99rem) { .van-open .sky-frame { aspect-ratio: 1.15; } }
@@ -73,13 +73,15 @@
 .van-face { aspect-ratio: 1; }
 
 @media (min-width: 40rem) and (max-width: 63.99rem) {
-  .van-inside, .van-face { aspect-ratio: 4 / 3; }
+  .van { grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .van-open, .van-text { grid-column: 1 / -1; }
+  .van-inside, .van-face { aspect-ratio: 1; }
 }
 @media (min-width: 64rem) {
   .van { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
   .van-open { grid-column: 6 / -1; grid-row: 1; margin-inline: 0 calc(var(--edge) * -1); }
   .van-open .sky-frame {
-    mask-image: linear-gradient(to right, transparent, #000 16%), linear-gradient(to top, transparent, #000 22%);
+    mask-image: linear-gradient(to right, transparent, #000 16%), linear-gradient(to top, transparent, #000 22%, #000 82%, transparent);
     mask-composite: intersect;
   }
   .van-open .sky-bar { padding: 0.75rem var(--edge) 0.75rem 0; }
@@ -98,13 +100,13 @@
 .bus-inside { margin-top: 3.5rem; aspect-ratio: 4 / 5; }
 
 @media (min-width: 40rem) {
-  .bus-road { aspect-ratio: 4 / 3; }
+  .bus-road { aspect-ratio: 4 / 3; width: 100%; max-height: calc(100svh - 5rem); }
   .bus-inside { aspect-ratio: 2 / 1; }
 }
 /* Téléphone couché : le nom arrive dans le premier écran. */
 @media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 31.25rem) { .bus-road { aspect-ratio: auto; height: 70svh; } }
 @media (min-width: 64rem) {
-  .bus-road { aspect-ratio: auto; height: clamp(28rem, 100svh - 5rem, 62vw); }
+  .bus-road { max-height: none; aspect-ratio: auto; height: clamp(28rem, 100svh - 5rem, 62vw); }
   .bus-photo { mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 62%, transparent); }
   /* Un voile à gauche, sous le texte seulement : le bus reste en plein jour. */
   .bus::before { content: ""; grid-area: 1 / 1; z-index: 1; width: 58%; background: linear-gradient(to right, rgb(10 10 10 / 0.82), transparent); pointer-events: none; }

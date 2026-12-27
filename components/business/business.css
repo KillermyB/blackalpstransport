@@ -282,7 +282,7 @@
   mask-image: linear-gradient(transparent, #000 16%, #000 76%, transparent);
 }
 .cabin-text { padding: 0 clamp(1.25rem, 4vw, 4rem) 2rem; }
-@media (min-width: 40rem) { .cabin-frame { aspect-ratio: 4 / 3; } }
+@media (min-width: 40rem) { .cabin-frame { aspect-ratio: 4 / 3; width: 100%; max-height: calc(100svh - 6rem); } }
 @media (min-width: 64rem) {
   .cabin { --edge: max(clamp(1.25rem, 4vw, 4rem), calc((100vw - 88rem) / 2 + clamp(1.25rem, 4vw, 4rem))); display: grid; grid-template-columns: calc(var(--edge) + (100vw - 2 * var(--edge)) * 7 / 12 + 1.75rem) 1fr; align-items: center; }
   .cabin-frame {

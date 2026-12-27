@@ -32,10 +32,19 @@
   .cover-photo { --clear: 6.5rem; height: 24rem; }
 }
 
+/* Petite fenêtre d'ordinateur : deux lignes, sous le visage d'Emi. */
+@media (min-width: 48rem) and (max-width: 63.99rem) and (min-height: 32.01rem) and (max-height: 46rem) and (orientation: landscape) {
+  .cover-title { font-size: 8.6vw; }
+  .cover-title br { display: none; }
+  .cover-photo { --clear: 6rem; height: calc(100svh - 6rem); }
+}
+
 /* Le père : même fondu, dans l'autre sens. */
 .father-photo { aspect-ratio: 1; background: none; mask-image: linear-gradient(transparent, #000 16%, #000 80%, transparent); }
 
 /* Fin de page : la photo naît du noir de la section d'avant et s'éteint sous la phrase. */
+/* Une photo sur toute la largeur ne dépasse jamais l'écran. */
+@media (min-width: 48rem) and (max-width: 63.99rem) { .father-photo { width: 100%; max-height: calc(100svh - 6rem); } }
 .closing-photo { aspect-ratio: 4 / 5; background: none; mask-image: linear-gradient(transparent, #000 20%, #000 76%, transparent 98%); }
 .closing-words {
   position: relative;

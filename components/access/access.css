@@ -99,8 +99,10 @@
 
 /* La porte latérale : la photo sort du noir de la scène, et l'avant du véhicule y retourne. */
 .access-door { mask-image: linear-gradient(transparent, #000 22%, #000 84%, transparent); }
+@media (min-width: 48rem) { .access-door { width: 100%; max-height: calc(100svh - 6rem); } }
 @media (min-width: 64rem) {
   .access-door {
+    max-height: none;
     height: min(48vw, 100svh - 5rem, 46rem);
     mask-image: linear-gradient(transparent, #000 30%, #000 84%, transparent), linear-gradient(to right, #000 60%, transparent);
     mask-composite: intersect;

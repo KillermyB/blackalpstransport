@@ -2,12 +2,13 @@
 .granges-photo { aspect-ratio: 4 / 5; background: none; mask-image: linear-gradient(transparent, #000 16%, #000 78%, transparent); }
 .granges-words { position: relative; margin-top: -1.5rem; padding-bottom: 1rem; }
 @media (min-width: 40rem) {
-  .granges-photo { aspect-ratio: 5 / 4; }
+  .granges-photo { aspect-ratio: 5 / 4; width: 100%; max-height: calc(100svh - 6rem); }
 }
 @media (min-width: 64rem) {
   .granges { display: grid; grid-template: "scene" / minmax(0, 1fr); }
   .granges > * { grid-area: scene; }
   .granges-photo {
+    max-height: none;
     aspect-ratio: auto;
     width: 68%;
     height: min(54vw, 50rem);
