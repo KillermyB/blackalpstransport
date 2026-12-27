@@ -41,6 +41,7 @@ Le client reçoit ses e-mails dans la langue de la page où il a fait sa demande
 | Véhicules et capacités | `lib/fleet.ts` |
 | Photos | `lib/media.ts` |
 | Destinations, durées, altitudes | `lib/routes.ts` |
+| Prix « Dès … CHF » des trajets courants | `lib/prices.ts` (`null` affiche « xxx ») |
 | Titre et description dans Google | `components/pages/`, une fois par langue |
 | Image affichée quand on partage un lien | `app/(fr)/<page>/opengraph-image.tsx` et `app/(en)/en/<page>/opengraph-image.tsx`, mise en page dans `lib/share-image.tsx` |
 | Fiche de l’entreprise lue par Google | `components/site/json-ld.tsx` |

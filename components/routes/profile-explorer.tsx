@@ -4,6 +4,7 @@ import { Play, Square } from "lucide-react";
 import { memo, useCallback, useEffect, useRef, useState, type Ref } from "react";
 import { useLang } from "@/components/site/lang";
 import { ButtonLink } from "@/components/ui/button";
+import { home, priceOf } from "@/lib/prices";
 import { destinations as all, destinationsIn, type Destination } from "@/lib/routes";
 import { formatAlt, formatDuration, highest, sample } from "./geometry";
 import { ProfileChart, altOnLine } from "./profile-chart";
@@ -227,6 +228,7 @@ export function ProfileExplorer() {
   const plays = t(["Arrêter", "Continuer la route", "Faire la route"], ["Stop", "Keep driving", "Drive the route"]);
   const play = plays[playing ? 0 : halted && view.f > 0 && !arrived ? 1 : 2];
   const top = highest(d);
+  const price = priceOf(home, d.id, lang);
 
   return (
     <section aria-labelledby="trajets-titre" className="profile relative overflow-x-clip bg-laque pb-[clamp(4.5rem,9vw,8.5rem)] pt-[clamp(4rem,6vw,6rem)] text-neige">
@@ -270,6 +272,7 @@ export function ProfileExplorer() {
                   ))}
                 </span>
               </button>
+              {price && <p className="nums font-medium sm:ml-auto">{price}</p>}
               <ButtonLink href={tripHref(d)} className="max-sm:w-full">{t("Réserver ce trajet", "Book this ride")}</ButtonLink>
             </div>
 

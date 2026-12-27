@@ -3,6 +3,7 @@ import Image, { type StaticImageData } from "next/image";
 import Link from "@/components/ui/link";
 import { formatAlt, formatDuration } from "@/components/routes/geometry";
 import { pick, type Lang } from "@/lib/i18n";
+import { home, priceOf } from "@/lib/prices";
 import { destinationsIn } from "@/lib/routes";
 import { reliefs, type Relief } from "./relief";
 import cransMontana from "./relief/crans-montana.svg";
@@ -15,7 +16,7 @@ import "./stations.css";
 const curves: [id: keyof typeof reliefs, file: StaticImageData][] = [
   ["crans-montana", cransMontana], ["verbier", verbier], ["saas-fee", saasFee], ["zermatt", zermatt],
 ];
-const stationsIn = (lang: Lang) => curves.map(([id, file]) => ({ ...destinationsIn(lang).find((d) => d.id === id)!, file, relief: reliefs[id] as Relief }));
+const stationsIn = (lang: Lang) => curves.map(([id, file]) => ({ ...destinationsIn(lang).find((d) => d.id === id)!, file, relief: reliefs[id] as Relief, price: priceOf(home, id, lang) }));
 
 /** Quatre cartes à la même échelle : les courbes de niveau autour de la station, et la route qui y monte. */
 export function Stations({ lang }: { lang: Lang }) {
@@ -59,7 +60,7 @@ export function Stations({ lang }: { lang: Lang }) {
                       {s.name}<span className="sr-only">{t("\u00A0: réserver", ": book")}</span>
                     </Link>
                   </h3>
-                  <p className="nums">{formatDuration(s.minutes)}{s.onward ? `, ${s.onward}` : ""}</p>
+                  <p className="nums">{formatDuration(s.minutes)}{s.onward ? `, ${s.onward}` : ""}{s.price && <span className="block">{s.price}</span>}</p>
                   <ArrowRight aria-hidden size={22} strokeWidth={1.5} className="station-arrow" />
                 </div>
               </li>

@@ -9,6 +9,7 @@ import { ALT_MAX, VIEW_W, linePath, sample } from "@/components/routes/geometry"
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
 import { bookingConfig } from "@/lib/booking/config";
 import { clock, dayOfDeparture, margins, pickupIssue, planPickup, roadFrom, starts } from "@/lib/pickup";
+import { priceOf } from "@/lib/prices";
 import { phoneIn, telHref } from "@/lib/site";
 import { airportsIn } from "./airports";
 import { RollingTime } from "./rolling-time";
@@ -66,6 +67,7 @@ export function PickupTime() {
   const date = typed >= "2000" ? typed : "";
   const airport = airports.find((a) => a.id === id)!;
   const road = roadFrom(from, airport);
+  const price = priceOf(from.id, id, lang);
   const plan = planPickup({ minutes: road.minutes, margin, takeoff, date });
   const issue = plan && date && now ? pickupIssue(plan.departure, now) : null;
   const flown = issue === "past" && plan!.takeoff.ms <= now!;
@@ -192,6 +194,7 @@ export function PickupTime() {
                   </ButtonLink>
                 ) : (
                   <>
+                    {price && <p className="pickup-price nums">{price}</p>}
                     {date && <input type="hidden" name="date" value={plan.departure.date} />}
                     {/* Sans JavaScript, la réponse ne suit pas les réglages : l'heure affichée ne part alors pas avec la demande. */}
                     {now && <input type="hidden" name="heure" value={plan.departure.time} />}
