@@ -23,6 +23,10 @@ Demande à la personne qui s’occupe du code, ou à Claude :
 
 Tu peux faire la bascule avant, mais pas résilier l’ancien site.
 
+## Les prix de la maquette
+
+Tant qu’un tarif manque, le site écrit « Dès xxx CHF ». Avant l’étape 3, ouvre la page Voyage et loisirs et l’accueil : s’il reste un « xxx », donne le tarif, ou le trajet à retirer, à la personne qui s’occupe du code, ou à Claude (`lib/prices.ts`).
+
 ## 2. Garder une copie des lignes actuelles
 
 1. Connecte-toi chez le gestionnaire du domaine et ouvre la rubrique **DNS** ou **Zone DNS**.

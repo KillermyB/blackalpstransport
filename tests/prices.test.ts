@@ -8,7 +8,7 @@ describe("prix des trajets courants", () => {
     const seen = new Set<string>();
     for (const { from, to, chf } of prices) {
       assert.ok(placeIds.includes(from) && placeIds.includes(to) && from !== to, `${from} – ${to}`);
-      assert.ok(Number.isInteger(chf) && chf > 0, `${from} – ${to}`);
+      assert.ok(chf === null || (Number.isInteger(chf) && chf > 0), `${from} – ${to}`);
       const key = [from, to].sort().join();
       assert.ok(!seen.has(key), `${from} – ${to} en double`);
       seen.add(key);
@@ -26,6 +26,11 @@ describe("prix des trajets courants", () => {
     assert.equal(priceOf("geneve-aeroport", "verbier", "fr", list), formatPrice(1));
     assert.equal(priceOf(home, "geneve-aeroport", "fr", list), undefined);
     assert.equal(priceOf(home, "geneve-aeroport", "fr", []), undefined);
+  });
+
+  it("écrit « xxx » tant que le tarif manque", () => {
+    assert.equal(formatPrice(null), "Dès\u00A0xxx\u00A0CHF");
+    assert.equal(formatPrice(null, "en"), "From\u00A0CHF\u00A0xxx");
   });
 
   it("s'écrit à la suisse, sans coupure", () => {
