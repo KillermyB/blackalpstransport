@@ -167,6 +167,14 @@ describe("enregistrement", () => {
     assert.equal(gas.state.lockHeld, false);
   });
 
+  it("note dans l’agenda le vol de chaque trajet, et les deux dans les e-mails", () => {
+    gas.post("book", roundTrip({ volRetour: "LX 5678" }));
+    const [go, ret] = gas.calendar.events.map((e) => e.description);
+    assert.ok(go.includes("LX 1234") && !go.includes("LX 5678"));
+    assert.ok(ret.includes("LX 5678") && !ret.includes("LX 1234"));
+    for (const m of gas.mails) assert.match(m.body, /Vol ou train aller\u00A0: LX 1234[\s\S]*Vol ou train retour\u00A0: LX 5678/);
+  });
+
   it("intitule une mise à disposition par sa durée", () => {
     gas.post("book", booking({ type: "mise-a-disposition", trajets: [leg("aller", outbound.debut, "2027-01-20T11:00:00Z", "Sierre", "")] }));
     assert.equal(gas.calendar.events[0].title, "À CONFIRMER · Mise à disposition 4 h · Sierre · Classe V · 5 pers.");

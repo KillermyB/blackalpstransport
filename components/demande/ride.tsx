@@ -5,6 +5,7 @@ import { knownRoute } from "@/components/booking/places";
 import { sample } from "@/components/routes/geometry";
 import { RIDGE_LINE } from "@/components/ui/ridge";
 import { readBoard } from "@/lib/booking/board";
+import { flightRows } from "@/lib/booking/flights";
 import { knownRoad } from "@/lib/booking/time";
 import type { TripMail } from "@/lib/email/types";
 import { vehicleById } from "@/lib/fleet";
@@ -101,7 +102,7 @@ export function Ride({ trip, now, as: Title, big = false }: { trip: TripMail; no
       <dl className={`grid grid-cols-2 gap-x-6 gap-y-3 border-t border-current/20 pt-3.5 ${chartered ? "mt-4" : "mt-1"} lg:mt-6 lg:gap-y-5 lg:pt-6`}>
         <Fact label="Véhicule">{vehicleById(trip.vehicule).name.replace("Mercedes ", "")}</Fact>
         <Fact label={trip.passagers > 1 ? "Passagers" : "Passager"}>{people(trip)}</Fact>
-        {trip.vol && <Fact label="Vol ou train">{trip.vol}</Fact>}
+        {flightRows(trip).map((r) => r.value && <Fact key={r.label} label={r.label}>{r.value}</Fact>)}
         {panneau && <Fact label="Nom sur le panneau" wide={panneau.length > 24}>{panneau}</Fact>}
         {trip.bagages && <Fact label="Bagages" wide={trip.bagages.length > 40}>{trip.bagages}</Fact>}
       </dl>

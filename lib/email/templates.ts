@@ -2,6 +2,7 @@ import { formatDate, formatDuration, formatTime, nightNote, toZurich } from "@/c
 import { hoursOf, movedTimes } from "@/components/demande/text";
 import type { TripType } from "@/lib/booking/config";
 import { readBoard } from "@/lib/booking/board";
+import { flightRows } from "@/lib/booking/flights";
 import { international, telLink } from "@/lib/booking/phone";
 import { knownRoad, matchDestination } from "@/lib/booking/time";
 import { vehicleById } from "@/lib/fleet";
@@ -87,12 +88,12 @@ const party = (t: TripMail) =>
   `${t.passagers}${NB}passager${t.passagers > 1 ? "s" : ""}${t.fauteuils ? `, dont ${t.fauteuils} en fauteuil roulant` : ""}`;
 const people = (t: TripMail) => `${t.passagers}${t.fauteuils ? `, dont ${t.fauteuils} en fauteuil roulant` : ""}`;
 
-function tripDetails(t: TripMail, value: (s: string) => string): Detail[] {
+function tripDetails(t: TripMail, value: (s: string) => string, sens?: "aller" | "retour"): Detail[] {
   return [
     { label: "Programme", value: chartered(t) ? value(first(t).arrivee) : "" },
     { label: "Véhicule", value: vehicleById(t.vehicule).name },
     { label: "Passagers", value: people(t) },
-    { label: "Vol ou train", value: value(t.vol) },
+    ...flightRows(t, sens).map((r) => ({ ...r, value: value(r.value) })),
     { label: "Panneau", value: value(readBoard(t.message).panneau) },
     { label: "Bagages", value: value(t.bagages) },
   ];
@@ -103,7 +104,7 @@ function denseDetails(t: TripMail): Detail[] {
   return [
     { label: "Programme", value: chartered(t) ? line(first(t).arrivee) : "" },
     { label: "Véhicule", value: `${vehicleById(t.vehicule).name}, ${party(t)}` },
-    { label: "Vol ou train", value: line(t.vol) },
+    ...flightRows(t).map((r) => ({ ...r, value: line(r.value) })),
     { label: "Panneau", value: line(panneau) },
     { label: "Bagages", value: line(t.bagages) },
     { label: "Référence", value: `${line(t.reference)}, ${typeLabels[t.type].toLowerCase()}` },
@@ -226,7 +227,7 @@ export function rappelVeille(t: TripMail, o: { sens: "aller" | "retour"; note: s
         { label: "Rendez-vous", value: safe(leg.depart), big: true },
         { label: "Arrivée", value: chartered(t) ? "" : safe(leg.arrivee), big: true },
         { label: "Durée", value: chartered(t) ? hours(leg) : "" },
-        ...tripDetails(t, safe),
+        ...tripDetails(t, safe, leg.sens),
         reference(t),
       ], { top: 32, strong: true }),
       carFree([leg]),

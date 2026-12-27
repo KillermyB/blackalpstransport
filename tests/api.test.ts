@@ -74,7 +74,7 @@ async function expectStatus(response: Response, status: number) {
 describe("POST /api/reservation", () => {
   it("enregistre et renvoie la référence de l'agenda", async () => {
     google({ ok: true, reference: "BA-7K3QX", emailSent: false });
-    const response = await reservation(post(booking({ type: "aller-retour", retourDate: day(22), retourHeure: "18:00" })));
+    const response = await reservation(post(booking({ type: "aller-retour", retourDate: day(22), retourHeure: "18:00", vol: "LX 1", volRetour: " LX 2 " })));
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     assert.deepEqual(await expectStatus(response, 200), { ok: true, reference: "BA-7K3QX", emailSent: false });
     assert.ok(logs.some((l) => l.includes("copie au client")));
@@ -85,6 +85,7 @@ describe("POST /api/reservation", () => {
     assert.match(body.reference, /^BA-/);
     assert.equal(body.vehiculeNom, "Classe V");
     assert.deepEqual(body.trajets.map((t: { sens: string }) => t.sens), ["aller", "retour"]);
+    assert.deepEqual([body.vol, body.volRetour], ["LX 1", "LX 2"]);
     assert.ok(!("ba_controle" in body));
     assert.equal(body.emails, true, "sans Resend, le script envoie les e-mails");
   });

@@ -22,6 +22,8 @@ export type TripMail = {
   fauteuils: number;
   bagages: string;
   vol: string;
+  /** Aller-retour seulement ; `vol` est alors celui de l'aller */
+  volRetour?: string;
   nom: string;
   email: string;
   telephone: string;
