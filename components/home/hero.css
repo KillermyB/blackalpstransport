@@ -27,14 +27,8 @@
     0px
   );
   --left: calc((100cqw - var(--h) * var(--ratio)) * 0.8);
-  --feux: block;
-  --lampe: #efefef;
-  --verre: #848484;
   --car: polygon(26% 32%, 40% 30%, 55% 33%, 80% 47%, 81% 58%, 60% 67%, 44% 66%, 17% 54%, 18% 40%);
 }
-/* Phares de s-lac, l'avant de la voiture vers la droite : le plus proche, puis le plus loin. */
-.une-light-1 { --x: 50%; --y: 58.4%; --w: 8.6%; --r: 8deg; }
-.une-light-2 { --x: 77%; --y: 53.6%; --w: 4.6%; --r: 30deg; }
 .une-plate {
   position: absolute;
   top: var(--top);
@@ -56,30 +50,22 @@
 .une[data-nuit] .une-photo { filter: brightness(0.6) saturate(0.55); }
 
 /*
- * Les phares. Chaque lampe est placée en % de la photo : --x et --y son centre, --w sa largeur,
- * --r sa pente. Elle éclaircit ce qui brille déjà (verre, chrome) et laisse le noir de la
- * carrosserie noir : pas de halo peint par-dessus.
+ * Les phares : une image transparente par photo, qui ne porte que le verre allumé, posée en % de
+ * la photo. Surtout pas de mix-blend-mode ici : WebKit (tous les navigateurs d'iPhone, Safari)
+ * l'ignore sur color-dodge dans cette mise en page, et le fond noir de la lampe se voyait en rectangle.
  */
 .une-lights { pointer-events: none; }
 .une-light {
-  /* « none » éteint les phares de cette photo, sans toucher à la version de nuit. */
-  display: var(--feux);
   position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--w);
-  aspect-ratio: 1.9;
-  transform: translate(-50%, -50%) rotate(var(--r));
-  background: radial-gradient(closest-side, var(--lampe), var(--verre) 34%, #000);
-  mix-blend-mode: color-dodge;
+  left: 45.08%;
+  top: 50%;
+  width: 34.89%;
+  height: 13.94%;
+  background: url("./lights/phares-lac.webp") 0 0 / 100% 100% no-repeat;
   opacity: 0;
 }
 .une[data-nuit] .une-light { opacity: 1; animation: une-light-on 600ms 1300ms ease-out backwards; }
 .intro .une[data-nuit] .une-light { animation-delay: 2300ms; }
-/* Sur la photo assombrie, il faut une lampe plus blanche pour que le verre s'éclaire vraiment. */
-@media (min-aspect-ratio: 1/1) {
-  .une[data-nuit] .une-light { --lampe: #fff; --verre: #b9b9b9; }
-}
 @keyframes une-light-on { from { opacity: 0; } }
 /* La silhouette de la voiture, à gros traits : la zone qui répond au pointeur. */
 .une-car { position: absolute; inset: 0; clip-path: var(--car); pointer-events: auto; }
@@ -191,6 +177,7 @@
   .une-rest { bottom: calc(1rem + 3rem + 0.75rem); width: auto; font-size: 2.125rem; white-space: nowrap; }
   .une-action { bottom: 1rem; }
   .une-lines { left: auto; bottom: 0.375rem; white-space: nowrap; }
+  .une-lines li:nth-child(1) { display: none; }
   .une-line-text { display: none; }
 }
 @media (min-aspect-ratio: 1/1) and (max-width: 40rem) {
@@ -199,7 +186,7 @@
 }
 
 /* Écran en hauteur : une vraie couverture. Lettres étroites et hautes derrière le toit,
-   une annonce dans le ciel, le reste posé sur la route. */
+   le ciel libre, le reste posé sur la route. */
 @media (max-aspect-ratio: 1/1) {
   .une > * {
     --m: var(--pad);
@@ -209,14 +196,10 @@
     --h: max(163.26cqw, 100cqh);
     --top: calc((100cqh - var(--h)) * 0.6);
     --left: calc((100cqw - var(--h) * var(--ratio)) * 0.52);
-    /* s-route : la voiture vue de l'arrière, donc des feux rouges. */
-    --feux: block;
-    --lampe: #f0463c;
-    --verre: #8c1a14;
     --car: polygon(33% 39%, 72% 39%, 80% 48%, 80% 63%, 25% 63%, 25% 48%);
   }
-  .une-light-1 { --x: 32.6%; --y: 52.3%; --w: 13%; --r: 0deg; }
-  .une-light-2 { --x: 72%; --y: 52.3%; --w: 13%; --r: 0deg; }
+  /* s-route : la voiture vue de l'arrière, donc des feux rouges. */
+  .une-light { left: 21.41%; top: 48.45%; width: 62.97%; height: 7.74%; background-image: url("./lights/feux.webp"); }
   .une-behind {
     clip-path: polygon(
       0 0, 100% 0, 100% 40.8%, 72.2% 40.8%,
@@ -238,8 +221,8 @@
 
   .une-lines { position: static; }
   .une-lines li { position: absolute; bottom: 0.75rem; width: calc((100cqw - 2 * var(--m) - 1.25rem) / 2); }
-  .une-lines li:nth-child(1) { top: 6.75rem; bottom: auto; right: var(--m); }
-  .une-lines li:nth-child(1) .une-line-text { color: var(--color-neige); }
+  /* Last Minute a sa bande plus bas dans la page : sur téléphone, il n'encombre pas la une. */
+  .une-lines li:nth-child(1) { display: none; }
   .une-lines li:nth-child(2) { left: var(--m); }
   .une-lines li:nth-child(3) { right: var(--m); }
   .une-line { padding-block: 0.5rem; }
@@ -253,19 +236,6 @@
 @media (max-aspect-ratio: 1/1) and (min-width: 40rem) {
   .une-action a { width: auto; }
 }
-/* Téléphone court : l'annonce du ciel tient sur une ligne, accrochée au-dessus du mot et non en haut de l'écran. */
-@media (max-aspect-ratio: 1/1) and (max-height: 45rem) {
-  .une-lines li:nth-child(1) {
-    top: auto;
-    bottom: calc(100cqh - var(--top) - var(--base) * var(--h) + 0.75 * var(--size));
-    left: var(--m);
-    width: auto;
-  }
-}
-/* iPhone SE et 8 : il ne reste que la place du titre. */
-@media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 63/100) and (max-height: 45rem) {
-  .une-lines li:nth-child(1) .une-line-text { display: none; }
-}
 /* Très petit écran : les titres seuls, sinon tout se touche. */
 @media (max-aspect-ratio: 1/1) and (max-height: 37.5rem), (max-aspect-ratio: 1/1) and (max-width: 21.5rem) {
   .une-line { padding-block: 0.6875rem; }
@@ -273,9 +243,6 @@
   .une-lines li { bottom: 0.5rem; }
   .une-action { bottom: 4rem; }
   .une-rest { bottom: 8.125rem; }
-}
-@media (max-aspect-ratio: 1/1) and (max-height: 37.5rem) {
-  .une-lines li:nth-child(1) .une-line { display: flex; min-height: 2.75rem; align-items: end; padding-block: 0.25rem; }
 }
 /* Téléphone couché très bas : tout se range sur une seule ligne, sous le mot. */
 @media (min-aspect-ratio: 1/1) and (max-height: 22rem) {
