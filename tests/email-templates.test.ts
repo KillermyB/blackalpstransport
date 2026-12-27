@@ -123,6 +123,15 @@ describe("e-mails", () => {
     assert.ok(m.html.includes("/email/geneve-aeroport-retour.png"));
   });
 
+  it("dit à quel trajet appartient chaque vol, et ne rappelle que celui du lendemain", () => {
+    const t = { ...back, vol: "LX 1111", volRetour: "LX 2222" };
+    for (const m of [demandeRecue(t), trajetConfirme(t, { note: "" }), nouvelleDemande(t, { lien, agenda: true })])
+      assert.match(plain(m.text), /Vol ou train aller\s*: LX 1111[\s\S]*Vol ou train retour\s*: LX 2222/);
+    const eve = (sens: "aller" | "retour") => plain(rappelVeille(t, { sens, note: "" }).text);
+    assert.ok(eve("aller").includes("LX 1111") && !eve("aller").includes("LX 2222"));
+    assert.ok(eve("retour").includes("LX 2222") && !eve("retour").includes("LX 1111"));
+  });
+
   it("montre le mot de l'entreprise, et rien quand il est vide", () => {
     for (const f of [trajetConfirme, trajetIndisponible, trajetAnnule]) {
       assert.ok(f(trip(), { note: "Chauffeur : Dominique\nÀ demain" }).html.includes("Chauffeur : Dominique<br>À demain"));

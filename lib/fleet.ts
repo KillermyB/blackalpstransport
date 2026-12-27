@@ -1,3 +1,5 @@
+import { pick, type Lang } from "./i18n";
+
 export type VehicleId = "classe-s" | "classe-v" | "sprinter" | "pmr";
 
 export type Vehicle = {
@@ -55,6 +57,36 @@ export const fleet: Vehicle[] = [
   },
 ];
 
-export const vehicleById = (id: VehicleId) => fleet.find((v) => v.id === id)!;
+/** Les textes anglais des mêmes véhicules. */
+const english: Record<VehicleId, Pick<Vehicle, "name" | "tagline" | "description" | "capacity">> = {
+  "classe-s": {
+    name: "Mercedes S-Class",
+    tagline: "The saloon, for two or three passengers",
+    description: "Quilted light leather seats and screens in the back. For a business meeting, a wedding or an airport transfer.",
+    capacity: "Up to 3\u00A0passengers",
+  },
+  "classe-v": {
+    name: "Mercedes V-Class",
+    tagline: "The van, for a family or a team",
+    description: "Individual leather seats and a starlight ceiling.",
+    capacity: "Up to 7\u00A0passengers",
+  },
+  sprinter: {
+    name: "Mercedes Sprinter",
+    tagline: "The minibus, for travelling all together",
+    description: "Up to 16\u00A0passengers, on quilted leather seats.",
+    capacity: "Up to 16\u00A0passengers",
+  },
+  pmr: {
+    name: "Adapted Sprinter",
+    tagline: "Get on board without leaving your wheelchair",
+    description: "A certified wheelchair lift at the back and a side door with a step.",
+    capacity: "Wheelchair access",
+  },
+};
+const englishFleet = fleet.map((v) => ({ ...v, ...english[v.id] }));
+
+export const fleetIn = (lang: Lang) => pick(lang)(fleet, englishFleet);
+export const vehicleById = (id: VehicleId, lang: Lang = "fr") => fleetIn(lang).find((v) => v.id === id)!;
 /** « Classe S », « Sprinter » : le nom sans la marque, d'un seul tenant. */
-export const shortName = (id: VehicleId) => vehicleById(id).name.replace("Mercedes ", "").replace("Classe ", "Classe\u00A0");
+export const shortName = (id: VehicleId, lang: Lang = "fr") => vehicleById(id, lang).name.replace("Mercedes ", "").replace("Classe ", "Classe\u00A0");

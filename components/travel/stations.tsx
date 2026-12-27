@@ -1,9 +1,10 @@
 import { ArrowRight } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { formatAlt, formatDuration } from "@/components/routes/geometry";
+import { pick, type Lang } from "@/lib/i18n";
 import { home, priceOf } from "@/lib/prices";
-import { destinations } from "@/lib/routes";
+import { destinationsIn } from "@/lib/routes";
 import { reliefs, type Relief } from "./relief";
 import cransMontana from "./relief/crans-montana.svg";
 import saasFee from "./relief/saas-fee.svg";
@@ -15,16 +16,17 @@ import "./stations.css";
 const curves: [id: keyof typeof reliefs, file: StaticImageData][] = [
   ["crans-montana", cransMontana], ["verbier", verbier], ["saas-fee", saasFee], ["zermatt", zermatt],
 ];
-const stations = curves.map(([id, file]) => ({ ...destinations.find((d) => d.id === id)!, file, relief: reliefs[id] as Relief, price: priceOf(home, id) }));
+const stationsIn = (lang: Lang) => curves.map(([id, file]) => ({ ...destinationsIn(lang).find((d) => d.id === id)!, file, relief: reliefs[id] as Relief, price: priceOf(home, id, lang) }));
 
 /** Quatre cartes à la même échelle : les courbes de niveau autour de la station, et la route qui y monte. */
-export function Stations() {
+export function Stations({ lang }: { lang: Lang }) {
+  const t = pick(lang);
   return (
     <section aria-labelledby="stations" className="bg-neige">
       <div className="wrap section-y">
-        <h2 id="stations" className="display-xl" data-reveal>De la plaine aux stations</h2>
+        <h2 id="stations" className="display-xl" data-reveal>{t("De la plaine aux stations", "From the valley to the resorts")}</h2>
         <ul className="stations mt-10 lg:mt-14">
-          {stations.map((s) => {
+          {stationsIn(lang).map((s) => {
             const { road, rail, end, marks } = s.relief;
             const stop = s.profile[s.profile.length - 1];
             return (
@@ -32,7 +34,10 @@ export function Stations() {
                 <div
                   data-reveal
                   role="img"
-                  aria-label={`Carte du relief autour de ${s.name}. La route monte de Granges à ${stop.label}, ${formatAlt(stop.alt)} d’altitude, en ${s.km}\u00A0km.`}
+                  aria-label={t(
+                    `Carte du relief autour de ${s.name}. La route monte de Granges à ${stop.label}, ${formatAlt(stop.alt)} d’altitude, en ${s.km}\u00A0km.`,
+                    `Relief map of the area around ${s.name}. The road climbs from Granges to ${stop.label}, at ${formatAlt(stop.alt)}, in ${s.km}\u00A0km.`,
+                  )}
                   className="station-map"
                   style={{ "--x": `${end[0] / 10}%`, "--y": `${end[1] / 10}%` } as React.CSSProperties}
                 >
@@ -52,7 +57,7 @@ export function Stations() {
                   <h3 className="display-md whitespace-nowrap">
                     {/* Le lien couvre la carte et son texte. */}
                     <Link prefetch={false} href={`/reservation?arrivee=${encodeURIComponent(s.name)}`} className="station-link">
-                      {s.name}<span className="sr-only">&nbsp;: réserver</span>
+                      {s.name}<span className="sr-only">{t("\u00A0: réserver", ": book")}</span>
                     </Link>
                   </h3>
                   <p className="nums">{formatDuration(s.minutes)}{s.onward ? `, ${s.onward}` : ""}{s.price && <span className="block">{s.price}</span>}</p>
@@ -63,9 +68,9 @@ export function Stations() {
           })}
         </ul>
         <p className="station-credit">
-          Routes&nbsp;: © contributeurs{" "}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>, Overture Maps.
-          Relief&nbsp;: données Copernicus financées par l’Union européenne (EU-DEM), USGS (SRTM).
+          {t("Routes\u00A0: © contributeurs", "Roads: ©")}{" "}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>{t("", " contributors")}, Overture Maps.{" "}
+          {t("Relief\u00A0: données Copernicus financées par l’Union européenne (EU-DEM), USGS (SRTM).", "Terrain: Copernicus data funded by the European Union (EU-DEM), USGS (SRTM).")}
         </p>
       </div>
     </section>

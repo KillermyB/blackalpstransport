@@ -27,6 +27,12 @@ En option, une règle de limite de requêtes sur `/api/*` dans le pare-feu Verce
 
 Le site vit pour l’instant sur une adresse `vercel.app`, cachée à Google. Marche à suivre, dans l’ordre : [docs/BASCULE-DU-DOMAINE.md](docs/BASCULE-DU-DOMAINE.md). Les photos sont encore servies depuis l’hébergement de l’ancien site : ne pas le résilier avant de les avoir copiées dans `public/`, avec leur nouvelle adresse dans `lib/media.ts`.
 
+## Les deux langues
+
+Le français garde ses adresses, l’anglais est sous `/en` avec les siennes (`/flotte` et `/en/fleet`). Les deux langues partagent les mêmes composants : une phrase s’écrit `t("en français", "in English")`, au même endroit. Les adresses anglaises sont dans `lib/i18n.ts`, les messages d’erreur dans `lib/messages.ts`.
+
+Le client reçoit ses e-mails dans la langue de la page où il a fait sa demande. L’entreprise reçoit tout en français, avec une ligne « Langue ».
+
 ## Où changer quoi
 
 | Contenu | Fichier |
@@ -36,11 +42,11 @@ Le site vit pour l’instant sur une adresse `vercel.app`, cachée à Google. Ma
 | Photos | `lib/media.ts` |
 | Destinations, durées, altitudes | `lib/routes.ts` |
 | Prix « Dès … CHF » des trajets courants | `lib/prices.ts` (liste vide : aucun prix affiché) |
-| Titre et description dans Google | bloc `metadata` de `app/<page>/page.tsx` |
-| Image affichée quand on partage un lien | `app/<page>/opengraph-image.tsx`, mise en page dans `lib/share-image.tsx` |
+| Titre et description dans Google | `components/pages/`, une fois par langue |
+| Image affichée quand on partage un lien | `app/(fr)/<page>/opengraph-image.tsx` et `app/(en)/en/<page>/opengraph-image.tsx`, mise en page dans `lib/share-image.tsx` |
 | Fiche de l’entreprise lue par Google | `components/site/json-ld.tsx` |
-| Protection des données, mentions légales | `app/privacy/page.tsx`, `app/mentions-legales/page.tsx` |
+| Protection des données, mentions légales | `app/(fr)/privacy/page.tsx`, `app/(fr)/mentions-legales/page.tsx`, et leur traduction dans `app/(en)/en/` |
 | Délai minimal, horizon, pas horaire | `lib/booking/config.ts` |
 | Textes des e-mails | `lib/email/templates.ts` |
 
-`tests/referencement.test.ts` vérifie que chaque page garde un titre et une description uniques, à la bonne longueur, et figure dans le plan du site. Une donnée de plus gardée dans le navigateur ou envoyée à un service doit être ajoutée à la page Protection des données.
+`tests/referencement.test.ts` vérifie que chaque page garde, dans les deux langues, un titre et une description uniques, à la bonne longueur, et figure dans le plan du site. Une donnée de plus gardée dans le navigateur ou envoyée à un service doit être ajoutée à la page Protection des données.

@@ -39,8 +39,8 @@ export async function POST(request: Request): Promise<Response> {
       503,
     );
 
-  const { nom, email, telephone, message } = parsed.data;
-  const contact = { nom: nom.replace(/[\p{Cc}\u2028\u2029]+/gu, " ").trim(), email, telephone, message };
+  const { nom, email, telephone, message, langue } = parsed.data;
+  const contact = { nom: nom.replace(/[\p{Cc}\u2028\u2029]+/gu, " ").trim(), email, telephone, message, ...(langue === "en" && { langue }) };
   const sent = emails ? (await notifyContact(contact)).company : (await sendContact(contact)).ok;
   if (sent) return reply({ ok: true }, 200);
   return reply(

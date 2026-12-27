@@ -1,4 +1,6 @@
 import { bookingConfig, bookingSchema, tripTypes, type BookingInput, type TripType } from "@/lib/booking/types";
+import { flightRows } from "@/lib/booking/flights";
+import { pick, type Lang } from "@/lib/i18n";
 import { cleanPasted, normalize, wholeCharacters } from "@/lib/booking/clean";
 import { fleet, shortName, vehicleById, type Vehicle, type VehicleId } from "@/lib/fleet";
 import { site } from "@/lib/site";
@@ -14,6 +16,8 @@ export type Draft = {
   passagers: number;
   fauteuils: number;
   vol: string;
+  /** Aller-retour seulement ; `vol` est alors celui de l'aller */
+  volRetour: string;
   bagages: string;
   dureeHeures: number;
   vehicule: VehicleId | null;
@@ -34,8 +38,11 @@ export const tripTypeLabels: Record<TripType, string> = {
   "mise-a-disposition": "Mise à disposition",
 };
 
+const englishTypes: Record<TripType, string> = { "aller-simple": "One way", "aller-retour": "Return trip", "mise-a-disposition": "Hire by the hour" };
+export const tripTypeLabel = (type: TripType, lang: Lang = "fr") => pick(lang)(tripTypeLabels, englishTypes)[type];
+
 export const emptyDraft: Draft = {
-  type: "aller-simple", depart: "", arrivee: "", panneau: "", passagers: 2, fauteuils: 0, vol: "", bagages: "", dureeHeures: 4,
+  type: "aller-simple", depart: "", arrivee: "", panneau: "", passagers: 2, fauteuils: 0, vol: "", volRetour: "", bagages: "", dureeHeures: 4,
   vehicule: "classe-v", choisi: false, date: "", heure: "", retourDate: "", retourHeure: "",
 };
 export const emptyContact: Contact = { nom: "", email: "", telephone: "", message: "", ba_controle: "" };
@@ -44,13 +51,24 @@ export const MAX_PASSENGERS = Math.max(...fleet.map((v) => v.maxPassengers));
 export const MAX_WHEELCHAIRS = 4;
 export const adaptedVehicle = vehicleById("pmr");
 
-/** « la Classe V », « le Sprinter » */
-export const theVehicle = (id: VehicleId) => `${shortName(id).startsWith("Classe") ? "la" : "le"} ${shortName(id)}`;
+/** « la Classe V », « le Sprinter », « the V-Class » */
+export const theVehicle = (id: VehicleId, lang: Lang = "fr") =>
+  lang === "en" ? `the ${shortName(id, lang)}` : `${shortName(id).startsWith("Classe") ? "la" : "le"} ${shortName(id)}`;
+
+/** « 6 passagers, dont 2 en fauteuil roulant » ; `bare` : le nombre seul, quand le libellé dit déjà « Passagers ». */
+export function party(d: Pick<Draft, "passagers" | "fauteuils">, lang: Lang = "fr", bare = false): string {
+  const t = pick(lang);
+  const plural = d.passagers > 1 ? "s" : "";
+  const people = bare ? `${d.passagers}` : `${d.passagers}\u00A0${t("passager", "passenger")}${plural}`;
+  const seated = t(`dont ${d.fauteuils} en fauteuil roulant`, `including ${d.fauteuils} wheelchair user${d.fauteuils > 1 ? "s" : ""}`);
+  return d.fauteuils ? `${people}, ${seated}` : people;
+}
 
 /** Pourquoi ce véhicule ne convient pas ; `null` s'il convient. */
-export function vehicleIssue(v: Vehicle, d: Pick<Draft, "passagers" | "fauteuils">): string | null {
-  if (d.fauteuils > 0 && v.id !== "pmr") return "Sans accès pour fauteuil roulant";
-  if (d.passagers > v.maxPassengers) return `Trop petit pour ${d.passagers} passagers`;
+export function vehicleIssue(v: Vehicle, d: Pick<Draft, "passagers" | "fauteuils">, lang: Lang = "fr"): string | null {
+  const t = pick(lang);
+  if (d.fauteuils > 0 && v.id !== "pmr") return t("Sans accès pour fauteuil roulant", "No wheelchair access");
+  if (d.passagers > v.maxPassengers) return t(`Trop petit pour ${d.passagers} passagers`, `Too small for ${d.passagers} passengers`);
   return null;
 }
 
@@ -115,6 +133,7 @@ export function readDraft(raw: Raw, today: LocalDate): Partial<Draft> {
     passagers: int(raw.passagers, 1, MAX_PASSENGERS),
     fauteuils: int(raw.fauteuils ?? (raw.vehicule === "pmr" ? 1 : undefined), 0, MAX_WHEELCHAIRS),
     vol: str(raw.vol, 40),
+    volRetour: str(raw.volRetour, 40),
     bagages: str(raw.bagages, 120),
     dureeHeures: int(raw.dureeHeures, 2, 14),
     vehicule: fleet.find((v) => v.id === raw.vehicule)?.id,
@@ -244,12 +263,13 @@ export const handoffStorage = {
 export const showsTransportNumber = (d: Pick<Draft, "depart" | "arrivee">) =>
   isTransportHub(d.depart) || isTransportHub(d.arrivee);
 
-/** Le nom du panneau voyage en tête du message : le serveur et l'agenda n'ont pas de champ pour lui. */
+/** Le nom du panneau voyage en tête du message, « Panneau » dans les deux langues : le serveur et l'agenda n'ont pas de champ pour lui. */
 const messageWithBoard = (d: Draft, c: Contact) => [d.panneau && `Panneau\u00A0: ${d.panneau}`, c.message.trim()].filter(Boolean).join("\n\n");
 
 /** Corps envoyé au serveur ; les champs sans objet pour ce type de trajet sont omis. */
-export function toInput(d: Draft, c: Contact): BookingInput {
+export function toInput(d: Draft, c: Contact, langue: Lang = "fr"): BookingInput {
   return {
+    langue,
     type: d.type,
     depart: d.depart,
     arrivee: d.arrivee,
@@ -258,6 +278,7 @@ export function toInput(d: Draft, c: Contact): BookingInput {
     ...(d.type === "aller-retour" && {
       retourDate: d.retourDate || undefined,
       retourHeure: d.retourHeure || undefined,
+      volRetour: showsTransportNumber(d) ? d.volRetour : "",
     }),
     ...(d.type === "mise-a-disposition" && { dureeHeures: d.dureeHeures }),
     vehicule: d.vehicule as VehicleId,
@@ -275,14 +296,14 @@ export function toInput(d: Draft, c: Contact): BookingInput {
 /** Ordre des champs dans la page. */
 export const fieldOrder: FieldName[] = [
   "type", "depart", "arrivee", "date", "heure", "dureeHeures", "retourDate", "retourHeure",
-  "passagers", "fauteuils", "vehicule", "nom", "telephone", "email", "vol", "bagages", "message",
+  "passagers", "fauteuils", "vehicule", "nom", "telephone", "email", "vol", "volRetour", "bagages", "message",
 ];
 /** Champ en erreur le plus haut dans la page. */
 export const firstError = (errors: Errors) => fieldOrder.find((f) => errors[f]);
 
 const valid = {
   depart: "Granges", arrivee: "Sion", date: "2030-01-01", heure: "10:00", vehicule: "classe-v", passagers: 1,
-  fauteuils: 0, bagages: "", vol: "", nom: "Black Alps", email: "a@example.com", telephone: "0790000000", message: "", ba_controle: "",
+  fauteuils: 0, bagages: "", vol: "", volRetour: "", nom: "Black Alps", email: "a@example.com", telephone: "0790000000", message: "", ba_controle: "",
 } as const;
 
 /**
@@ -318,60 +339,65 @@ export const groupErrors = (d: Pick<Draft, "passagers" | "fauteuils">): Errors =
 export const routeText = (d: Draft) =>
   [d.depart.trim(), d.arrivee.trim()].filter(Boolean).join(d.type === "mise-a-disposition" ? ", " : " → ");
 
-export type Row = { label: string; value: string };
+/** `key` : ce que dit la ligne, quelle que soit la langue de son libellé */
+type RowKey = "type" | "depart" | "arrivee" | "programme" | "panneau" | "vol" | "passagers" | "bagages" | "vehicule" | "aller" | "retour";
+export type Row = { key: RowKey; label: string; value: string };
+type Line = Omit<Row, "key">;
+/** « Départ : Granges », « Pick-up: Granges » */
+export const rowLines = (list: Line[], lang: Lang = "fr") => list.map((r) => `${r.label}${pick(lang)("\u00A0:", ":")} ${r.value}`).join("\n");
 
 /** Le trajet en clair : récapitulatif, confirmation et message WhatsApp. */
-export function tripRows(d: Draft): { trip: Row[]; schedule: Row[] } {
+export function tripRows(d: Draft, lang: Lang = "fr"): { trip: Row[]; schedule: Row[] } {
+  const t = pick(lang);
   const at = (date: string, time: string) => {
-    const night = nightNote(date, time);
-    return (date ? formatDate(date) + (time ? ` à\u00A0${formatTime(time)}` : "") : "") + (night && `, ${night}`);
+    const night = nightNote(date, time, lang);
+    return (date ? formatDate(date, lang) + (time ? ` ${t("à", "at")}\u00A0${formatTime(time, lang)}` : "") : "") + (night && `, ${night}`);
   };
-  const people =
-    `${d.passagers}${d.fauteuils ? `, dont ${d.fauteuils} en fauteuil roulant` : ""}`;
   const chartered = d.type === "mise-a-disposition";
-  const rows = (list: [string, string | false][]) =>
-    list.filter(([, v]) => v).map(([label, value]) => ({ label, value: value as string }));
+  const rows = (list: [RowKey, string, string | false][]) =>
+    list.filter(([, , v]) => v).map(([key, label, value]) => ({ key, label, value: value as string }));
   return {
     trip: rows([
-      ["Trajet", tripTypeLabels[d.type] + (chartered ? `, ${d.dureeHeures}\u00A0heures` : "")],
-      ["Départ", d.depart.trim()],
-      [chartered ? "Programme" : "Arrivée", d.arrivee.trim()],
-      ["Panneau", d.panneau],
-      ["Vol ou train", showsTransportNumber(d) && d.vol.trim()],
-      ["Passagers", people],
-      ["Bagages", d.bagages.trim()],
+      ["type", t("Trajet", "Ride"), tripTypeLabel(d.type, lang) + (chartered ? `, ${d.dureeHeures}\u00A0${t("heures", "hours")}` : "")],
+      ["depart", t("Départ", "Pick-up"), d.depart.trim()],
+      [chartered ? "programme" : "arrivee", chartered ? t("Programme", "Plan") : t("Arrivée", "Destination"), d.arrivee.trim()],
+      ["panneau", t("Panneau", "Name board"), d.panneau],
+      ...(showsTransportNumber(d) ? flightRows(d, undefined, lang) : []).map((r): [RowKey, string, string] => ["vol", r.label, r.value.trim()]),
+      ["passagers", t("Passagers", "Passengers"), party(d, lang, true)],
+      ["bagages", t("Bagages", "Luggage"), d.bagages.trim()],
     ]),
     schedule: rows([
-      ["Véhicule", d.vehicule ? vehicleById(d.vehicule).name : ""],
-      [d.type === "aller-retour" ? "Aller" : "Date", at(d.date, d.heure)],
-      ["Retour", d.type === "aller-retour" && at(d.retourDate, d.retourHeure)],
+      ["vehicule", t("Véhicule", "Vehicle"), d.vehicule ? vehicleById(d.vehicule, lang).name : ""],
+      ["aller", d.type === "aller-retour" ? t("Aller", "Outward") : "Date", at(d.date, d.heure)],
+      ["retour", t("Retour", "Return"), d.type === "aller-retour" && at(d.retourDate, d.retourHeure)],
     ]),
   };
 }
 
-export function whatsappMessage(d: Draft, c: Contact): string {
-  const { trip, schedule } = tripRows(d);
-  const lines = (list: Row[]) => list.map((r) => `${r.label}\u00A0: ${r.value}`).join("\n");
+export function whatsappMessage(d: Draft, c: Contact, lang: Lang = "fr"): string {
+  const t = pick(lang);
+  const { trip, schedule } = tripRows(d, lang);
+  const lines = (list: Line[]) => rowLines(list, lang);
   const contact = lines(
     [
-      { label: "Nom", value: c.nom.trim() },
-      { label: "Téléphone", value: cleanPasted(c.telephone) },
-      { label: "E-mail", value: cleanPasted(c.email) },
+      { label: t("Nom", "Name"), value: c.nom.trim() },
+      { label: t("Téléphone", "Phone"), value: cleanPasted(c.telephone) },
+      { label: t("E-mail", "Email"), value: cleanPasted(c.email) },
       { label: "Message", value: c.message.trim() },
     ].filter((r) => r.value),
   );
   return wholeCharacters([
-    "Bonjour, je souhaite réserver un trajet.",
+    t("Bonjour, je souhaite réserver un trajet.", "Hello, I would like to book a ride."),
     lines(trip),
     lines(schedule),
     contact,
-    "Pouvez-vous me confirmer le prix et la disponibilité\u00A0? Merci.",
+    t("Pouvez-vous me confirmer le prix et la disponibilité\u00A0? Merci.", "Could you confirm the price and that you are available? Thank you."),
   ].filter(Boolean).join("\n\n"));
 }
 
 /** La même demande par e-mail, pour qui n'a pas WhatsApp sous la main. */
-export function mailRequestHref(d: Draft, c: Contact): string {
-  const subject = ["Demande de trajet", routeText(d), d.date && formatDayMonth(d.date)].filter(Boolean).join(", ");
-  const body = whatsappMessage(d, c).replaceAll("\n", "\r\n");
+export function mailRequestHref(d: Draft, c: Contact, lang: Lang = "fr"): string {
+  const subject = [pick(lang)("Demande de trajet", "Ride request"), routeText(d), d.date && formatDayMonth(d.date, lang)].filter(Boolean).join(", ");
+  const body = whatsappMessage(d, c, lang).replaceAll("\n", "\r\n");
   return `mailto:${site.email}?subject=${encodeURIComponent(wholeCharacters(subject))}&body=${encodeURIComponent(body)}`;
 }

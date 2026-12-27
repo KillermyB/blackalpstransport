@@ -1,12 +1,15 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import Link from "next/link";
+import { useLang } from "@/components/site/lang";
+import Link from "@/components/ui/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type SubmitEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import type { ContactResponse } from "@/lib/booking/types";
-import { mailHref, site, telHref, whatsappHref } from "@/lib/site";
+import { mailHref, phoneIn, site, telHref, whatsappHref } from "@/lib/site";
 import { compose, mailTo, missing, names, type Errors, type Name, type Values } from "./message";
+import type { Lang } from "@/lib/i18n";
+import { say } from "@/lib/messages";
 import "./contact.css";
 
 type Status =
@@ -21,20 +24,37 @@ type Problem = "not_configured" | "rate_limited" | "error";
 const empty: Values = { nom: "", email: "", telephone: "", message: "" };
 
 const Nowrap = ({ children }: { children: string }) => <span className="whitespace-nowrap">{children}</span>;
-const PhoneLink = () => <a href={telHref} className="nums whitespace-nowrap underline underline-offset-4">{site.phone}</a>;
+const PhoneLink = () => <a href={telHref} className="nums whitespace-nowrap underline underline-offset-4">{phoneIn(useLang().lang)}</a>;
 
-const problems: Record<Problem, { title: string; text: ReactNode }> = {
-  not_configured: {
-    title: "Envoyez-le par WhatsApp",
-    text: <>Votre message n’est pas encore parti. Il est déjà rédigé.</>,
+type Words = { title: string; text: ReactNode };
+const problems: Record<Lang, Record<Problem, Words>> = {
+  fr: {
+    not_configured: {
+      title: "Envoyez-le par WhatsApp",
+      text: <>Votre message n’est pas encore parti. Il est déjà rédigé.</>,
+    },
+    rate_limited: {
+      title: "Trop d’envois en peu de temps",
+      text: <>Votre message n’est pas parti. Réessayez dans un moment, ou <Nowrap>envoyez-le</Nowrap> autrement&nbsp;: il est déjà rédigé.</>,
+    },
+    error: {
+      title: "L’envoi n’a pas abouti",
+      text: <>Nous ne pouvons pas confirmer que votre message est arrivé. Réessayez, ou <Nowrap>envoyez-le</Nowrap> autrement&nbsp;: il est déjà rédigé.</>,
+    },
   },
-  rate_limited: {
-    title: "Trop d’envois en peu de temps",
-    text: <>Votre message n’est pas parti. Réessayez dans un moment, ou <Nowrap>envoyez-le</Nowrap> autrement&nbsp;: il est déjà rédigé.</>,
-  },
-  error: {
-    title: "L’envoi n’a pas abouti",
-    text: <>Nous ne pouvons pas confirmer que votre message est arrivé. Réessayez, ou <Nowrap>envoyez-le</Nowrap> autrement&nbsp;: il est déjà rédigé.</>,
+  en: {
+    not_configured: {
+      title: "Send it by WhatsApp",
+      text: <>Your message has not been sent yet. It is already written.</>,
+    },
+    rate_limited: {
+      title: "Too many messages in a short time",
+      text: <>Your message was not sent. Try again in a moment, or send it another way: it is already written.</>,
+    },
+    error: {
+      title: "Your message did not go through",
+      text: <>We can’t confirm that your message arrived. Try again, or send it another way: it is already written.</>,
+    },
   },
 };
 
@@ -50,6 +70,7 @@ const loadSchema = () => import("@/lib/booking/types");
 
 /** `linked` : l'agenda ou la messagerie est relié, le message part du site. Sinon il part du WhatsApp du visiteur. */
 export function ContactForm({ linked: linkedAtStart }: { linked: boolean }) {
+  const { lang, t } = useLang();
   const [linked, setLinked] = useState(linkedAtStart);
   const [values, setValues] = useState<Values>(empty);
   const [errors, setErrors] = useState<Errors>({});
@@ -105,7 +126,7 @@ export function ContactForm({ linked: linkedAtStart }: { linked: boolean }) {
     if (showErrors(missing(values))) return;
     const text = compose(values);
     if (by === "whatsapp") window.open(whatsappHref(text), "_blank", "noopener");
-    else window.location.href = mailTo(text);
+    else window.location.href = mailTo(text, lang);
     setProblem(null);
     setStatus({ kind: "opened", by });
   };
@@ -118,7 +139,7 @@ export function ContactForm({ linked: linkedAtStart }: { linked: boolean }) {
     let parsed;
     try {
       const { contactSchema } = await loadSchema();
-      parsed = contactSchema.safeParse({ ...values, ba_controle: trap });
+      parsed = contactSchema.safeParse({ ...values, langue: lang, ba_controle: trap });
     } catch {
       return fail("error");
     }
@@ -182,14 +203,14 @@ export function ContactForm({ linked: linkedAtStart }: { linked: boolean }) {
   if (status.kind === "sent") {
     return (
       <div ref={resultRef} tabIndex={-1} role="status" className={`${spread} outline-none`}>
-        <h2 className={`${heading} lg:col-span-5`}>Votre message est parti</h2>
+        <h2 className={`${heading} lg:col-span-5`}>{t("Votre message est parti", "Your message is on its way")}</h2>
         <div className="lg:col-span-6 lg:col-start-7">
           <p className="lead max-w-[46ch]">
-            Nous vous répondons à l’adresse <span className="font-medium break-words">{status.email}</span> ou par
-            téléphone. En cas d’urgence, appelez-nous au <PhoneLink />.
+            {t("Nous vous répondons à l’adresse", "We’ll reply to")} <span className="font-medium break-words">{status.email}</span>{" "}
+            {t("ou par téléphone. En cas d’urgence, appelez-nous au", "or by phone. If it’s urgent, call us on")} <PhoneLink />.
           </p>
           <Button variant="outline" className="mt-7" onClick={() => { again.current = true; setStatus({ kind: "idle" }); }}>
-            Écrire un autre message
+            {t("Écrire un autre message", "Write another message")}
           </Button>
         </div>
       </div>
@@ -197,16 +218,16 @@ export function ContactForm({ linked: linkedAtStart }: { linked: boolean }) {
   }
 
   const sending = status.kind === "sending";
-  const byWhatsApp = <><MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Envoyer par WhatsApp</>;
+  const byWhatsApp = <><MessageCircle aria-hidden size={18} strokeWidth={1.5} /> {t("Envoyer par WhatsApp", "Send by WhatsApp")}</>;
 
   return (
     <div className={spread}>
       <div className="lg:col-span-5">
-        <h2 className={heading}>Écrire un message</h2>
+        <h2 className={heading}>{t("Écrire un message", "Write to us")}</h2>
         <p className="mt-5 max-w-[34ch] text-granit">
           {linkedAtStart
-            ? "Nous vous répondons par e-mail ou par téléphone. Les quatre champs sont obligatoires."
-            : "Votre WhatsApp s’ouvre avec le message déjà rédigé."}
+            ? t("Nous vous répondons par e-mail ou par téléphone. Les quatre champs sont obligatoires.", "We reply by e-mail or by phone. All four fields are required.")
+            : t("Votre WhatsApp s’ouvre avec le message déjà rédigé.", "Your WhatsApp opens with the message already written.")}
         </p>
       </div>
       <form
@@ -215,12 +236,12 @@ export function ContactForm({ linked: linkedAtStart }: { linked: boolean }) {
       >
         <noscript>
           <p className="max-w-[60ch] rounded-control border border-encre/30 p-4">
-            Ce formulaire a besoin de JavaScript. Sans lui, appelez-nous au <PhoneLink />, écrivez-nous à{" "}
-            <a href={mailHref} className="underline underline-offset-4">{site.email}</a> ou{" "}
-            <a href={whatsappHref()} className="underline underline-offset-4">sur WhatsApp</a>.
+            {t("Ce formulaire a besoin de JavaScript. Sans lui, appelez-nous au", "This form needs JavaScript. Without it, call us on")} <PhoneLink />, {t("écrivez-nous à", "write to")}{" "}
+            <a href={mailHref} className="underline underline-offset-4">{site.email}</a> {t("ou", "or")}{" "}
+            <a href={whatsappHref()} className="underline underline-offset-4">{t("sur WhatsApp", "message us on WhatsApp")}</a>.
           </p>
         </noscript>
-        <Field name="nom" label="Nom" error={errors.nom}>
+        <Field name="nom" label={t("Nom", "Name")} error={errors.nom}>
           {(p) => <input {...p} type="text" autoComplete="name" autoCapitalize="words" enterKeyHint="next" maxLength={100} value={values.nom} onChange={(e) => set("nom", e.target.value)} />}
         </Field>
         {linkedAtStart && (
@@ -228,7 +249,7 @@ export function ContactForm({ linked: linkedAtStart }: { linked: boolean }) {
             <Field name="email" label="E-mail" error={errors.email}>
               {(p) => <input {...p} type="email" autoComplete="email" spellCheck={false} enterKeyHint="next" maxLength={160} value={values.email} onChange={(e) => set("email", e.target.value)} />}
             </Field>
-            <Field name="telephone" label="Téléphone" error={errors.telephone}>
+            <Field name="telephone" label={t("Téléphone", "Phone")} error={errors.telephone}>
               {(p) => <input {...p} type="tel" autoComplete="tel" enterKeyHint="next" maxLength={24} value={values.telephone} onChange={(e) => set("telephone", e.target.value)} className={`${p.className} nums`} />}
             </Field>
           </div>
@@ -239,18 +260,18 @@ export function ContactForm({ linked: linkedAtStart }: { linked: boolean }) {
 
         {/* Champ piège pour les robots : invisible, hors tabulation. */}
         <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
-          <label htmlFor="contact-controle">Ne pas remplir</label>
+          <label htmlFor="contact-controle">{t("Ne pas remplir", "Leave empty")}</label>
           <input id="contact-controle" name="ba_controle" type="text" tabIndex={-1} autoComplete="off" data-1p-ignore="" data-lpignore="true" data-bwignore="" />
         </div>
 
         {problem && (
           <div ref={resultRef} tabIndex={-1} role="alert" className="scroll-my-28 rounded-card bg-givre p-5 outline-none sm:p-6">
-            <h3 className="font-medium">{problems[problem].title}</h3>
-            <p className="mt-2 max-w-[52ch]">{problems[problem].text}</p>
+            <h3 className="font-medium">{problems[lang][problem].title}</h3>
+            <p className="mt-2 max-w-[52ch]">{problems[lang][problem].text}</p>
             {linked && (
               <div className="mt-5 flex flex-wrap gap-3">
                 <ButtonLink href={whatsappHref(compose(values))} variant="black" className="max-sm:w-full">{byWhatsApp}</ButtonLink>
-                <ButtonLink href={mailTo(compose(values))} variant="outline" className="max-sm:w-full">Envoyer par e-mail</ButtonLink>
+                <ButtonLink href={mailTo(compose(values), lang)} variant="outline" className="max-sm:w-full">{t("Envoyer par e-mail", "Send by e-mail")}</ButtonLink>
               </div>
             )}
           </div>
@@ -260,27 +281,27 @@ export function ContactForm({ linked: linkedAtStart }: { linked: boolean }) {
           <div className="flex flex-wrap gap-3">
             {linked ? (
               <Button type="submit" variant={problem ? "outline" : "black"} disabled={!active || sending} className="min-w-52 max-sm:w-full">
-                {sending ? "Envoi en cours" : problem ? "Réessayer l’envoi" : "Envoyer le message"}
+                {sending ? t("Envoi en cours", "Sending") : problem ? t("Réessayer l’envoi", "Try again") : t("Envoyer le message", "Send the message")}
               </Button>
             ) : (
               <>
                 <Button type="submit" variant="black" disabled={!active} className="max-sm:w-full">{byWhatsApp}</Button>
-                <Button variant="outline" disabled={!active} onClick={() => handOver("email")} className="max-sm:w-full">Envoyer par e-mail</Button>
+                <Button variant="outline" disabled={!active} onClick={() => handOver("email")} className="max-sm:w-full">{t("Envoyer par e-mail", "Send by e-mail")}</Button>
               </>
             )}
           </div>
           <div role="status">
-            {sending && <p className="sr-only">Envoi en cours</p>}
+            {sending && <p className="sr-only">{t("Envoi en cours", "Sending")}</p>}
             {status.kind === "opened" && (
               <p className="mt-5 max-w-[52ch]">
-                <span className="font-medium">Il reste à appuyer sur «&nbsp;Envoyer&nbsp;» dans {status.by === "whatsapp" ? "WhatsApp" : "votre messagerie"}.</span>{" "}
-                Rien ne s’est ouvert&nbsp;? <Nowrap>Appelez-nous</Nowrap> au <PhoneLink />.
+                <span className="font-medium">{t("Il reste à appuyer sur «\u00A0Envoyer\u00A0» dans", "Now press “Send” in")} {status.by === "whatsapp" ? "WhatsApp" : t("votre messagerie", "your mail app")}.</span>{" "}
+                {t("Rien ne s’est ouvert\u00A0?", "Nothing opened?")} <Nowrap>{t("Appelez-nous", "Call us")}</Nowrap> {t("au", "on")} <PhoneLink />.
               </p>
             )}
           </div>
           <p className="small mt-3 text-granit">
-            Vos données servent à vous répondre.{" "}
-            <Link href="/privacy" target="_blank" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-encre">Protection des données</Link>
+            {t("Vos données servent à vous répondre.", "We only use your details to reply to you.")}{" "}
+            <Link href="/privacy" target="_blank" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-encre">{t("Protection des données", "Privacy policy")}</Link>
           </p>
         </div>
       </form>
@@ -305,6 +326,7 @@ type ControlProps = {
 function Field({
   name, label, error, children,
 }: { name: Name; label: string; error?: string; children: (props: ControlProps) => ReactNode }) {
+  const { lang } = useLang();
   const id = `contact-${name}`;
   return (
     <div>
@@ -314,7 +336,7 @@ function Field({
         "aria-describedby": error ? `${id}-erreur` : undefined,
         className: "mail-line block min-h-12 w-full rounded-none border-b bg-transparent text-[1.1875rem] text-encre",
       })}
-      {error && <p id={`${id}-erreur`} className="small mt-2 text-erreur">{error}</p>}
+      {error && <p id={`${id}-erreur`} className="small mt-2 text-erreur">{say(lang, error)}</p>}
     </div>
   );
 }

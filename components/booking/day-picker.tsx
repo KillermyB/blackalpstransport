@@ -2,13 +2,14 @@
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "@/components/site/lang";
 import { addDays, addMonths, formatDate, formatDateShort, formatDayMonth, formatMonth, monthOf, weekday, type LocalDate } from "./dates";
 import type { FieldName } from "./draft";
 import { describedBy, FieldError, fieldId } from "./fields";
 import { focusCell, moveInGrid } from "./grid-keys";
 import { SHOWN_DAYS, shownDays, type Rules } from "./schedule";
 
-const short = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
+const short = { fr: ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."], en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] };
 
 type Props = {
   name: Extract<FieldName, "date" | "retourDate">;
@@ -24,11 +25,12 @@ type Props = {
 
 /** Deux semaines sur une ligne ; les flèches et le mois mènent à toute l'année. */
 export function DayPicker({ name, label, rules, value, onValue, cursor, onCursor, error }: Props) {
+  const { lang, t } = useLang();
   const { first, start, end, within, days } = shownDays(rules, cursor);
-  const from = formatMonth(monthOf(start));
-  const to = formatMonth(monthOf(days[SHOWN_DAYS - 1].date));
+  const from = formatMonth(monthOf(start), lang);
+  const to = formatMonth(monthOf(days[SHOWN_DAYS - 1].date), lang);
   /** « janvier 2027 » ou « décembre et janvier » */
-  const span = from === to ? from : `${from.split(" ")[0]} et ${to.split(" ")[0]}`;
+  const span = from === to ? from : `${from.split(" ")[0]} ${t("et", "and")} ${to.split(" ")[0]}`;
   const months: string[] = [];
   for (let m = monthOf(first); m <= monthOf(rules.last); m = addMonths(m, 1)) months.push(m);
 
@@ -40,7 +42,9 @@ export function DayPicker({ name, label, rules, value, onValue, cursor, onCursor
     if (next === start) return false;
     onCursor(next);
     const until = addDays(next, SHOWN_DAYS - 1);
-    setTold(`Du ${monthOf(next) === monthOf(until) ? Number(next.slice(8)) : formatDayMonth(next)} au ${formatDate(until).replace(/^\S+ /, "")}`);
+    const opening = monthOf(next) === monthOf(until) ? Number(next.slice(8)) : formatDayMonth(next, lang);
+    const closing = formatDate(until, lang).replace(/^\S+ /, "");
+    setTold(t(`Du ${opening} au ${closing}`, `${opening} to ${closing}`));
     return true;
   };
   /** Au bout de la rangée, la flèche du clavier continue dans les deux semaines voisines. */
@@ -57,21 +61,21 @@ export function DayPicker({ name, label, rules, value, onValue, cursor, onCursor
   return (
     <div>
       <div className="mb-1 flex items-center justify-center">
-        <button type="button" aria-label="Deux semaines plus tôt" aria-disabled={start <= first} onClick={() => show(addDays(start, -SHOWN_DAYS))} className={arrow}>
+        <button type="button" aria-label={t("Deux semaines plus tôt", "Two weeks earlier")} aria-disabled={start <= first} onClick={() => show(addDays(start, -SHOWN_DAYS))} className={arrow}>
           <ChevronLeft aria-hidden size={20} strokeWidth={1.5} />
         </button>
         <label className="relative flex min-h-12 min-w-56 [@media(max-height:46rem)]:min-h-11 items-center justify-center gap-2 rounded-control px-3 transition-colors duration-150 hover:bg-neige/10 focus-within:outline-2 focus-within:outline-neige">
-          <span className="sr-only">Mois</span>
+          <span className="sr-only">{t("Mois", "Month")}</span>
           <span aria-hidden className="first-letter:uppercase">{span}</span>
           <ChevronDown aria-hidden size={18} strokeWidth={1.5} className="shrink-0" />
           <select
             value={monthOf(start)} onChange={(e) => show(`${e.target.value}-01`)}
             className="absolute inset-0 size-full cursor-pointer appearance-none text-[1rem] text-encre opacity-0"
           >
-            {months.map((m) => <option key={m} value={m}>{formatMonth(m)}</option>)}
+            {months.map((m) => <option key={m} value={m}>{formatMonth(m, lang)}</option>)}
           </select>
         </label>
-        <button type="button" aria-label="Deux semaines plus tard" aria-disabled={start >= end} onClick={() => show(addDays(start, SHOWN_DAYS))} className={arrow}>
+        <button type="button" aria-label={t("Deux semaines plus tard", "Two weeks later")} aria-disabled={start >= end} onClick={() => show(addDays(start, SHOWN_DAYS))} className={arrow}>
           <ChevronRight aria-hidden size={20} strokeWidth={1.5} />
         </button>
       </div>
@@ -94,7 +98,7 @@ export function DayPicker({ name, label, rules, value, onValue, cursor, onCursor
               tabIndex={d === stop ? 0 : -1}
               aria-pressed={on}
               // Commence par ce qui est écrit sur la case, pour la commande vocale.
-              aria-label={`${formatDateShort(d).replace("1er", "1")} ${d.slice(0, 4)}${status === "full" ? ", complet" : ""}`}
+              aria-label={`${formatDateShort(d, lang).replace("1er", "1")} ${d.slice(0, 4)}${status === "full" ? t(", complet", ", full") : ""}`}
               disabled={off}
               // Une liste venue d'un jour lointain garde sa place après le choix.
               onClick={() => { onCursor(start); onValue(d); }}
@@ -106,7 +110,7 @@ export function DayPicker({ name, label, rules, value, onValue, cursor, onCursor
                     : `hover:border-neige hover:bg-neige/10 ${error ? "border-erreur-clair" : "border-neige/25"}`
               }`}
             >
-              <span className={`text-[0.875rem] ${on ? "text-granit" : off ? "" : "text-brume"}`}>{short[weekday(d)]}</span>
+              <span className={`text-[0.875rem] ${on ? "text-granit" : off ? "" : "text-brume"}`}>{short[lang][weekday(d)]}</span>
               <span className={`mt-1.5 text-[1.3125rem] font-medium [font-stretch:112%] ${status === "full" ? "line-through" : ""}`}>{Number(d.slice(8))}</span>
             </button>
           );

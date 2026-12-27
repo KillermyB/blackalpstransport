@@ -4,6 +4,7 @@ import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { z } from "zod";
 import { tripTypes } from "@/lib/booking/types";
 import type { VehicleId } from "@/lib/fleet";
+import { langs } from "@/lib/i18n";
 import type { TripMail } from "./types";
 
 /**
@@ -39,10 +40,12 @@ const trip = z.strictObject({
   fauteuils: z.number().int().min(0).max(4),
   bagages: text(120),
   vol: text(40),
+  volRetour: text(40).optional(),
   nom: text(100),
   email: z.email().max(160),
   telephone: text(30),
   message: text(1300),
+  langue: z.enum(langs).optional(),
 });
 const reminder = z.strictObject({ sens, id: z.string().regex(/^[\w-]{1,100}$/), envoi: instant });
 const content = z.strictObject({

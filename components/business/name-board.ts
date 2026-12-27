@@ -1,9 +1,13 @@
+import { localize, pick, type Lang } from "@/lib/i18n";
+import { placeIn } from "@/lib/routes";
 import { whatsappHref } from "@/lib/site";
 
 /** Le nom d'un invité, tel qu'il pourrait être écrit sur un panneau à l'arrivée. */
 
 export const NAME_MAX = 48;
 export const pickupPlaces = ["Genève Aéroport", "Sion Aéroport", "Zurich Aéroport", "Milan Malpensa", "Gare de Sion"] as const;
+/** Le nom affiché et envoyé ; la valeur gardée reste la française. */
+export const pickupLabel = (place: string, lang: Lang) => placeIn(lang, place);
 
 /** `second` : une société, ou un deuxième invité. Facultatif. */
 export type Sign = { name: string; second: string };
@@ -66,12 +70,12 @@ export const boardText = ({ name, second }: Sign) => [cleanName(name), cleanName
  * Adresse du panneau prêt à montrer. Le nom est après le #, une partie que le navigateur
  * n'envoie jamais au serveur : il ne reste dans aucun journal.
  */
-export function signHref(origin: string, sign: Sign): string | null {
+export function signHref(origin: string, sign: Sign, lang: Lang = "fr"): string | null {
   const [name, second] = [cleanName(sign.name), cleanName(sign.second)];
   if (!name && !second) return null;
   const q = new URLSearchParams({ panneau: name || second });
   if (name && second) q.set("ligne", second);
-  return `${origin}/business-et-vip#${q}`;
+  return `${origin}${localize(lang, "/business-et-vip")}#${q}`;
 }
 
 export function readSign(hash: string): Sign | null {
@@ -80,18 +84,19 @@ export function readSign(hash: string): Sign | null {
   return name ? { name, second: cleanName(q.get("ligne") ?? "") } : null;
 }
 
-export function boardMessage(place: string, sign: Sign, origin: string) {
-  const link = signHref(origin, sign);
+export function boardMessage(place: string, sign: Sign, origin: string, lang: Lang = "fr") {
+  const t = pick(lang);
+  const link = signHref(origin, sign, lang);
   return [
-    "Bonjour, un chauffeur peut-il attendre mon invité avec un panneau à son nom\u00A0?",
+    t("Bonjour, un chauffeur peut-il attendre mon invité avec un panneau à son nom\u00A0?", "Hello, could a chauffeur wait for my guest with a name sign?"),
     [
-      `Nom sur le panneau\u00A0: ${boardText(sign) || "à préciser"}`,
-      `Lieu d’arrivée\u00A0: ${place}`,
-      "Jour et heure d’arrivée\u00A0: à préciser",
+      `${t("Nom sur le panneau\u00A0:", "Name on the sign:")} ${boardText(sign) || t("à préciser", "to be confirmed")}`,
+      `${t("Lieu d’arrivée\u00A0:", "Place of arrival:")} ${pickupLabel(place, lang)}`,
+      t("Jour et heure d’arrivée\u00A0: à préciser", "Day and time of arrival: to be confirmed"),
     ].join("\n"),
-    link && `Le panneau, prêt à afficher\u00A0:\n${link}`,
-    "Pouvez-vous me dire si c’est possible, et à quel prix\u00A0? Merci.",
+    link && `${t("Le panneau, prêt à afficher\u00A0:", "The sign, ready to display:")}\n${link}`,
+    t("Pouvez-vous me dire si c’est possible, et à quel prix\u00A0? Merci.", "Could you tell me if this is possible, and at what price? Thank you."),
   ].filter(Boolean).join("\n\n");
 }
 
-export const boardHref = (place: string, sign: Sign, origin: string) => whatsappHref(boardMessage(place, sign, origin));
+export const boardHref = (place: string, sign: Sign, origin: string, lang?: Lang) => whatsappHref(boardMessage(place, sign, origin, lang));

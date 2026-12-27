@@ -95,6 +95,8 @@ L’adresse `reservation@` n’a pas besoin d’exister : quand un client répon
 | Message bien reçu | le client | après le formulaire de contact |
 | Message du site | toi | après le formulaire de contact |
 
+Un client qui réserve sur les pages en anglais reçoit ses e-mails en anglais. Les tiens restent en français, avec la ligne « Langue : Anglais » : écris-lui ton mot en anglais.
+
 Pour écrire au client, réponds simplement à la demande : ta réponse part chez lui.
 
 ## À savoir

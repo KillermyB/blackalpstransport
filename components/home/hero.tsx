@@ -1,6 +1,7 @@
 import { getImageProps } from "next/image";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ButtonLink } from "@/components/ui/button";
+import { pick, type Lang } from "@/lib/i18n";
 import { photo } from "@/lib/media";
 import { HeroLights, HeroNight } from "./hero-lights";
 import localFont from "next/font/local";
@@ -8,11 +9,14 @@ import "./hero.css";
 
 const etroit = localFont({ src: "../../app/fonts/archivo-etroit.woff2", weight: "500", declarations: [{ prop: "font-stretch", value: "62%" }], variable: "--font-etroit", display: "swap", adjustFontFallback: false });
 
-const lines = [
-  { href: "/last-minute", title: "Last Minute", text: "Jusqu’à 50\u00A0% sur une sélection de trajets" },
-  { href: "/flotte", title: "La flotte", text: "Jusqu’à 16\u00A0passagers" },
-  { href: "/notre-histoire", title: "Notre histoire", text: "De père à\u00A0fille" },
-];
+const linesIn = (lang: Lang) => {
+  const t = pick(lang);
+  return [
+  { href: "/last-minute", title: "Last Minute", text: t("Jusqu’à 50\u00A0% sur une sélection de trajets", "Up to 50% off selected rides") },
+  { href: "/flotte", title: t("La flotte", "The fleet"), text: t("Jusqu’à 16\u00A0passagers", "Up to 16\u00A0passengers") },
+  { href: "/notre-histoire", title: t("Notre histoire", "Our story"), text: t("De père à\u00A0fille", "From father to\u00A0daughter") },
+  ];
+};
 
 /**
  * La une d'un magazine : une photo plein écran, un mot de marge à marge.
@@ -20,12 +24,13 @@ const lines = [
  * Écran large : la Classe S devant le lac. Écran en hauteur : la même, face à la montagne.
  * Quand il fait nuit à Granges, la photo passe de nuit (hero-lights.tsx).
  */
-export function Hero() {
+export function Hero({ lang }: { lang: Lang }) {
+  const t = pick(lang);
   const wide = photo("s-lac");
   const tall = photo("s-route");
   const { props: wideImg } = getImageProps({
     src: wide.src, width: wide.width, height: wide.height, quality: 82, sizes: "100vw",
-    alt: "Mercedes Classe S noire sur la route, les montagnes derrière elle", loading: "eager", fetchPriority: "high",
+    alt: t("Mercedes Classe S noire sur la route, les montagnes derrière elle", "Black Mercedes S-Class on the road, the mountains behind it"), loading: "eager", fetchPriority: "high",
   });
   const { props: { srcSet: tallSet } } = getImageProps({
     src: tall.src, width: tall.width, height: tall.height, quality: 82, sizes: "100vw", alt: "",
@@ -44,15 +49,15 @@ export function Hero() {
 
       <h1>
         <span className="une-plate une-behind"><span className="une-word">Chauffeur</span></span>{" "}
-        <span className="une-rest">privé en&nbsp;Valais</span>
+        <span className="une-rest">{t("privé en\u00A0Valais", "service in\u00A0Valais")}</span>
       </h1>
 
       <div className="une-action">
-        <ButtonLink href="/reservation" variant="snow">Réserver un trajet</ButtonLink>
+        <ButtonLink href="/reservation" variant="snow">{t("Réserver un trajet", "Book a ride")}</ButtonLink>
       </div>
 
       <ul className="une-lines">
-        {lines.map((l) => (
+        {linesIn(lang).map((l) => (
           <li key={l.href}>
             <Link href={l.href} className="une-line">
               <span className="une-line-title">{l.title}</span>

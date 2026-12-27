@@ -1,14 +1,16 @@
 import { Photo } from "@/components/ui/photo";
+import { pick, type Lang } from "@/lib/i18n";
 import "./story.css";
 
 /** Dernière image : la Classe S repart vers la montagne. La photo sort du noir et y retourne, la phrase posée sur la route. */
-export function Closing() {
+export function Closing({ lang }: { lang: Lang }) {
+  const t = pick(lang);
   return (
     <section className="closing bg-laque text-neige">
-      <Photo name="s-route" focus="50% 40%" quality={82} sizes="(max-width: 767px) 100vw, 64vw" className="closing-photo" />
+      <Photo lang={lang} name="s-route" focus="50% 40%" quality={82} sizes="(max-width: 767px) 100vw, 64vw" className="closing-photo" />
       <p className="wrap closing-words">
-        Chaque trajet compte. <br />
-        Chaque client aussi.
+        {t("Chaque trajet compte.", "Every journey matters.")} <br />
+        {t("Chaque client aussi.", "So does every client.")}
       </p>
     </section>
   );

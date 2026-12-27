@@ -1,14 +1,13 @@
 import type { MetadataRoute } from "next";
-import { mainNav, services, site } from "@/lib/site";
+import { langs, routes } from "@/lib/i18n";
+import { alternates } from "@/lib/page-meta";
 
+/** Chaque page dans les deux langues, chacune avec l'adresse de l'autre. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = [
-    "",
-    "/reservation",
-    ...services.map((s) => s.href),
-    ...mainNav.map((n) => n.href),
-    "/privacy",
-    "/mentions-legales",
-  ];
-  return paths.map((path) => ({ url: `${site.url}${path}` }));
+  return langs.flatMap((lang) =>
+    routes.map((route) => {
+      const { canonical, languages } = alternates(lang, route);
+      return { url: canonical, alternates: { languages } };
+    }),
+  );
 }

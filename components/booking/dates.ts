@@ -1,3 +1,5 @@
+import type { Lang } from "@/lib/i18n";
+
 /**
  * Dates et heures de la réservation, toujours en heure suisse, quel que soit
  * le fuseau du visiteur. Fonctions pures : une date locale est "AAAA-MM-JJ",
@@ -106,25 +108,31 @@ export type Range = { start: number; end: number };
 export const overlaps = (start: number, end: number, ranges: readonly Range[]) =>
   ranges.some((r) => start < r.end && end > r.start);
 
-const utc = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: "UTC" });
-const longDate = utc({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const shortDate = utc({ weekday: "short", day: "numeric", month: "long" });
-const monthName = utc({ month: "long", year: "numeric" });
-const dayMonth = utc({ day: "numeric", month: "long" });
-const dayName = utc({ weekday: "long" });
-/** "1 mars" → "1er mars" */
-const ordinal = (s: string) => s.replace(/(^|\s)1(\s)/, "$11er$2");
+const formats = (locale: string) => {
+  const utc = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
+  return {
+    long: utc({ weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    short: utc({ weekday: "short", day: "numeric", month: "long" }),
+    month: utc({ month: "long", year: "numeric" }),
+    dayMonth: utc({ day: "numeric", month: "long" }),
+    dayName: utc({ weekday: "long" }),
+  };
+};
+const byLang: Record<Lang, ReturnType<typeof formats>> = { fr: formats("fr-FR"), en: formats("en-GB") };
+/** "1 mars" → "1er mars" en français ; "Friday, 1 January" → "Friday 1 January" en anglais. */
+const written = (lang: Lang, s: string) => (lang === "en" ? s.replace(",", "") : s.replace(/(^|\s)1(\s)/, "$11er$2"));
 
-/** "vendredi 1er janvier 2027" */
-export const formatDate = (date: LocalDate) => ordinal(longDate.format(toUtcDay(date)));
-/** "ven. 1er janvier" */
-export const formatDateShort = (date: LocalDate) => ordinal(shortDate.format(toUtcDay(date)));
-/** "1er janvier" */
-export const formatDayMonth = (date: LocalDate) => ordinal(dayMonth.format(toUtcDay(date)));
-/** "janvier 2027" */
-export const formatMonth = (month: LocalMonth) => monthName.format(toUtcDay(`${month}-01`));
-/** "08:15" → "8 h 15" */
-export function formatTime(time: LocalTime): string {
+/** "vendredi 1er janvier 2027", "Friday 1 January 2027" */
+export const formatDate = (date: LocalDate, lang: Lang = "fr") => written(lang, byLang[lang].long.format(toUtcDay(date)));
+/** "ven. 1er janvier", "Fri 1 January" */
+export const formatDateShort = (date: LocalDate, lang: Lang = "fr") => written(lang, byLang[lang].short.format(toUtcDay(date)));
+/** "1er janvier", "1 January" */
+export const formatDayMonth = (date: LocalDate, lang: Lang = "fr") => written(lang, byLang[lang].dayMonth.format(toUtcDay(date)));
+/** "janvier 2027", "January 2027" */
+export const formatMonth = (month: LocalMonth, lang: Lang = "fr") => byLang[lang].month.format(toUtcDay(`${month}-01`));
+/** "08:15" → "8 h 15" en français, tel quel en anglais */
+export function formatTime(time: LocalTime, lang: Lang = "fr"): string {
+  if (lang === "en") return time;
   const [h, m] = time.split(":");
   return `${Number(h)}\u00A0h${m === "00" ? "" : `\u00A0${m}`}`;
 }
@@ -132,10 +140,11 @@ export function formatTime(time: LocalTime): string {
  * "dans la nuit de vendredi à samedi" avant 5 h du matin, sinon rien : « samedi à 1 h »
  * se lit volontiers comme la fin de la soirée du samedi.
  */
-export function nightNote(date: LocalDate, time: LocalTime): string {
+export function nightNote(date: LocalDate, time: LocalTime, lang: Lang = "fr"): string {
   if (!date || !time || time >= "05:00") return "";
-  const name = (d: LocalDate) => dayName.format(toUtcDay(d));
-  return `dans la nuit de ${name(addDays(date, -1))} à ${name(date)}`;
+  const name = (d: LocalDate) => byLang[lang].dayName.format(toUtcDay(d));
+  const [eve, day] = [name(addDays(date, -1)), name(date)];
+  return lang === "en" ? `the night between ${eve} and ${day}` : `dans la nuit de ${eve} à ${day}`;
 }
 /** 115 → "1 h 55" */
 export function formatDuration(minutes: number): string {

@@ -1,7 +1,8 @@
 import { normalize } from "@/lib/booking/clean";
 import { matchDestination, tripMinutes } from "@/lib/booking/time";
 import type { TripType } from "@/lib/booking/types";
-import { destinations, origin } from "@/lib/routes";
+import type { Lang } from "@/lib/i18n";
+import { destinations, destinationsIn, origin, placeIn } from "@/lib/routes";
 
 const local = [
   "Granges", "Sion", "Sierre", "Crans-Montana", "Gare de Sion", "Gare de Sierre",
@@ -18,10 +19,10 @@ const opening = {
   arrivee: ["Genève Aéroport", "Sion Aéroport", "Zermatt", "Crans-Montana", "Verbier", "Sion"],
 };
 
-export function suggest(query: string, exclude = "", name: keyof typeof opening = "depart"): string[] {
+export function suggest(query: string, exclude = "", name: keyof typeof opening = "depart", lang: Lang = "fr"): string[] {
   const q = normalize(query);
   const other = normalize(exclude);
-  const without = (list: string[]) => list.filter((p) => normalize(p) !== other);
+  const without = (list: string[]) => list.map((p) => placeIn(lang, p)).filter((p) => normalize(p) !== other);
   if (!q) return without(opening[name]).slice(0, name === "depart" ? 6 : 5);
   const pool = without(placeSuggestions);
   const score = (p: string) => {
@@ -30,7 +31,7 @@ export function suggest(query: string, exclude = "", name: keyof typeof opening 
     if (n.split(" ").some((w) => w.startsWith(q))) return 1;
     return n.includes(q) ? 2 : 3;
   };
-  const byAlias = destinations.filter((d) => d.aliases.some((a) => normalize(a).startsWith(q))).map((d) => d.name);
+  const byAlias = destinationsIn(lang).filter((d) => d.aliases.some((a) => normalize(a).startsWith(q))).map((d) => d.name);
   return pool
     .map((p) => ({ p, s: byAlias.includes(p) ? Math.min(1, score(p)) : score(p) }))
     .filter((x) => x.s < 3)
@@ -61,8 +62,10 @@ export const knownRoute = (depart: string, arrivee: string) =>
   matchDestination(depart.trim() || origin.name, arrivee.trim() || origin.name);
 
 /** Un bout du trajet que la route n'atteint pas, d'où que l'on vienne : Zermatt s'arrête à Täsch. */
-export const roadEnd = (d: { depart: string; arrivee: string }) =>
-  [d.arrivee, d.depart].filter((p) => p.trim()).map((p) => knownRoute("", p)).find((r) => r?.onward);
+export const roadEnd = (d: { depart: string; arrivee: string }, lang: Lang = "fr") => {
+  const end = [d.arrivee, d.depart].filter((p) => p.trim()).map((p) => knownRoute("", p)).find((r) => r?.onward);
+  return end && destinationsIn(lang).find((r) => r.id === end.id);
+};
 
 /** Minutes à réserver pour un trajet, dans un sens. */
 export const blockedMinutes = (t: { type: TripType; depart: string; arrivee: string; dureeHeures: number }) =>

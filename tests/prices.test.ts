@@ -22,14 +22,15 @@ describe("prix des trajets courants", () => {
 
   it("vaut dans les deux sens, et se tait sans tarif", () => {
     const list = [{ from: "verbier", to: "geneve-aeroport", chf: 1 }];
-    assert.equal(priceOf("verbier", "geneve-aeroport", list), formatPrice(1));
-    assert.equal(priceOf("geneve-aeroport", "verbier", list), formatPrice(1));
-    assert.equal(priceOf(home, "geneve-aeroport", list), undefined);
-    assert.equal(priceOf(home, "geneve-aeroport", []), undefined);
+    assert.equal(priceOf("verbier", "geneve-aeroport", "fr", list), formatPrice(1));
+    assert.equal(priceOf("geneve-aeroport", "verbier", "fr", list), formatPrice(1));
+    assert.equal(priceOf(home, "geneve-aeroport", "fr", list), undefined);
+    assert.equal(priceOf(home, "geneve-aeroport", "fr", []), undefined);
   });
 
   it("s'écrit à la suisse, sans coupure", () => {
     assert.equal(formatPrice(95), "Dès\u00A095\u00A0CHF");
     assert.equal(formatPrice(1250), "Dès\u00A01’250\u00A0CHF");
+    assert.equal(formatPrice(1250, "en"), "From\u00A0CHF\u00A01,250");
   });
 });

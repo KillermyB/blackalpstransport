@@ -17,10 +17,13 @@ export function bookingDetails(booking: Booking, legs: Leg[]) {
     fauteuils: booking.fauteuils,
     bagages: booking.bagages,
     vol: booking.vol,
+    ...(booking.type === "aller-retour" && booking.volRetour && { volRetour: booking.volRetour }),
     nom: booking.nom,
     email: booking.email,
     telephone: booking.telephone,
     message: booking.message,
+    // Seulement en anglais : une demande en français garde l'empreinte qu'elle avait.
+    ...(booking.langue === "en" && { langue: booking.langue }),
     trajets: legs.map((l) => ({
       sens: l.sens,
       debut: l.start.toISOString(),
@@ -58,8 +61,10 @@ export const toTripMail = (d: BookingDetails, reference: string): TripMail => ({
   fauteuils: d.fauteuils,
   bagages: line(d.bagages),
   vol: line(d.vol),
+  ...(d.volRetour && { volRetour: line(d.volRetour) }),
   nom: line(d.nom),
   email: d.email,
   telephone: d.telephone,
   message: d.message,
+  ...(d.langue && { langue: d.langue }),
 });

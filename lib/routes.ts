@@ -1,3 +1,5 @@
+import { pick, type Lang } from "@/lib/i18n";
+
 /**
  * Destinations au départ de Granges VS. Valeurs indicatives, sans trafic.
  *
@@ -123,3 +125,45 @@ export const destinations: Destination[] = [
     ],
   },
 ];
+
+/** Les lieux qui portent un autre nom en anglais. */
+const englishPlaces: Record<string, string> = {
+  "Genève": "Geneva",
+  "Genève Aéroport": "Geneva Airport",
+  "Sion Aéroport": "Sion Airport",
+  "Zurich Aéroport": "Zurich Airport",
+  "Gare de Sion": "Sion station",
+  "Gare de Sierre": "Sierre station",
+  "Hauts de Lausanne": "Above Lausanne",
+  "Loèche-les-Bains": "Leukerbad",
+  "Col du Simplon": "Simplon Pass",
+  "Saint-Nicolas": "St. Niklaus",
+  "Viège": "Visp",
+  "Brigue": "Brig",
+  "Berne": "Bern",
+};
+
+/** Le nom d'un lieu dans la langue de la page. Un nom inconnu ne change pas. */
+export const placeIn = (lang: Lang, name: string): string => (lang === "en" ? (englishPlaces[name] ?? name) : name);
+
+const englishNotes: Record<string, { note: string; onward?: string }> = {
+  "zermatt": { note: "Cars stop at Täsch. A shuttle train reaches Zermatt in 12\u00A0minutes.", onward: "then train" },
+  "verbier": { note: "We leave the motorway at Martigny, then the road climbs through Sembrancher and Le Châble." },
+  "geneve-aeroport": { note: "Allow extra time at rush hour, especially between Lausanne and Geneva." },
+  "crans-montana": { note: "The road climbs straight up from Granges, through Flanthey and Lens." },
+  "sion-aeroport": { note: "The closest airport. The road stays on the valley floor all the way." },
+  "saas-fee": { note: "The village is car-free: we arrive at the car park by the entrance." },
+  "milan-malpensa": { note: "Over the Simplon Pass, open all year. Heavy snow can close it for a while." },
+  "zurich-aeroport": { note: "By motorway, through Fribourg and Bern. Allow for a break on the way." },
+  "lausanne": { note: "The motorway runs above the lake. The last stretch depends on your address in town." },
+  "berne": { note: "Through Vevey and Fribourg. The highest point is at Châtel-Saint-Denis." },
+};
+const english = destinations.map((d): Destination => ({
+  ...d,
+  ...englishNotes[d.id],
+  name: placeIn("en", d.name),
+  profile: d.profile.map((p) => (p.label ? { ...p, label: placeIn("en", p.label) } : p)),
+}));
+
+/** Les destinations, noms et phrases dans la langue de la page ; identifiants, distances et durées ne changent pas. */
+export const destinationsIn = (lang: Lang): Destination[] => pick(lang)(destinations, english);

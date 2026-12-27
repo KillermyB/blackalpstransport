@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type ComponentProps } from "react";
+import { useLang } from "@/components/site/lang";
 import { RIDGE_LINE } from "@/components/ui/ridge";
 
 /** Corps sous lequel la police se resserre avant de rapetisser, et corps du plus petit nom, en pixels. */
@@ -23,6 +24,7 @@ type Props = { value: string; invalid: boolean } & Omit<ComponentProps<"input">,
  * son libellé et le remplissage automatique ; seule la taille des lettres est calculée.
  */
 export function NameSign({ value, invalid, id, ...field }: Props) {
+  const { t } = useLang();
   const input = useRef<HTMLInputElement>(null);
   const ghost = useRef<HTMLSpanElement>(null);
 
@@ -59,7 +61,7 @@ export function NameSign({ value, invalid, id, ...field }: Props) {
   return (
     <label htmlFor={id} data-empty={!value || undefined} data-invalid={invalid || undefined} className="name-sign">
       <span className="name-sign-head">
-        Nom et prénom
+        {t("Nom et prénom", "Full name")}
         <svg viewBox="-6 -6 1212 220" aria-hidden="true" fill="none"><path d={RIDGE_LINE} stroke="currentColor" strokeWidth="1.5" strokeMiterlimit={8} vectorEffect="non-scaling-stroke" /></svg>
       </span>
       <span className="name-sign-room">

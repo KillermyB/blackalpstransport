@@ -1,17 +1,19 @@
 "use client";
 
 import { ArrowRight, MessageCircle, Plus, X } from "lucide-react";
-import Link from "next/link";
+import { useLang } from "@/components/site/lang";
+import Link from "@/components/ui/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { toZurich } from "@/components/booking/dates";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { shareFacts } from "./facts";
 import {
-  dayHours, MAX_ROWS, nextRow, nightHours, occasionById, occasions, partLabel, partTitle, planHref, readRows, scheduleMessage, scheduleWhatsapp,
-  sortRows, TEXT_MAX, TO_SAY, vehicleChoices,
+  dayHours, MAX_ROWS, nextRow, nightHours, occasionById, occasions, occasionsIn, partLabel, partTitle, planHref, readRows, scheduleMessage, scheduleWhatsapp,
+  sortRows, TEXT_MAX, toSay, vehicleChoicesIn,
   type Departure, type OccasionId,
 } from "./schedule";
+import type { Lang } from "@/lib/i18n";
 
 type Days = Partial<Record<OccasionId, Departure[]>>;
 type State = { occasion: OccasionId; days: Days; date: string; people: string };
@@ -42,7 +44,10 @@ function load(): State {
 }
 
 const noSubscription = () => () => {};
-const hourOption = (h: number) => <option key={h} value={String(h).padStart(2, "0")}>{h % 24}{"\u00A0"}h</option>;
+const hourOptions = (hours: number[], lang: Lang) =>
+  hours.map((h) => (
+    <option key={h} value={String(h).padStart(2, "0")}>{lang === "en" ? `${String(h % 24).padStart(2, "0")}:` : `${h % 24}\u00A0h`}</option>
+  ));
 
 /** L'horaire commencé est gardé le temps de l'onglet : il est encore là au retour sur la page. */
 export function Composer() {
@@ -51,6 +56,7 @@ export function Composer() {
 }
 
 function Board({ active }: { active: boolean }) {
+  const { lang, t } = useLang();
   const [state, setState] = useState<State>(() => (active ? load() : start));
   const [now, setNow] = useState<number | null>(() => (active ? Date.now() : null));
   const id = useId();
@@ -69,7 +75,7 @@ function Board({ active }: { active: boolean }) {
   const today = now ? toZurich(now).date : "";
   const date = today && state.date >= today ? state.date : "";
   const past = !date && state.date >= "2000" && !!today;
-  const rows = state.days[occasion] ?? occasionById(occasion).rows;
+  const rows = state.days[occasion] ?? occasionById(occasion, lang).rows;
   const edited = !!state.days[occasion];
   const plan = { occasion, rows, date, people };
 
@@ -132,10 +138,10 @@ function Board({ active }: { active: boolean }) {
   const remove = (i: number) => {
     const next = rows.filter((_, k) => k !== i);
     update(next, next.length > 1 ? `${next[Math.min(i, next.length - 1)].id}-retirer` : `${id}-ajouter`);
-    setUndo({ said: "Départ retiré.", days: state.days, focus: `${rows[i].id}-retirer` });
+    setUndo({ said: t("Départ retiré.", "Ride removed."), days: state.days, focus: `${rows[i].id}-retirer` });
   };
   const reset = () => {
-    setUndo({ said: "Votre horaire est remplacé par l’exemple.", days: state.days, focus: `${id}-ajouter` });
+    setUndo({ said: t("Votre horaire est remplacé par l’exemple.", "Your schedule has been replaced by the example."), days: state.days, focus: `${id}-ajouter` });
     flushSync(() => setState((s) => ({ ...s, days: { ...s.days, [s.occasion]: undefined } })));
     document.getElementById(`${id}-ajouter`)?.focus({ preventScroll: true });
   };
@@ -153,11 +159,11 @@ function Board({ active }: { active: boolean }) {
     if (next) next.focus();
     else e.target.blur();
   };
-  const whatsapp = scheduleWhatsapp(plan);
+  const whatsapp = scheduleWhatsapp(plan, lang);
 
   const copyText = async () => {
     try {
-      await navigator.clipboard.writeText(scheduleMessage(plan));
+      await navigator.clipboard.writeText(scheduleMessage(plan, "", lang));
       setCopy("copied");
       clearTimeout(timer.current);
       timer.current = setTimeout(() => setCopy("idle"), 4000);
@@ -170,7 +176,7 @@ function Board({ active }: { active: boolean }) {
     <div className="composer">
       <fieldset className="composer-tabs">
         <legend className="sr-only">Occasion</legend>
-        {occasions.map((o) => (
+        {occasionsIn(lang).map((o) => (
           <label key={o.id}>
             <input
               type="radio" name={`${id}-occasion`} value={o.id} checked={occasion === o.id}
@@ -186,20 +192,20 @@ function Board({ active }: { active: boolean }) {
 
       <div className="composer-table">
         <div aria-hidden className="run run-head">
-          <span>Départ</span><span className="run-head-route">Trajet</span><span>Pour</span><span>Véhicule</span>
+          <span>{t("Départ", "Time")}</span><span className="run-head-route">{t("Trajet", "Ride")}</span><span>{t("Pour", "For")}</span><span>{t("Véhicule", "Vehicle")}</span>
         </div>
-        <ol ref={list} aria-label="Départs de la journée" className="runs" onKeyDown={onEnter}>
+        <ol ref={list} aria-label={t("Départs de la journée", "Rides of the day")} className="runs" onKeyDown={onEnter}>
           {rows.map((r, i) => {
             const [h, m] = r.time.split(":");
-            const n = `départ ${i + 1}`;
-            const title = partTitle(rows, i, date);
+            const n = `${t("départ", "ride")} ${i + 1}`;
+            const title = partTitle(rows, i, date, lang);
             return (
               <li key={r.id} id={r.id} className="run">
                 {title && <p className="run-part">{title}</p>}
                 <span className="run-time nums">
-                  <select id={`${r.id}-heure`} aria-label={`Heure, ${n}`} value={h} onChange={(e) => edit(r, { time: `${e.target.value}:${m}` }, e.target.id)}>
-                    <optgroup label={date ? partLabel("jour", date) : "Le jour même"}>{dayHours.map(hourOption)}</optgroup>
-                    <optgroup label={partLabel("après", date)}>{nightHours.map(hourOption)}</optgroup>
+                  <select id={`${r.id}-heure`} aria-label={`${t("Heure", "Hour")}, ${n}`} value={h} onChange={(e) => edit(r, { time: `${e.target.value}:${m}` }, e.target.id)}>
+                    <optgroup label={date ? partLabel("jour", date, lang) : t("Le jour même", "On the day")}>{hourOptions(dayHours, lang)}</optgroup>
+                    <optgroup label={partLabel("après", date, lang)}>{hourOptions(nightHours, lang)}</optgroup>
                   </select>
                   <select id={`${r.id}-minutes`} aria-label={`Minutes, ${n}`} value={m} onChange={(e) => edit(r, { time: `${h}:${e.target.value}` }, e.target.id)}>
                     {quarters.map((x) => <option key={x} value={x}>{x}</option>)}
@@ -207,25 +213,25 @@ function Board({ active }: { active: boolean }) {
                 </span>
                 <span className="run-route">
                   <input
-                    type="text" aria-label={`Lieu de départ, ${n}`} placeholder="Départ" value={r.from} maxLength={TEXT_MAX} autoComplete="off" enterKeyHint="next"
+                    type="text" aria-label={`${t("Lieu de départ", "Pick-up place")}, ${n}`} placeholder={t("Départ", "From")} value={r.from} maxLength={TEXT_MAX} autoComplete="off" enterKeyHint="next"
                     onChange={(e) => edit(r, { from: e.target.value })}
                   />
                   <ArrowRight aria-hidden size={20} strokeWidth={1.5} />
                   <input
-                    id={`${r.id}-vers`} type="text" aria-label={`Lieu d’arrivée, ${n}`} placeholder="Arrivée" value={r.to} maxLength={TEXT_MAX} autoComplete="off" enterKeyHint="next"
+                    id={`${r.id}-vers`} type="text" aria-label={`${t("Lieu d’arrivée", "Destination")}, ${n}`} placeholder={t("Arrivée", "To")} value={r.to} maxLength={TEXT_MAX} autoComplete="off" enterKeyHint="next"
                     onChange={(e) => edit(r, { to: e.target.value })}
                   />
                 </span>
                 <input
-                  type="text" aria-label={`Pour qui, ${n}`} placeholder="Pour qui" value={r.who} maxLength={TEXT_MAX} autoComplete="off" enterKeyHint={i < rows.length - 1 ? "next" : "done"}
+                  type="text" aria-label={`${t("Pour qui", "For whom")}, ${n}`} placeholder={t("Pour qui", "For whom")} value={r.who} maxLength={TEXT_MAX} autoComplete="off" enterKeyHint={i < rows.length - 1 ? "next" : "done"}
                   className="run-who" onChange={(e) => edit(r, { who: e.target.value })}
                 />
-                <select aria-label={`Véhicule, ${n}`} value={r.vehicle} className="run-vehicle" onChange={(e) => edit(r, { vehicle: e.target.value as Departure["vehicle"] })}>
-                  {vehicleChoices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+                <select aria-label={`${t("Véhicule", "Vehicle")}, ${n}`} value={r.vehicle} className="run-vehicle" onChange={(e) => edit(r, { vehicle: e.target.value as Departure["vehicle"] })}>
+                  {vehicleChoicesIn(lang).map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
                 </select>
                 <button
                   id={`${r.id}-retirer`} type="button" disabled={rows.length === 1} onClick={() => remove(i)}
-                  aria-label={`Retirer le ${n}`} className="run-remove"
+                  aria-label={`${t("Retirer le", "Remove")} ${n}`} className="run-remove"
                 >
                   <X aria-hidden size={20} strokeWidth={1.5} />
                 </button>
@@ -236,20 +242,20 @@ function Board({ active }: { active: boolean }) {
         {/* Collé au bas de l'écran : la ligne retirée peut être loin de la fin de la liste. */}
         <div className="composer-undo" data-shown={undo ? "" : undefined}>
           <p role="status">{undo?.said}</p>
-          {undo && <button type="button" onClick={restore}>Annuler</button>}
+          {undo && <button type="button" onClick={restore}>{t("Annuler", "Undo")}</button>}
         </div>
       </div>
 
       <div className="composer-tools">
         <Button id={`${id}-ajouter`} variant="outline" onClick={add} disabled={rows.length >= MAX_ROWS}>
-          <Plus aria-hidden size={18} strokeWidth={1.5} /> Ajouter un départ
+          <Plus aria-hidden size={18} strokeWidth={1.5} /> {t("Ajouter un départ", "Add a ride")}
         </Button>
-        {edited && <button type="button" className={quiet} onClick={reset}>Revenir à l’exemple</button>}
+        {edited && <button type="button" className={quiet} onClick={reset}>{t("Revenir à l’exemple", "Back to the example")}</button>}
       </div>
 
       <div className="composer-end">
         <div className="composer-field">
-          <label htmlFor={`${id}-date`}>Date {!date && <span data-past={past || undefined}>{past ? "déjà passée" : TO_SAY}</span>}</label>
+          <label htmlFor={`${id}-date`}>Date {!date && <span data-past={past || undefined}>{past ? t("déjà passée", "already past") : toSay(lang)}</span>}</label>
           <input
             id={`${id}-date`} type="date" value={state.date} min={today || undefined} data-empty={!state.date || undefined}
             onChange={(e) => {
@@ -259,9 +265,9 @@ function Board({ active }: { active: boolean }) {
           />
         </div>
         <div className="composer-field">
-          <label htmlFor={`${id}-personnes`}>Personnes {!people && <span>{TO_SAY}</span>}</label>
+          <label htmlFor={`${id}-personnes`}>{t("Personnes", "People")} {!people && <span>{toSay(lang)}</span>}</label>
           <input
-            id={`${id}-personnes`} type="text" inputMode="numeric" autoComplete="off" value={people} maxLength={3} placeholder="Environ" enterKeyHint="done"
+            id={`${id}-personnes`} type="text" inputMode="numeric" autoComplete="off" value={people} maxLength={3} placeholder={t("Environ", "About")} enterKeyHint="done"
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
             onChange={(e) => {
               const digits = e.target.value.replace(/\D/g, "").replace(/^0+/, "");
@@ -270,21 +276,21 @@ function Board({ active }: { active: boolean }) {
           />
         </div>
         <ButtonLink href={whatsapp.href} onClick={whatsapp.tooLong ? copyText : undefined} variant="black" className="composer-send min-h-14">
-          <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Envoyer par WhatsApp
+          <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> {t("Envoyer par WhatsApp", "Send by WhatsApp")}
         </ButtonLink>
       </div>
       <p role="status" className={copy === "manual" ? "composer-text" : "sr-only"}>
-        {copy === "copied" ? "Horaire copié" : copy === "manual" ? scheduleMessage(plan) : ""}
+        {copy === "copied" ? t("Horaire copié", "Schedule copied") : copy === "manual" ? scheduleMessage(plan, "", lang) : ""}
       </p>
       <p className="composer-note text-granit">
         <span aria-live="polite">
           {past
-            ? "Cette date est déjà passée, le message dira «\u00A0à préciser\u00A0»."
+            ? t("Cette date est déjà passée, le message dira «\u00A0à préciser\u00A0».", "This date has already passed, the message will say “to confirm”.")
             : whatsapp.tooLong
-              ? "Cet horaire est trop long pour s’écrire tout seul dans WhatsApp\u00A0: il est copié quand vous ouvrez la conversation, il reste à le coller."
-              : "Rien n’est réservé à ce stade, nous vous répondons avec un prix."}
+              ? t("Cet horaire est trop long pour s’écrire tout seul dans WhatsApp\u00A0: il est copié quand vous ouvrez la conversation, il reste à le coller.", "This schedule is too long to write itself into WhatsApp: it is copied when you open the conversation, you just need to paste it.")
+              : t("Rien n’est réservé à ce stade, nous vous répondons avec un prix.", "Nothing is booked at this stage, we reply with a price.")}
         </span>{" "}
-        Pas de WhatsApp&nbsp;? <Link href={planHref(plan, edited)} className="text-encre underline decoration-current/40 underline-offset-[5px]">Demandez en ligne</Link>
+        {t("Pas de WhatsApp\u00A0?", "No WhatsApp?")} <Link href={planHref(plan, edited, lang)} className="text-encre underline decoration-current/40 underline-offset-[5px]">{t("Demandez en ligne", "Ask online")}</Link>
       </p>
     </div>
   );

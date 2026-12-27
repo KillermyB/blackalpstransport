@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLang } from "@/components/site/lang";
 import { altitudeAt, sample } from "@/components/routes/geometry";
 import { RIDGE_LINE } from "@/components/ui/ridge";
 import { shortName } from "@/lib/fleet";
+import { pick, type Lang } from "@/lib/i18n";
 import type { Destination } from "@/lib/routes";
 import { formatDateShort, formatTime } from "./dates";
-import { routeText, type Draft } from "./draft";
+import { party, routeText, type Draft } from "./draft";
 import { knownRoute } from "./places";
 import { rank, stepsOf, type Step } from "./steps";
 
@@ -150,21 +152,23 @@ function Relief({ draft, at, last }: { draft: Draft; at: number; last: boolean }
   );
 }
 
-const names: Record<Step, [string, string]> = {
-  trajet: ["Trajet", "Trajet"], horaire: ["Jour et heure", "Date"], retour: ["Retour", "Retour"], vehicule: ["Véhicule", "Véhicule"], contact: ["Contact", "Contact"],
+/** Nom de la question, long puis court */
+const names: Record<Lang, Record<Step, [string, string]>> = {
+  fr: { trajet: ["Trajet", "Trajet"], horaire: ["Jour et heure", "Date"], retour: ["Retour", "Retour"], vehicule: ["Véhicule", "Véhicule"], contact: ["Contact", "Contact"] },
+  en: { trajet: ["Ride", "Ride"], horaire: ["Day and time", "Date"], retour: ["Return", "Return"], vehicule: ["Vehicle", "Vehicle"], contact: ["Contact", "Contact"] },
 };
 
-const at = (date: string, time: string) => [date && formatDateShort(date), time && formatTime(time)].filter(Boolean).join(", ");
-const car = (d: Draft) => (d.vehicule ? shortName(d.vehicule) : "");
-const lasting = (d: Draft) => (d.type === "mise-a-disposition" && d.heure ? `, pendant ${d.dureeHeures}\u00A0h` : "");
+const at = (date: string, time: string, lang: Lang) => [date && formatDateShort(date, lang), time && formatTime(time, lang)].filter(Boolean).join(", ");
+const car = (d: Draft, lang: Lang) => (d.vehicule ? shortName(d.vehicule, lang) : "");
+const lasting = (d: Draft, lang: Lang) => (d.type === "mise-a-disposition" && d.heure ? `, ${pick(lang)("pendant", "for")} ${d.dureeHeures}\u00A0h` : "");
 
 /** Réponse donnée à une question. Pas encore vue, elle ne montre que ce qu'un lien a déjà rempli : « Classe S », « 8 h ». */
-function answer(s: Step, d: Draft, seen: boolean): string {
+function answer(s: Step, d: Draft, seen: boolean, lang: Lang): string {
   switch (s) {
     case "trajet": return routeText(d);
-    case "horaire": return at(d.date, d.heure) + lasting(d);
-    case "retour": return at(d.retourDate, d.retourHeure);
-    case "vehicule": return seen ? [car(d), `${d.passagers} passager${d.passagers > 1 ? "s" : ""}`].filter(Boolean).join(", ") : d.choisi ? car(d) : "";
+    case "horaire": return at(d.date, d.heure, lang) + lasting(d, lang);
+    case "retour": return at(d.retourDate, d.retourHeure, lang);
+    case "vehicule": return seen ? [car(d, lang), party({ ...d, fauteuils: 0 }, lang)].filter(Boolean).join(", ") : d.choisi ? car(d, lang) : "";
     case "contact": return "";
   }
 }
@@ -176,18 +180,19 @@ type Props = { draft: Draft; step: Step; reached: Step; limit: Step; /** La dema
 
 /** Le chemin parcouru : chaque réponse donnée remplace le nom de la question, et la rouvre. */
 export function RouteRail({ draft, step, reached, limit, locked, onStep }: Props) {
+  const { lang, t } = useLang();
   const steps = stepsOf(draft.type);
   const here = steps.indexOf(step);
   return (
-    <nav aria-label="Étapes de la demande" className="mx-auto w-full max-w-[60rem]">
+    <nav aria-label={t("Étapes de la demande", "Steps of the request")} className="mx-auto w-full max-w-[60rem]">
       <Relief draft={draft} at={(here + 0.5) / steps.length} last={step === "contact"} />
       <ol className="mt-1 grid" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
         {steps.map((s) => {
           const on = s === step;
           const seen = rank(s) <= rank(reached);
           const open = on || (!locked && seen && rank(s) <= rank(limit));
-          const said = on ? "" : answer(s, draft, seen);
-          const [long, brief] = names[s];
+          const said = on ? "" : answer(s, draft, seen, lang);
+          const [long, brief] = names[lang][s];
           return (
             <li key={s} className="flex justify-center">
               <button
@@ -199,7 +204,7 @@ export function RouteRail({ draft, step, reached, limit, locked, onStep }: Props
                   {/* Au téléphone, le nom de la question ; la réponse seulement si un lien l'a apportée. */}
                   <span className="sm:hidden">{!seen && said ? <>{said}{aside(brief)}</> : <>{brief}{said && aside(said)}</>}</span>
                   <span className="max-sm:hidden">{said ? <>{said}{aside(brief)}</> : long}</span>
-                  {said && open && aside("modifier")}
+                  {said && open && aside(t("modifier", "change"))}
                 </span></span>
               </button>
             </li>

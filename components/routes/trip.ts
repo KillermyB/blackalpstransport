@@ -1,3 +1,4 @@
+import { pick, type Lang } from "@/lib/i18n";
 import { origin, type Destination, type RoutePoint } from "@/lib/routes";
 import { altitudeAt } from "./geometry";
 
@@ -65,6 +66,8 @@ const inSentence: Record<string, string> = {
   "Sion Aéroport": "l’aéroport de Sion",
   "Zurich Aéroport": "l’aéroport de Zurich",
   "Milan Malpensa": "Malpensa",
+  "Simplon Pass": "the Simplon Pass",
+  "Above Lausanne": "the hills above Lausanne",
 };
 const named = (p: RoutePoint) => inSentence[p.label!] ?? p.label!;
 
@@ -74,7 +77,7 @@ export type Passage = { km: number; alt: number; minutes: number; place: string;
  * Où l'on en est après `km` kilomètres. Les valeurs sont arrondies à ce que l'on sait vraiment :
  * altitude exacte dans un lieu nommé et à 10 m près ailleurs, temps à 5 min près au-delà d'une demi-heure de trajet.
  */
-export function passage(d: Destination, km: number): Passage {
+export function passage(d: Destination, km: number, lang: Lang = "fr"): Passage {
   const stop = stopNear(d, km);
   const at = stop?.km ?? km;
   const grain = d.minutes > 30 ? 5 : 1;
@@ -82,12 +85,13 @@ export function passage(d: Destination, km: number): Passage {
   if (stop) return { km: Math.round(at), alt: stop.alt, minutes, place: stop.label!, stop };
   const before = stops(d).findLast((p) => p.km < km)!;
   const after = stops(d).find((p) => p.km > km)!;
-  return { km: Math.round(km), alt: Math.round(altitudeAt(d.profile, km) / 10) * 10, minutes, place: `Entre ${named(before)} et ${named(after)}` };
+  return { km: Math.round(km), alt: Math.round(altitudeAt(d.profile, km) / 10) * 10, minutes, place: pick(lang)(`Entre ${named(before)} et ${named(after)}`, `Between ${named(before)} and ${named(after)}`) };
 }
 
 /** Écart avec l'altitude du départ, en toutes lettres. */
-export function compareWithStart(d: Destination, alt: number): string {
+export function compareWithStart(d: Destination, alt: number, lang: Lang = "fr"): string {
   const gap = Math.round(alt - d.profile[0].alt);
-  if (gap === 0) return "À l’altitude de Granges";
-  return `${Math.abs(gap)}\u00A0m plus ${gap > 0 ? "haut" : "bas"} que Granges`;
+  const t = pick(lang);
+  if (gap === 0) return t("À l’altitude de Granges", "At the same altitude as Granges");
+  return t(`${Math.abs(gap)}\u00A0m plus ${gap > 0 ? "haut" : "bas"} que Granges`, `${Math.abs(gap)}\u00A0m ${gap > 0 ? "above" : "below"} Granges`);
 }

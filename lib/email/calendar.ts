@@ -1,6 +1,7 @@
 import { icalFile, icalStamp, icalText, icalUid } from "@/lib/booking/ical";
 import { vehicleById } from "@/lib/fleet";
-import { site } from "@/lib/site";
+import { pick } from "@/lib/i18n";
+import { phoneIn, site } from "@/lib/site";
 import type { AskedTime, TripMail } from "./types";
 
 /**
@@ -9,17 +10,19 @@ import type { AskedTime, TripMail } from "./types";
  * les heures d'origine des trajets déplacés, qui font l'identifiant du fichier « à confirmer ».
  */
 export function confirmedCalendar(t: TripMail, created: number, demande: AskedTime[] = []): string {
-  const vehicle = vehicleById(t.vehicule).name;
+  const lang = t.langue ?? "fr";
+  const say = pick(lang);
+  const vehicle = vehicleById(t.vehicule, lang).name;
   const events = t.trajets.flatMap((l) => {
     const start = Date.parse(l.debut);
     const asked = Date.parse(demande.find((d) => d.sens === l.sens)?.debut ?? l.debut);
-    const what = t.type === "mise-a-disposition" ? `Chauffeur depuis ${l.depart}` : `${l.depart} → ${l.arrivee}`;
+    const what = t.type === "mise-a-disposition" ? `${say("Chauffeur depuis", "Chauffeur from")} ${l.depart}` : `${l.depart} → ${l.arrivee}`;
     const notes = [
-      `Référence\u00A0: ${t.reference}`,
-      `Véhicule\u00A0: ${vehicle}`,
-      ...(l.arrivee ? [`Arrivée\u00A0: ${l.arrivee}`] : []),
-      "L’heure de fin est une estimation.",
-      `Une question\u00A0? ${site.phone}`,
+      `${say("Référence\u00A0:", "Reference:")} ${t.reference}`,
+      `${say("Véhicule\u00A0:", "Vehicle:")} ${vehicle}`,
+      ...(l.arrivee ? [`${say("Arrivée\u00A0:", "Destination:")} ${l.arrivee}`] : []),
+      say("L’heure de fin est une estimation.", "The end time is an estimate."),
+      `${say("Une question\u00A0?", "Any questions?")} ${phoneIn(lang)}`,
     ].join("\n");
     return [
       "BEGIN:VEVENT",
@@ -38,7 +41,7 @@ export function confirmedCalendar(t: TripMail, created: number, demande: AskedTi
   return icalFile([
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    `PRODID:-//${site.name}//Trajet confirme//FR`,
+    `PRODID:-//${site.name}//${say("Trajet confirme//FR", "Ride confirmed//EN")}`,
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     ...events,

@@ -1,4 +1,5 @@
 import { addDays, formatDate, formatTime, isRealDate } from "@/components/booking/dates";
+import { pick, type Lang } from "@/lib/i18n";
 import { fleet, shortName, vehicleById, type VehicleId } from "@/lib/fleet";
 import { whatsappHref } from "@/lib/site";
 
@@ -51,8 +52,37 @@ export const occasions: { id: OccasionId; label: string; phrase: string; rows: D
   },
 ];
 
+/** Les mêmes exemples en anglais : horaires et véhicules identiques. */
+const english: Record<OccasionId, { label: string; phrase: string; rows: [who: string, from: string, to: string][] }> = {
+  mariage: {
+    label: "Wedding", phrase: "a wedding",
+    rows: [["The guests", "Hotel", "Church"], ["The couple", "Home", "Church"], ["Family and witnesses", "Church", "Photos"], ["First return", "Venue", "Hotel"]],
+  },
+  anniversaire: {
+    label: "Birthday", phrase: "a birthday",
+    rows: [["The guests", "Station", "Restaurant"], ["First return", "Restaurant", "Station"], ["Last return", "Restaurant", "Home"]],
+  },
+  seminaire: {
+    label: "Conference", phrase: "a conference",
+    rows: [["The participants", "Station", "Venue"], ["The whole group", "Venue", "Restaurant"], ["The whole group", "Restaurant", "Venue"], ["The participants", "Venue", "Hotel"]],
+  },
+  concert: {
+    label: "Concert", phrase: "a concert",
+    rows: [["Your group", "Home", "Concert"], ["Your group", "Concert", "Home"]],
+  },
+};
+const englishOccasions = occasions.map((o) => ({
+  ...o,
+  ...english[o.id],
+  rows: o.rows.map((r, i): Departure => {
+    const [who, from, to] = english[o.id].rows[i];
+    return { ...r, who, from, to };
+  }),
+}));
+export const occasionsIn = (lang: Lang) => pick(lang)(occasions, englishOccasions);
+
 export const weddingDay = occasions[0].rows;
-export const occasionById = (id: OccasionId) => occasions.find((o) => o.id === id)!;
+export const occasionById = (id: OccasionId, lang: Lang = "fr") => occasionsIn(lang).find((o) => o.id === id)!;
 
 export const MAX_ROWS = 20;
 export const TEXT_MAX = 60;
@@ -65,7 +95,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const clock = (min: number) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
 /** L'heure telle qu'on la lit : « 24:30 » donne « 0 h 30 ». */
-const readTime = (time: string) => formatTime(clock(minutes(time) % (24 * 60)));
+const readTime = (time: string, lang: Lang) => formatTime(clock(minutes(time) % (24 * 60)), lang);
 
 export const sortRows = (rows: Departure[]) => [...rows].sort((a, b) => minutes(a.time) - minutes(b.time));
 
@@ -78,30 +108,38 @@ export function nextRow(rows: Departure[], id: string): Departure {
 type Part = "avant" | "jour" | "après";
 const partOf = (time: string): Part => (time < "05" ? "avant" : time < "24" ? "jour" : "après");
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
-const weekday = (date: string) => formatDate(date).split(" ")[0];
-const night = (evening: string) => `Nuit de ${weekday(evening)} à ${formatDate(addDays(evening, 1))}`;
+const weekday = (date: string, lang: Lang) => formatDate(date, lang).split(" ")[0];
+const night = (evening: string, lang: Lang) => {
+  const [eve, day] = [weekday(evening, lang), formatDate(addDays(evening, 1), lang)];
+  return pick(lang)(`Nuit de ${eve} à ${day}`, `Night between ${eve} and ${day}`);
+};
 
 /** Le nom d'un moment, avec ses deux jours quand la date est connue : une nuit ne se confond pas avec l'autre. */
-export function partLabel(part: Part, date: string): string {
+export function partLabel(part: Part, date: string, lang: Lang = "fr"): string {
+  const t = pick(lang);
   const known = isRealDate(date);
-  if (part === "avant") return known ? night(addDays(date, -1)) : "Avant l’aube, le jour même";
-  if (part === "après") return known ? night(date) : "Après minuit, le lendemain";
-  return known ? capital(formatDate(date)) : "Dans la journée";
+  if (part === "avant") return known ? night(addDays(date, -1), lang) : t("Avant l’aube, le jour même", "Before dawn, the same day");
+  if (part === "après") return known ? night(date, lang) : t("Après minuit, le lendemain", "After midnight, the next day");
+  return known ? capital(formatDate(date, lang)) : t("Dans la journée", "During the day");
 }
 
 /** Le titre à écrire au-dessus de ce départ : une nuit commence, ou la journée après une nuit. */
-export function partTitle(rows: Departure[], i: number, date: string): string | null {
+export function partTitle(rows: Departure[], i: number, date: string, lang: Lang = "fr"): string | null {
   const part = partOf(rows[i].time);
   const before = i ? partOf(rows[i - 1].time) : "jour";
-  return part === before ? null : partLabel(part, date);
+  return part === before ? null : partLabel(part, date, lang);
 }
 
 const vehiclesOf = (rows: Departure[]) => [...new Set(rows.map((r) => r.vehicle))];
-export const vehicleChoices = fleet.map((v) => ({ id: v.id, label: shortName(v.id) }));
+export const vehicleChoicesIn = (lang: Lang) => fleet.map((v) => ({ id: v.id, label: shortName(v.id, lang) }));
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
-export const TO_SAY = "à préciser";
-const place = (s: string) => clean(s) || TO_SAY;
+export const toSay = (lang: Lang) => pick(lang)("à préciser", "to confirm");
+
+const greeting = (occasion: OccasionId, lang: Lang) => {
+  const { phrase } = occasionById(occasion, lang);
+  return pick(lang)(`Bonjour, voici l’horaire que j’imagine pour ${phrase}.`, `Hello, here is the schedule I have in mind for ${phrase}.`);
+};
 
 export type Plan = { occasion: OccasionId; rows: Departure[]; date: string; people: string };
 
@@ -109,57 +147,60 @@ export type Plan = { occasion: OccasionId; rows: Departure[]; date: string; peop
  * L'horaire en toutes lettres. Ce qui manque est écrit « à préciser », pour que personne ne l'oublie. `mark` entoure les heures et les jours :
  * WhatsApp met en gras ce qui est entre astérisques.
  */
-export function scheduleMessage({ occasion, rows, date, people }: Plan, mark = ""): string {
+export function scheduleMessage({ occasion, rows, date, people }: Plan, mark = "", lang: Lang = "fr"): string {
+  const t = pick(lang);
+  const unknown = toSay(lang);
+  const place = (s: string) => clean(s) || unknown;
   const strong = (s: string) => `${mark}${s}${mark}`;
   const facts = [
-    `Date\u00A0: ${isRealDate(date) ? strong(formatDate(date)) : TO_SAY}`,
-    `Personnes\u00A0: ${people || TO_SAY}`,
-    `Véhicules\u00A0: ${vehiclesOf(rows).map(shortName).join(", ")}`,
+    `${t("Date\u00A0:", "Date:")} ${isRealDate(date) ? strong(formatDate(date, lang)) : unknown}`,
+    `${t("Personnes\u00A0:", "People:")} ${people || unknown}`,
+    `${t("Véhicules\u00A0:", "Vehicles:")} ${vehiclesOf(rows).map((id) => shortName(id, lang)).join(", ")}`,
   ];
   const runs = rows.flatMap((r, i) => {
-    const run = [`${strong(readTime(r.time))}  ${place(r.from)} → ${place(r.to)}`, [clean(r.who), shortName(r.vehicle)].filter(Boolean).join(", ")].join("\n");
-    const title = partTitle(rows, i, date);
+    const run = [`${strong(readTime(r.time, lang))}  ${place(r.from)} → ${place(r.to)}`, [clean(r.who), shortName(r.vehicle, lang)].filter(Boolean).join(", ")].join("\n");
+    const title = partTitle(rows, i, date, lang);
     return title ? [strong(title), run] : [run];
   });
   return [
-    `Bonjour, voici l’horaire que j’imagine pour ${occasionById(occasion).phrase}.`,
+    greeting(occasion, lang),
     facts.join("\n"),
     ...runs,
-    "Pouvez-vous me dire si c’est possible, et à quel prix\u00A0? Merci.",
+    t("Pouvez-vous me dire si c’est possible, et à quel prix\u00A0? Merci.", "Could you tell me if this is possible, and at what price? Thank you."),
   ].join("\n\n");
 }
 
 /** Au-delà, certains téléphones coupent l'adresse : l'horaire se copie, puis se colle. */
 const HREF_MAX = 6000;
 
-export function scheduleWhatsapp(plan: Plan): { href: string; tooLong: boolean } {
+export function scheduleWhatsapp(plan: Plan, lang: Lang = "fr"): { href: string; tooLong: boolean } {
   // Une espace insécable pèse six signes dans une adresse, une espace simple trois.
-  const href = whatsappHref(scheduleMessage(plan, "*").replace(/\u00A0/g, " "));
+  const href = whatsappHref(scheduleMessage(plan, "*", lang).replace(/\u00A0/g, " "));
   if (href.length <= HREF_MAX) return { href, tooLong: false };
-  return { href: whatsappHref(`Bonjour, voici l’horaire que j’imagine pour ${occasionById(plan.occasion).phrase}.`), tooLong: true };
+  return { href: whatsappHref(greeting(plan.occasion, lang)), tooLong: true };
 }
 
 /** Soixante personnes ne tiennent dans aucun véhicule : le nombre exact va dans le programme, et les passagers au plus grand véhicule. */
 const largest = Math.max(...fleet.map((v) => v.maxPassengers));
-const crowd = (people: string) => (Number(people) > largest ? `${people} personnes` : "");
+const crowd = (people: string, lang: Lang) => (Number(people) > largest ? `${people} ${pick(lang)("personnes", "people")}` : "");
 
 /** La réservation en ligne, à la mise à disposition, avec ce qui est déjà connu de l'événement. */
-export function reserveHref({ programme = "", date = "", people = "", more = {} }: { programme?: string; date?: string; people?: string; more?: Record<string, string> }): string {
+export function reserveHref({ programme = "", date = "", people = "", more = {} }: { programme?: string; date?: string; people?: string; more?: Record<string, string> }, lang: Lang = "fr"): string {
   const query = new URLSearchParams({ type: "mise-a-disposition", ...more });
-  const plan = [programme, crowd(people)].filter(Boolean).join(", ");
+  const plan = [programme, crowd(people, lang)].filter(Boolean).join(", ");
   if (plan) query.set("arrivee", plan.replace(/\u00A0/g, " "));
   if (date) query.set("date", date);
   if (people) query.set("passagers", String(Math.min(Number(people), largest)));
   return `/reservation?${query}`;
 }
 
-const samples = new Set(occasions.flatMap((o) => o.rows.flatMap((r) => [r.from, r.to])));
+const samples = new Set([...occasions, ...englishOccasions].flatMap((o) => o.rows.flatMap((r) => [r.from, r.to])));
 
 /** Le même lien depuis l'horaire composé. Il ne porte que ce que le visiteur a changé : l'exemple n'est pas sa demande. */
-export function planHref({ occasion, rows, date, people }: Plan, edited: boolean): string {
-  const { label } = occasionById(occasion);
+export function planHref({ occasion, rows, date, people }: Plan, edited: boolean, lang: Lang = "fr"): string {
+  const { label } = occasionById(occasion, lang);
   const programme = occasion !== occasions[0].id || edited || date || people ? label : "";
-  if (!edited) return reserveHref({ programme, date, people });
+  if (!edited) return reserveHref({ programme, date, people }, lang);
   const [first, last] = [rows[0], rows[rows.length - 1]];
   const more: Record<string, string> = {
     heure: clock(minutes(first.time) % (24 * 60)),
@@ -171,12 +212,12 @@ export function planHref({ occasion, rows, date, people }: Plan, edited: boolean
   if (from && !samples.has(from)) more.depart = from;
   const vehicles = vehiclesOf(rows);
   if (vehicles.length === 1 && Number(people) <= vehicleById(vehicles[0]).maxPassengers) more.vehicule = vehicles[0];
-  const count = rows.length > 1 ? `${rows.length} départs de ${readTime(first.time)} à ${readTime(last.time)}` : "";
+  const count = rows.length > 1 ? `${rows.length} ${pick(lang)("départs de", "rides from")} ${readTime(first.time, lang)} ${pick(lang)("à", "to")} ${readTime(last.time, lang)}` : "";
   return reserveHref({
     programme: [programme, count].filter(Boolean).join(", "),
     date: date && first.time >= "24" ? addDays(date, 1) : date,
     people, more,
-  });
+  }, lang);
 }
 
 /** Un horaire gardé par le navigateur, relu sans lui faire confiance. */

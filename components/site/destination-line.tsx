@@ -5,9 +5,11 @@ import { useState, type ReactNode } from "react";
 import { formatDuration } from "@/components/booking/dates";
 import { PlaceCombobox } from "@/components/booking/place-combobox";
 import { knownRoute } from "@/components/booking/places";
+import { useLang } from "@/components/site/lang";
 import { RouteLine } from "@/components/routes/route-line";
 import { Button } from "@/components/ui/button";
 import { knownRoad } from "@/lib/booking/time";
+import { localize } from "@/lib/i18n";
 import { origin } from "@/lib/routes";
 import "./destination-line.css";
 
@@ -17,6 +19,7 @@ import "./destination-line.css";
  * Sans JavaScript, c'est un formulaire ordinaire vers /reservation?arrivee=…&depart=…
  */
 export function DestinationLine({ children }: { children?: ReactNode }) {
+  const { lang, t } = useLang();
   const [arrivee, setArrivee] = useState("");
   const [depart, setDepart] = useState("");
   const route = arrivee.trim() ? knownRoute(depart, arrivee) : undefined;
@@ -26,9 +29,9 @@ export function DestinationLine({ children }: { children?: ReactNode }) {
   const back = route && knownRoute("", arrivee) !== route;
 
   return (
-    <Form action="/reservation" className="mt-10 lg:mt-14">
+    <Form action={localize(lang, "/reservation")} className="mt-10 lg:mt-14">
       <PlaceCombobox
-        id="aller-a" name="arrivee" label="Je vais à" placeholder="Ville ou aéroport" className={`place-line place-line-large ${route ? "place-routed" : ""}`}
+        id="aller-a" name="arrivee" label={t("Je vais à", "I’m going to")} placeholder={t("Ville ou aéroport", "Town or airport")} className={`place-line place-line-large ${route ? "place-routed" : ""}`}
         value={arrivee} other={depart} onValue={setArrivee} describedBy="aller-a-route"
       />
       <div aria-hidden="true" className="place-route">
@@ -37,17 +40,17 @@ export function DestinationLine({ children }: { children?: ReactNode }) {
       <p id="aller-a-route" aria-live="polite" className="small nums mt-1 min-h-[1lh] text-brume">
         {road && (
           <>
-            {depart.trim() ? "" : "Depuis Granges\u00A0: "}{road.km}&nbsp;km, environ {formatDuration(road.minutes)} sans trafic.
+            {depart.trim() ? "" : t("Depuis Granges\u00A0: ", "From Granges: ")}{road.km}&nbsp;km, {t("environ", "about")} {formatDuration(road.minutes)} {t("sans trafic", "without traffic")}.
           </>
         )}
       </p>
       <div className="mt-4 grid sm:mt-6 grid-cols-1 gap-x-12 gap-y-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
         <PlaceCombobox
-          id="partir-de" name="depart" label="En partant de" placeholder="Adresse ou ville" optional className="place-line"
+          id="partir-de" name="depart" label={t("En partant de", "Leaving from")} placeholder={t("Adresse ou ville", "Address or town")} optional className="place-line"
           value={depart} other={arrivee} onValue={setDepart}
         />
         <div className="flex flex-wrap gap-3 max-sm:[&>*]:grow">
-          <Button type="submit">Continuer la demande</Button>
+          <Button type="submit">{t("Continuer la demande", "Continue")}</Button>
           {children}
         </div>
       </div>

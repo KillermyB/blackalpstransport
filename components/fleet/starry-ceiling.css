@@ -12,10 +12,10 @@
   mix-blend-mode: darken;
   clip-path: polygon(0 0, 100% 0, 100% 24%, 95% 26.5%, 92.8% 31%, 92.4% 34.4%, 79% 35.6%, 74% 37%, 69% 35.4%, 57% 35.8%, 55% 34%, 39% 33%, 27% 33.4%, 11.5% 32.6%, 11.5% 29%, 0 28%);
 }
-/* L'habitacle passe du jour au soir quand le plafond s'allume. */
+/* L'habitacle passe du jour au soir quand le plafond s'allume. Un noir transparent, pas un gris en multiply : le temps du
+   fondu, Safari n'applique pas la fusion et couvrait la photo d'un voile gris. */
 .sky-dusk {
-  background: rgb(97 97 97);
-  mix-blend-mode: multiply;
+  background: rgb(0 0 0 / 0.62);
   opacity: 0;
   transition: opacity 500ms var(--ease-route);
 }
