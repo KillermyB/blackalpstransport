@@ -80,5 +80,5 @@
 @media (hover: hover) and (pointer: fine) {
   .fleet-others article:has(a:hover) .fleet-photo img { scale: 1.03; }
   .fleet-others article:has(.fleet-photo-link:hover) .btn { color: var(--btn-ink); border-color: var(--color-neige); }
-  .fleet-others article:has(.fleet-photo-link:hover) .btn::before { transform: skewX(-28deg); }
+  .fleet-others article:has(.fleet-photo-link:hover) .btn::before { background-position: 0 0; }
 }
