@@ -56,3 +56,5 @@ export const fleet: Vehicle[] = [
 ];
 
 export const vehicleById = (id: VehicleId) => fleet.find((v) => v.id === id)!;
+/** « Classe S », « Sprinter » : le nom sans la marque, d'un seul tenant. */
+export const shortName = (id: VehicleId) => vehicleById(id).name.replace("Mercedes ", "").replace("Classe ", "Classe\u00A0");

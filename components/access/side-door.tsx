@@ -4,7 +4,7 @@ import { Photo } from "@/components/ui/photo";
 export function SideDoor() {
   return (
     <section className="bg-laque text-neige">
-      <div className="lg:grid lg:grid-cols-[48vw_1fr] min-[72rem]:grid-cols-[52vw_1fr] lg:items-center lg:gap-x-[clamp(1.5rem,3vw,3rem)]">
+      <div className="lg:grid lg:grid-cols-[calc(50vw+1.5rem)_1fr] lg:items-center xl:grid-cols-[calc(50vw+2.5rem)_1fr]">
         <Photo
           name="pmr-lateral"
           sizes="(max-width: 1023px) 100vw, 52vw"

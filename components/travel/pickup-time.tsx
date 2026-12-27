@@ -2,7 +2,7 @@
 
 import { ChevronDown, Phone } from "lucide-react";
 import Form from "next/form";
-import { useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { addDays, formatDuration, toZurich } from "@/components/booking/dates";
 import { ALT_MAX, VIEW_W, linePath, sample } from "@/components/routes/geometry";
 import { Button, ButtonLink, buttonClass } from "@/components/ui/button";
@@ -25,21 +25,37 @@ function ask(id: string) {
   } catch {}
 }
 
-const never = () => () => {};
 const instant = () => Date.now();
+
+const example = { from: starts[0], id: "geneve-aeroport", takeoff: "10:30", typed: "", margin: 120 as number };
+/** Les réglages du visiteur, tant que le site reste ouvert : au retour de la réservation, son calcul est encore là. */
+let kept: typeof example | null = null;
 
 /** Combien de temps avant le vol : la réponse en une phrase, puis la route et l'attente à l'échelle du temps. */
 export function PickupTime() {
-  const [from, setFrom] = useState(starts[0]);
-  const [id, setId] = useState("geneve-aeroport");
-  const [takeoff, setTakeoff] = useState("10:30");
-  const [typed, setTyped] = useState("");
-  const [margin, setMargin] = useState<number>(120);
-  // Lue quand le visiteur utilise le formulaire : la page, elle, est rendue une fois pour toutes.
+  const [settings, setSettings] = useState(() => kept ?? example);
+  const { from, id, takeoff, typed, margin } = settings;
+  const set = (patch: Partial<typeof example>) => setSettings((kept = { ...settings, ...patch }));
+  // Lue dans le navigateur seulement : la page, elle, est rendue une fois pour toutes.
   const [now, setNow] = useState<number | null>(null);
   const [changed, setChanged] = useState(false);
-  // Sans JavaScript, la réponse ne suit pas les réglages : l'heure affichée ne part alors pas avec la demande.
-  const live = useSyncExternalStore(never, () => true, () => false);
+
+  // Ce qui a été réglé avant le chargement du script entre dans l'état : sinon le rendu suivant l'effacerait.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const field = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+      kept = {
+        from: starts.find((s) => s.name === field("vol-depart"))!,
+        id: airports.find((a) => a.name === field("vol-aeroport"))!.id,
+        takeoff: field("vol-heure"),
+        typed: field("vol-date"),
+        margin: Number(document.querySelector<HTMLInputElement>(".pickup-margin :checked")!.value),
+      };
+      setSettings(kept);
+      setNow(instant());
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   // Pendant la frappe de l'année, le champ passe par 0002, 0020 puis 0202 : ce n'est pas encore une date.
   const date = typed >= "2000" ? typed : "";
@@ -57,12 +73,11 @@ export function PickupTime() {
     : issue === "past" ? "Ce départ est déjà passé."
     : issue === "far" ? "Cette date est trop lointaine."
     : dayOfDeparture(plan, !!date);
-  const note = !plan ? ""
-    : flown ? "Vérifiez la date du vol."
+  const trouble = flown ? "Vérifiez la date du vol."
     : issue === "past" ? "Pour prendre ce vol, appelez-nous."
     : issue === "soon" ? `C’est dans moins de ${bookingConfig.minNoticeHours}\u00A0heures\u00A0: réservez par téléphone.`
     : issue === "far" ? "Pour réserver aussi longtemps à l’avance, appelez-nous."
-    : "Heure indicative, sans trafic, à confirmer avec nous.";
+    : "";
 
   const steps = [
     { at: plan?.departure, name: "Départ" },
@@ -95,7 +110,7 @@ export function PickupTime() {
             <select
               id="vol-aeroport" name="arrivee" value={airport.name}
               onChange={(e) => {
-                setId(airports.find((a) => a.name === e.target.value)!.id);
+                set({ id: airports.find((a) => a.name === e.target.value)!.id });
                 setChanged(true);
               }}
             >
@@ -105,7 +120,7 @@ export function PickupTime() {
           </div>
           <div className="pickup-field">
             <label htmlFor="vol-heure">Décollage</label>
-            <input id="vol-heure" type="time" value={takeoff} onChange={(e) => setTakeoff(e.target.value)} className="nums" />
+            <input id="vol-heure" type="time" value={takeoff} onChange={(e) => set({ takeoff: e.target.value })} className="nums" />
           </div>
           <div className="pickup-field">
             <label htmlFor="vol-date">Date du vol</label>
@@ -114,7 +129,7 @@ export function PickupTime() {
               min={today} max={today && addDays(today, bookingConfig.maxDaysAhead)}
               onChange={(e) => {
                 setNow(instant());
-                setTyped(e.target.value);
+                set({ typed: e.target.value });
               }}
             />
           </div>
@@ -123,7 +138,7 @@ export function PickupTime() {
             <div>
               {margins.map((m) => (
                 <label key={m}>
-                  <input type="radio" name="marge" value={m} checked={margin === m} onChange={() => setMargin(m)} />
+                  <input type="radio" name="marge" value={m} checked={margin === m} onChange={() => set({ margin: m })} />
                   <span className="nums">{formatDuration(m)}</span>
                 </label>
               ))}
@@ -141,7 +156,7 @@ export function PickupTime() {
                 <select
                   id="vol-depart" name="depart" value={from.name}
                   onChange={(e) => {
-                    setFrom(starts.find((s) => s.name === e.target.value)!);
+                    set({ from: starts.find((s) => s.name === e.target.value)! });
                     setChanged(true);
                   }}
                 >
@@ -150,13 +165,17 @@ export function PickupTime() {
               </span>{" "}
               <span aria-hidden>à</span>
             </p>
-            <div role="status" className="pickup-reply">
-              <span className="sr-only">{plan && `Départ de ${from.name} à ${clock(plan.departure.time)}, `}</span>
-              <p aria-hidden data-off={!plan || issue === "past" || undefined} className="pickup-hour nums">
-                {plan ? <RollingTime time={plan.departure.time} /> : "–\u00A0h\u00A0–"}
-              </p>
-              <p className={`display-md ${plan?.departure.eve || issue ? "font-medium" : ""}`}>{when}</p>
-              {note && <p className="pickup-note">{note}</p>}
+            <div className="pickup-reply">
+              <div role="status">
+                <span className="sr-only">{plan && `Départ de ${from.name} à ${clock(plan.departure.time)}, `}</span>
+                <p aria-hidden data-off={!plan || issue === "past" || undefined} className="pickup-hour nums">
+                  {plan ? <RollingTime time={plan.departure.time} /> : "–\u00A0h\u00A0–"}
+                </p>
+                <p className={`display-md ${plan?.departure.eve || issue ? "font-medium" : ""}`}>{when}</p>
+                {trouble && <p className="pickup-note">{trouble}</p>}
+              </div>
+              {/* Hors de l'annonce : elle serait relue à chaque chiffre tapé. */}
+              {plan && !issue && <p className="pickup-note">Heure indicative, sans trafic, à confirmer avec nous.</p>}
             </div>
             <div className="pickup-action">
               {!plan ? <Button variant="black" className="min-h-14" onClick={() => ask("vol-heure")}>Indiquer l’heure du vol</Button>
@@ -169,7 +188,8 @@ export function PickupTime() {
                 ) : (
                   <>
                     {date && <input type="hidden" name="date" value={plan.departure.date} />}
-                    {live && <input type="hidden" name="heure" value={plan.departure.time} />}
+                    {/* Sans JavaScript, la réponse ne suit pas les réglages : l'heure affichée ne part alors pas avec la demande. */}
+                    {now && <input type="hidden" name="heure" value={plan.departure.time} />}
                     <button type="submit" className={buttonClass("black", "min-h-14")}>Réserver ce départ</button>
                   </>
                 )}

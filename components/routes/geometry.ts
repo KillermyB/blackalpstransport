@@ -46,11 +46,7 @@ export const areaPath = (alts: number[]) => `${linePath(alts)}L${VIEW_W},${ALT_M
 export const highest = (d: Destination) => d.profile.reduce((a, b) => (b.alt > a.alt ? b : a));
 
 export const formatAlt = (m: number) => `${Math.round(m)}\u00A0m`;
-export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}\u00A0min`;
-  const m = minutes % 60;
-  return `${Math.floor(minutes / 60)}\u00A0h${m ? `\u00A0${String(m).padStart(2, "0")}` : ""}`;
-}
+export { formatDuration } from "@/components/booking/dates";
 
 /** Équivalent texte du profil. */
 export function describe(d: Destination): string {

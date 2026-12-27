@@ -43,7 +43,6 @@ function load(): State {
 
 const noSubscription = () => () => {};
 const hourOption = (h: number) => <option key={h} value={String(h).padStart(2, "0")}>{h % 24}{"\u00A0"}h</option>;
-const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** L'horaire commencé est gardé le temps de l'onglet : il est encore là au retour sur la page. */
 export function Composer() {
@@ -100,7 +99,7 @@ function Board({ active }: { active: boolean }) {
     update(patch.time ? sortRows(next) : next, focus, row.id);
   };
 
-  useBeforePaint(() => {
+  useLayoutEffect(() => {
     const was = before.current;
     before.current = null;
     if (!was || !list.current) return;

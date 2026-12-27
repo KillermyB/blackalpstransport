@@ -15,9 +15,10 @@ const text = (max: number, min = 0, message?: string) => z.string().check(z.over
 const date = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/, "Choisissez une date."));
 const time = z.string().check(z.regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choisissez une heure."));
 
-const email = z.pipe(z.string().check(z.overwrite(cleanPasted)), z.email("Vérifiez l’adresse e-mail.").check(z.maxLength(160)));
+const email = z.pipe(z.string().check(z.overwrite(cleanPasted), z.minLength(1, "Indiquez votre adresse e-mail.")), z.email("Vérifiez l’adresse e-mail.").check(z.maxLength(160)));
 const telephone = z.string().check(
   z.overwrite(cleanPasted),
+  z.minLength(1, "Indiquez votre numéro de téléphone."),
   z.regex(/^\+?[\d\s().\/-]{8,24}$/, "Vérifiez le numéro de téléphone."),
   z.refine(hasEnoughDigits, "Il manque des chiffres au numéro de téléphone."),
 );
@@ -41,7 +42,7 @@ export const bookingSchema = z
     /** Mise à disposition seulement : nombre d'heures */
     dureeHeures: z.optional(z.int().check(z.minimum(2), z.maximum(14))),
     vehicule: z.enum(vehicleIds),
-    passagers: z.int().check(z.minimum(1, "Indiquez le nombre de passagers."), z.maximum(16, "Au-delà de 16 personnes, appelez-nous.")),
+    passagers: z.int().check(z.minimum(1, "Indiquez le nombre de passagers."), z.maximum(16, "Au-delà de 16\u00A0passagers, appelez-nous.")),
     fauteuils: z._default(z.int().check(z.minimum(0), z.maximum(4)), 0),
     bagages: z._default(text(120), ""),
     vol: z._default(text(40), ""),

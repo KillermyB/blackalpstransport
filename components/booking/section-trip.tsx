@@ -4,12 +4,12 @@ import { ArrowUpDown } from "lucide-react";
 import { useRef, useState } from "react";
 import { normalize } from "@/lib/booking/clean";
 import { tripTypes } from "@/lib/booking/config";
+import { knownRoad } from "@/lib/booking/time";
 import { formatDuration } from "./dates";
 import { tripTypeLabels, type Draft, type Errors } from "./draft";
 import { describedBy, errorId, fieldId } from "./fields";
 import { PlaceCombobox } from "./place-combobox";
 import { roadEnd } from "./places";
-import { draftRoute } from "./route-rail";
 
 type Props = {
   draft: Draft;
@@ -33,7 +33,7 @@ export function SectionTrip({ draft: d, errors, onChange, onPick }: Props) {
   const target = !d.depart.trim() ? "depart" : !d.arrivee.trim() && !chartered ? "arrivee" : null;
   const taken = normalize(target === "arrivee" ? d.depart : d.arrivee);
   const wrong = (["depart", "arrivee"] as const).filter((f) => errors[f]);
-  const { route } = draftRoute(d);
+  const road = knownRoad(d.depart, d.arrivee);
   const last = roadEnd(d);
   /** Au téléphone, un long nom s'arrête avant le bouton d'inversion. */
   const beside = chartered ? "" : "max-md:pr-12";
@@ -77,9 +77,9 @@ export function SectionTrip({ draft: d, errors, onChange, onPick }: Props) {
           </button>}
         </div>
         <PlaceCombobox
-          id={fieldId("arrivee")} name="arrivee" optional={chartered} className={beside}
+          id={fieldId("arrivee")} name="arrivee" optional={chartered} freeText={chartered} className={beside}
           label={chartered ? "Destination ou programme" : "Arrivée"}
-          placeholder={chartered ? "Par exemple un tour des vignes" : "Où allez-vous\u00A0?"}
+          placeholder={chartered ? "Par exemple un tour des vignes" : "Ville, station ou aéroport"}
           value={d.arrivee} other={d.depart} onValue={(arrivee) => onChange({ arrivee })} onPick={(arrivee) => onPick({ arrivee })}
           invalid={!!errors.arrivee} describedBy={describedBy("arrivee", errors.arrivee)}
         />
@@ -118,9 +118,9 @@ export function SectionTrip({ draft: d, errors, onChange, onPick }: Props) {
               </button>
             ))}
           </div>
-        ) : (route || last) ? (
+        ) : (road || last) ? (
           <p className="nums mx-auto max-w-[52ch] text-center text-brume">
-            {route && <span className="block text-neige">{route.km}&nbsp;km, environ {formatDuration(route.minutes)} sans trafic</span>}
+            {road && <span className="block text-neige">{road.km}&nbsp;km, environ {formatDuration(road.minutes)} sans trafic</span>}
             {last?.note}
           </p>
         ) : null}

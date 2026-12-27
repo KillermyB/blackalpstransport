@@ -19,7 +19,7 @@ export default function NotFound() {
       text={
         <>
           <p>Cette page n’existe pas, ou elle a changé d’adresse.</p>
-          <p className="mt-3 text-granit">À Täsch aussi, les voitures s’arrêtent&nbsp;: la suite vers Zermatt se fait en train. Ici, trois chemins restent ouverts.</p>
+          <p className="mt-3 text-granit">À Täsch aussi, les voitures s’arrêtent&nbsp;: la suite vers Zermatt se fait en train.</p>
         </>
       }
     >

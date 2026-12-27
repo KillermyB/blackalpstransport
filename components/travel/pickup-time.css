@@ -41,6 +41,7 @@
   .pickup-margin input:hover + span { color: var(--color-encre); }
 }
 .pickup-margin input:checked + span { color: var(--color-encre); font-weight: 500; box-shadow: inset 0 -3px 0 var(--color-encre); }
+@media (forced-colors: active) { .pickup-margin input:checked + span { outline: 2px solid Highlight; outline-offset: -2px; } }
 .pickup-margin input:focus-visible + span { outline: 2px solid var(--color-encre); outline-offset: -2px; border-radius: 4px; }
 @supports (-webkit-touch-callout: none) {
   /* iOS ne centre la date et l'heure dans la hauteur du champ qu'en flex. */

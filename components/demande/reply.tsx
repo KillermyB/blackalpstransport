@@ -20,7 +20,7 @@ const words: Record<Answer, { title: string; text: string; placeholder: string; 
     sending: "Envoi en cours",
   },
   refuser: {
-    title: "Pas disponible\u00A0?",
+    title: "Décliner la demande\u00A0?",
     text: "apprend par e-mail que vous ne pouvez pas faire ce trajet.",
     placeholder: "Une autre heure possible, une excuse…",
     back: "Retour",

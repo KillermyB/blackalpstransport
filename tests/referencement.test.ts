@@ -10,7 +10,7 @@ import { services, site } from "@/lib/site";
 const paths = sitemap().map(({ url }) => url.slice(site.url.length));
 /** Le bloc `metadata` est lu dans le texte : importer les pages chargerait tout le site. */
 const meta = (path: string) => {
-  const source = readFileSync(join(process.cwd(), "app", path, "page.tsx"), "utf8");
+  const source = readFileSync(join(process.cwd(), "app", path.endsWith(".tsx") ? path : join(path, "page.tsx")), "utf8");
   const read = (key: RegExp) => JSON.parse(`"${key.exec(source)?.[1] ?? ""}"`) as string;
   return { title: read(/title: (?:\{ absolute: )?"([^"]+)"/), description: read(/description:\s+"([^"]+)"/), canonical: read(/canonical: `\$\{site\.url\}([^`]+)`/) };
 };
@@ -31,6 +31,10 @@ test("chaque page a son titre, sa description et son adresse officielle", () => 
   }
   assert.equal(new Set(all.map((m) => m.title)).size, all.length);
   assert.equal(new Set(all.map((m) => m.description)).size, all.length);
+});
+
+test("la description par défaut est celle de l'accueil", () => {
+  assert.equal(meta("layout.tsx").description, meta("").description);
 });
 
 test("données structurées : un fil d'Ariane par page, et des renvois qui existent", () => {

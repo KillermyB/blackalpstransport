@@ -3,7 +3,6 @@ import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
 import type { PhotoName } from "@/lib/media";
 import { formatTime } from "@/components/booking/dates";
-import { ComposeLink } from "./compose-link";
 import { weddingDay } from "./schedule";
 import "./events.css";
 
@@ -19,12 +18,9 @@ export function EventsHero() {
     <section className="event-hero bg-laque text-neige">
       <div className="event-layout wrap">
         <h1 className="event-heading">Transport pour mariages, fêtes et événements</h1>
-        <div className="event-intro">
-          <p className="event-lead lead text-neige/80">Un ou plusieurs véhicules avec chauffeur en Valais, chacun à son heure.</p>
-          <div className="event-actions flex shrink-0 flex-wrap gap-3 max-md:[&>*]:grow">
-            <ButtonLink href="/reservation?type=mise-a-disposition" variant="snow">Réserver une date</ButtonLink>
-            <ComposeLink />
-          </div>
+        <div className="event-actions flex flex-wrap gap-3 max-md:[&>*]:grow">
+          <ButtonLink href="/reservation?type=mise-a-disposition" variant="snow">Réserver une date</ButtonLink>
+          <ButtonLink href="#horaire" variant="ghost">Composer l’horaire</ButtonLink>
         </div>
 
         <ul aria-label={"Exemple pour un mariage\u00A0: les premiers départs"} className="departures">

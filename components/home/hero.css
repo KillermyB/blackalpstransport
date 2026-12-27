@@ -254,7 +254,7 @@
   .une-action a { width: auto; }
 }
 /* Téléphone court : l'annonce du ciel tient sur une ligne, accrochée au-dessus du mot et non en haut de l'écran. */
-@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+@media (max-aspect-ratio: 1/1) and (max-height: 45rem) {
   .une-lines li:nth-child(1) {
     top: auto;
     bottom: calc(100cqh - var(--top) - var(--base) * var(--h) + 0.75 * var(--size));
@@ -263,18 +263,18 @@
   }
 }
 /* iPhone SE et 8 : il ne reste que la place du titre. */
-@media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 63/100) and (max-height: 720px) {
+@media (max-aspect-ratio: 1/1) and (min-aspect-ratio: 63/100) and (max-height: 45rem) {
   .une-lines li:nth-child(1) .une-line-text { display: none; }
 }
 /* Très petit écran : les titres seuls, sinon tout se touche. */
-@media (max-aspect-ratio: 1/1) and (max-height: 600px), (max-aspect-ratio: 1/1) and (max-width: 21.5rem) {
+@media (max-aspect-ratio: 1/1) and (max-height: 37.5rem), (max-aspect-ratio: 1/1) and (max-width: 21.5rem) {
   .une-line { padding-block: 0.6875rem; }
   .une-line-text { display: none; }
   .une-lines li { bottom: 0.5rem; }
   .une-action { bottom: 4rem; }
   .une-rest { bottom: 8.125rem; }
 }
-@media (max-aspect-ratio: 1/1) and (max-height: 600px) {
+@media (max-aspect-ratio: 1/1) and (max-height: 37.5rem) {
   .une-lines li:nth-child(1) .une-line { display: flex; min-height: 2.75rem; align-items: end; padding-block: 0.25rem; }
 }
 /* Téléphone couché très bas : tout se range sur une seule ligne, sous le mot. */
@@ -282,3 +282,10 @@
   .une-lines { display: flex; gap: 1.5rem; }
   .une-rest { left: calc(var(--m) + 11.75rem); bottom: 1.5rem; font-size: 1.625rem; }
 }
+/* Page agrandie ou téléphone couché étroit : plus de place pour les trois liens, ils restent dans le menu. */
+@media (min-aspect-ratio: 1/1) and (max-height: 22rem) and (max-width: 49.99rem) {
+  .une-lines { display: none; }
+  /* Le titre passe sur la calandre : la route s'assombrit dessous. */
+  .une-shade { background: linear-gradient(to top, rgb(10 10 10 / 0.88) 4rem, transparent 8rem), linear-gradient(rgb(10 10 10 / 0.42), rgb(10 10 10 / 0.3) 36%, transparent 50%); }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 22rem) and (max-width: 26rem) { .une-rest { left: var(--m); bottom: 4.75rem; } }

@@ -4,6 +4,7 @@ import { Maximize, Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { formatAlt, formatDuration } from "@/components/routes/geometry";
+import { tripHref } from "@/components/routes/trip";
 import { ButtonLink } from "@/components/ui/button";
 import { destinations, origin, type Destination } from "@/lib/routes";
 import { trips } from "./map-data";
@@ -17,7 +18,6 @@ import "./map.css";
 const byTime = [...destinations].sort((a, b) => a.minutes - b.minutes);
 /** Une destination ajoutée à lib/routes.ts entre dans la liste ; sur la carte, il lui faut aussi un tracé. */
 const drawn = byTime.filter((d) => trips[d.id]);
-const bookingHref = (d: Destination) => `/reservation?depart=${encodeURIComponent(origin.name)}&arrivee=${encodeURIComponent(d.name)}`;
 const altitude = (d: Destination, name: string) => d.profile.find((p) => p.label === name)?.alt;
 
 /** De quel côté du point s'écrit chaque nom : vue d'ensemble, puis trajet choisi. */
@@ -48,12 +48,13 @@ export function GrangesMap() {
   const drag = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    const el = canvas.current!;
+    // Lus une fois : la carte peut encore se mesurer au moment où l'on quitte la page, quand les refs sont vides.
+    const [el, text, zoom, legal] = [canvas.current!, aside.current!, tools.current!, credit.current!];
     const wide = matchMedia("(min-width: 64rem)");
     const map = new MapStage(el, () => {
-      const list = aside.current!.getBoundingClientRect();
+      const list = text.getBoundingClientRect();
       const box = el.getBoundingClientRect();
-      const blocks = [tools.current!, credit.current!].map((e) => e.getBoundingClientRect()).filter((r) => r.width)
+      const blocks = [zoom, legal].map((e) => e.getBoundingClientRect()).filter((r) => r.width)
         .map((r) => ({ x0: r.left - box.left - 6, y0: r.top - box.top - 4, x1: r.right - box.left + 6, y1: r.bottom - box.top + 4 }));
       return wide.matches
         ? { left: list.right - box.left + 116, top: 68, right: 150, bottom: 108, blocks }
@@ -70,7 +71,7 @@ export function GrangesMap() {
       if (!e.isIntersecting) return;
       near.disconnect();
       map.load({ base: [relief.src, reliefSmall.src], valais: [valais.src, valaisSmall.src] });
-    }, { rootMargin: "900px" });
+    }, { rootMargin: wide.matches ? "900px" : "400px" });
     const seen = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       seen.disconnect();
@@ -177,7 +178,7 @@ export function GrangesMap() {
               ))}
             </div>
             <div ref={actions} className="gmap-actions">
-              <ButtonLink href={chosen ? bookingHref(chosen) : "/reservation"}>{chosen ? "Réserver ce trajet" : "Réserver un trajet"}</ButtonLink>
+              <ButtonLink href={chosen ? tripHref(chosen) : "/reservation"}>{chosen ? "Réserver ce trajet" : "Réserver un trajet"}</ButtonLink>
               {chosen && <button type="button" className="gmap-back" onClick={reset}>Toute la carte</button>}
             </div>
           </div>
@@ -202,7 +203,8 @@ export function GrangesMap() {
           }))}
           {drawn.map((d) => (
             <button
-              key={d.id} type="button" tabIndex={-1} onClick={() => choose(d)} {...over(d.id)}
+              // Le focus reste dans la liste : ce calque est muet.
+              key={d.id} type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(d)} {...over(d.id)}
               data-x={goal(d.id)[0]} data-y={goal(d.id)[1]} data-trip={d.id} data-on={d.id === chosen?.id || d.id === peek || undefined}
               className={`gmap-pin gmap-goal gmap-${side[d.id]?.[d.id === chosen?.id ? 1 : 0] ?? side[d.id]?.[0] ?? "e"}`}
             >
@@ -229,7 +231,7 @@ export function GrangesMap() {
         <ul className="wrap gmap-plain">
           {byTime.map((d) => (
             <li key={d.id}>
-              <Link href={bookingHref(d)} prefetch={false} className="nums">{d.name} <span>{d.km}&nbsp;km, {formatDuration(d.minutes)}</span></Link>
+              <Link href={tripHref(d)} prefetch={false} className="nums">{d.name} <span>{d.km}&nbsp;km, {formatDuration(d.minutes)}</span></Link>
             </li>
           ))}
         </ul>

@@ -10,7 +10,7 @@ export function Outings() {
         <h2 id="sorties-titre" className="display-xl max-w-[13ch]">Excursions et sorties en groupe</h2>
         <div>
           <p className="lead max-w-[34ch] text-neige/80">
-            Vous choisissez la destination et les arrêts. Le chauffeur reste avec vous, jusqu’à 16&nbsp;passagers.
+            Vous choisissez la destination et les arrêts, le chauffeur reste avec vous. Jusqu’à 16&nbsp;passagers.
           </p>
           <ButtonLink href="/reservation?type=mise-a-disposition" variant="snow" className="mt-7">Réserver une sortie</ButtonLink>
         </div>

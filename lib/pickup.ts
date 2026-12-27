@@ -27,9 +27,10 @@ export const starts: Start[] = [
 /**
  * La route d'une station à l'aéroport : on redescend jusqu'au dernier point commun des deux routes
  * depuis Granges (Martigny pour Verbier et Genève, Viège pour Zermatt et Milan), puis on continue.
- * Rien d'autre que les durées de lib/routes.ts, arrondies aux 5 minutes supérieures.
+ * Rien d'autre que les durées de lib/routes.ts, arrondies aux 5 minutes supérieures. La réservation,
+ * l'agenda et les e-mails comptent avec elle aussi (lib/booking/time.ts).
  */
-export function roadFrom(start: Start, to: Destination): Destination {
+export function roadFrom(start: Pick<Start, "route">, to: Destination): Destination {
   const up = start.route;
   if (!up) return to;
   const fork = up.profile.findLast((p) => to.profile.some((q) => q.km === p.km && q.alt === p.alt))!;

@@ -17,6 +17,7 @@ const schema = z.object({
   action: z.enum(["lire", "confirmer", "refuser", "annuler"]),
   // Texte libre, sans caractères de contrôle autres que le retour à la ligne.
   note: z.string().overwrite((s) => s.replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\n]/gu, " ").trim()).max(1000).default(""),
+  vu: z.array(z.iso.datetime()).max(2).optional(),
 });
 
 type Refusal = Extract<RequestResponse, { ok: false }>;
@@ -36,7 +37,7 @@ export async function POST(request: Request): Promise<Response> {
     const note = parsed.error.issues.every((i) => i.path[0] === "note");
     return refuse(400, "invalid", note ? "Votre message est trop long\u00A0: 1000\u00A0signes au maximum." : "Ce lien n’est pas valable.");
   }
-  const { jeton, action, note } = parsed.data;
+  const { jeton, action, note, vu } = parsed.data;
   const opened = openToken(jeton);
   if (!opened.ok) {
     if (opened.code === "expired") return refuse(410, "expired", "Ce lien a expiré\u00A0: le trajet est passé.");
@@ -46,7 +47,7 @@ export async function POST(request: Request): Promise<Response> {
   const { token } = opened;
   if (action === "lire") return reply(await readRequest(token));
 
-  const outcome = await answerRequest(request, token, action, note);
+  const outcome = await answerRequest(request, token, action, note, vu);
   if (outcome.ok) return reply(outcome);
   switch (outcome.reason) {
     case "answered":

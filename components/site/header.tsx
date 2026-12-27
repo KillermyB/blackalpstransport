@@ -3,7 +3,7 @@
 import { ChevronDown, Menu, Phone, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { LiveLogo } from "@/components/ui/live-logo";
 import { Logo } from "@/components/ui/logo";
@@ -14,8 +14,6 @@ const social = [
   { href: site.instagram, label: "Instagram" },
   { href: site.facebook, label: "Facebook" },
 ];
-
-const internal = (e: MouseEvent) => (e.target as Element).closest('a[href^="/"]');
 
 /** Ouvre et ferme le menu sans JavaScript, là où le navigateur connaît ces attributs. */
 const invoke = (command: "show-modal" | "close") => ({ command, commandfor: "menu" });
@@ -30,6 +28,10 @@ export function Header() {
 
   const closeServices = () => servicesRef.current?.removeAttribute("open");
   const closeMenu = () => menuRef.current?.close();
+  /** Un lien vers la page déjà ouverte n'amène pas de nouvelle page : le menu se ferme tout de suite. */
+  const onMenuClick = (e: MouseEvent) => {
+    if ((e.target as Element).closest("a")?.pathname === location.pathname) closeMenu();
+  };
   /** À la souris, le menu s'ouvre après un court arrêt et pardonne une sortie de travers. */
   const hoverServices = (e: PointerEvent, open: boolean) => {
     if (e.pointerType !== "mouse") return;
@@ -52,6 +54,9 @@ export function Header() {
     stops[stops.indexOf(e.target as HTMLElement) + step]?.focus({ preventScroll: true });
   };
 
+  // Le menu du téléphone reste devant jusqu'à l'arrivée de la page choisie : l'ancienne ne reparaît pas entre les deux.
+  useLayoutEffect(() => closeMenu, [pathname]);
+
   useEffect(() => {
     const onScroll = () => {
       setSolid(window.scrollY > 24);
@@ -69,8 +74,11 @@ export function Header() {
       closeServices();
       servicesRef.current.querySelector("summary")?.focus();
     };
+    const root = document.documentElement;
+    const settle = () => root.style.removeProperty("scroll-behavior");
     // Un lien vers la page déjà ouverte (logo, menus, pied de page) remonte en haut, ce que Next ne fait pas.
     const onClick = (e: globalThis.MouseEvent) => {
+      settle();
       const a = e.target instanceof Element && e.target.closest<HTMLAnchorElement>("a[href]");
       if (!a || a.target || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.pathname !== location.pathname) return;
       // La page ouverte peut avoir gardé un choix dans son adresse (/flotte?personnes=9) : c'est la même page.
@@ -79,9 +87,10 @@ export function Header() {
       const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!a.hash) window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "instant" });
       else if (smooth && !a.classList.contains("skip-link")) {
-        const root = document.documentElement;
         root.style.scrollBehavior = "smooth";
-        window.addEventListener("scrollend", () => root.style.removeProperty("scroll-behavior"), { once: true });
+        // `scrollend` manque à Safari avant iOS 26.2, et n'arrive nulle part si l'ancre était déjà en place.
+        window.addEventListener("scrollend", settle, { once: true });
+        window.setTimeout(settle, 1200);
       }
     };
     const onBack = () => {
@@ -119,7 +128,7 @@ export function Header() {
           L’accueil a le sien, sur sa photo ; la page handicap a déjà du noir sous le menu. */}
       <span
         aria-hidden
-        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-laque/85 via-laque/65 via-45% to-transparent transition-opacity duration-200 group-has-[details[open]]/header:opacity-0 group-has-[details[open]]/header:delay-200 group-data-solid/header:opacity-0 group-data-solid/header:delay-200 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-28 bg-gradient-to-b from-laque/85 via-laque/65 via-45% to-transparent transition-opacity duration-200 group-has-[details[open]]/header:opacity-0 group-has-[details[open]]/header:delay-200 group-data-solid/header:opacity-0 group-data-solid/header:delay-200 ${
           ["/", "/transport-handicap-et-seniors"].includes(pathname) ? "opacity-0" : ""
         }`}
       />
@@ -200,8 +209,8 @@ export function Header() {
         id="menu"
         ref={menuRef}
         aria-label="Menu"
-        onClick={(e) => internal(e) && closeMenu()}
-        className="site-menu safe-x m-0 h-dvh max-h-none w-full max-w-none overscroll-contain bg-laque text-neige backdrop:bg-transparent"
+        onClick={onMenuClick}
+        className="site-menu group/menu safe-x m-0 h-dvh max-h-none w-full max-w-none overscroll-contain bg-laque text-neige backdrop:bg-transparent"
       >
         <div className="flex min-h-full flex-col">
           <div className="sticky top-0 z-10 bg-laque">
@@ -246,7 +255,8 @@ export function Header() {
               <ButtonLink href={telHref} variant="ghost" className="nums">
                 <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">Appeler le </span>{site.phone}
               </ButtonLink>
-              {!booking && <ButtonLink href={bookingHref(pathname)} variant="snow">Réserver un trajet</ButtonLink>}
+              {/* Absent du menu ouvert sur la réservation, mais pas retiré sous les yeux quand il vient d'y mener. */}
+              <ButtonLink href={bookingHref(pathname)} variant="snow" className={booking ? "group-open/menu:hidden" : ""}>Réserver un trajet</ButtonLink>
             </div>
           </div>
         </div>

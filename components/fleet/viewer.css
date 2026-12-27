@@ -78,7 +78,7 @@
   -webkit-touch-callout: none;
   cursor: zoom-in;
 }
-/* Vue de près : la photo se déplace dans les deux sens, plus rien ne défile. */
+/* Vue de près : la photo se déplace dans les deux sens, la bande ne défile plus au doigt. */
 .viewer[data-near] .viewer-track { overflow: hidden; touch-action: none; }
 .viewer[data-near] .viewer-frame { cursor: zoom-out; }
 .viewer[data-held] :is(.viewer-track, .viewer-frame) { cursor: grabbing; }

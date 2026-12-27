@@ -139,11 +139,6 @@ export function StarryCeiling({ className = "", auto = false, sizes = "(max-widt
   const turn = (next: boolean) => {
     touched.current = true;
     setOn(next);
-    // Interrupteur atteint alors que plus de la moitié du plafond est passée sous l'en-tête : on y revient.
-    const sky = canvas.current?.getBoundingClientRect();
-    if (!next || !sky || sky.bottom - 80 > sky.height / 2) return;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    canvas.current?.closest(".sky-frame")?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
   };
 
   return (

@@ -16,7 +16,7 @@ const trip: TripMail = {
 describe("page de réponse", () => {
   it("n'ouvre WhatsApp que si le numéro est sûr", () => {
     assert.equal(chatHref("079 123 45 67", "Bonjour à vous"), "https://wa.me/41791234567?text=Bonjour%20%C3%A0%20vous");
-    assert.equal(chatHref("06 12 34 56 78", "Bonjour"), null);
+    for (const phone of ["06 12 34 56 78", "07 78 12 34 56"]) assert.equal(chatHref(phone, "Bonjour"), null);
   });
 
   it("dit l'ancienne et la nouvelle heure d'un trajet déplacé dans l'agenda", () => {
@@ -56,7 +56,7 @@ describe("page de réponse", () => {
   it("prépare le message WhatsApp avec le mot tel quel", () => {
     const text = plain(answerMessage(trip, "confirme", "CHF 380. Votre chauffeur\u00A0: Marc."));
     assert.match(text, /^Bonjour Claire Favre, votre trajet est confirmé\./);
-    assert.match(text, /Aller : samedi 9 janvier 2027 à 8 h 15, Granges → Genève\nRetour : /);
+    assert.match(text, /Aller : samedi 9 janvier 2027 à 8 h 15, Granges → Genève\nRetour : vendredi 2 juillet 2027 à 0 h 30, dans la nuit de jeudi à vendredi, Genève/);
     assert.match(text, /CHF 380\. Votre chauffeur : Marc\./);
     assert.doesNotMatch(plain(answerMessage(trip, "refuse", "")), /Véhicule|\n\n\n/);
     assert.match(questionMessage({ ...trip, trajets: [{ ...trip.trajets[0], arrivee: "" }] }), /mise à disposition depuis Granges/);

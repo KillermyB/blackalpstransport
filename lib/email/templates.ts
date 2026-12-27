@@ -1,10 +1,9 @@
-import { formatDate, formatDuration, formatTime, toZurich } from "@/components/booking/dates";
-import { movedTimes } from "@/components/demande/text";
-import { highest, formatAlt } from "@/components/routes/geometry";
+import { formatDate, formatDuration, formatTime, nightNote, toZurich } from "@/components/booking/dates";
+import { hoursOf, movedTimes } from "@/components/demande/text";
 import type { TripType } from "@/lib/booking/config";
 import { readBoard } from "@/lib/booking/board";
 import { international, telLink } from "@/lib/booking/phone";
-import { matchDestination } from "@/lib/booking/time";
+import { knownRoad, matchDestination } from "@/lib/booking/time";
 import { vehicleById } from "@/lib/fleet";
 import { origin, type Destination } from "@/lib/routes";
 import { site, telHref, whatsappHref } from "@/lib/site";
@@ -31,6 +30,9 @@ const typeLabels: Record<TripType, string> = {
 const swiss = (iso: string) => toZurich(Date.parse(iso));
 const dayOf = (iso: string) => formatDate(swiss(iso).date);
 const timeOf = (iso: string) => formatTime(swiss(iso).time);
+/** « dans la nuit de vendredi à samedi » avant 5 h, comme dans le formulaire ; vide sinon. */
+const nightOf = (iso: string) => nightNote(swiss(iso).date, swiss(iso).time);
+const dayAndNight = (iso: string) => [dayOf(iso), nightOf(iso)].filter(Boolean).join(", ");
 /** L'objet se lit d'un coup d'œil : sans l'année, et avec des espaces ordinaires. */
 const shortWhen = (iso: string) => `${dayOf(iso).replace(/ \d{4}$/, "")}, ${timeOf(iso)}`.replace(/\u00A0/g, " ");
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -46,39 +48,34 @@ const safe = (s: string) => unlink(line(s));
 /** Villes desservies : la recherche reconnaît « Genève » comme l'aéroport, le texte ne doit pas l'affirmer. */
 const cities: Record<string, string> = { "geneve-aeroport": "Genève", "zurich-aeroport": "Zurich" };
 
-type Road = { d: Destination; back: boolean; fromHome: boolean; name: string };
+type Road = { d: Destination; back: boolean; name: string };
 
 function road(leg: MailLeg): Road | null {
   const d = matchDestination(leg.depart, leg.arrivee);
   if (!d) return null;
-  const back = matchDestination(origin.name, leg.arrivee) !== d;
-  const home = back ? leg.arrivee : leg.depart;
-  return { d, back, fromHome: /granges/i.test(home), name: cities[d.id] ?? d.name };
+  return { d, back: matchDestination(origin.name, leg.arrivee) !== d, name: cities[d.id] ?? d.name };
 }
 
-/** L'image de tête et sa légende. Route inconnue : la crête du logo, sans légende. */
+/** L'image de tête, et la distance quand le site la connaît. Route inconnue : la crête du logo. */
 function opening(leg: MailLeg): { picture: Picture; legend: Block | null } {
+  const known = knownRoad(leg.depart, leg.arrivee);
+  const legend = known ? caption(`${known.km}${NB}km de route, environ ${formatDuration(known.minutes)} sans trafic.`) : null;
   const r = road(leg);
-  if (!r) return { picture: ridge, legend: null };
-  const { d, back, name, fromHome } = r;
-  const top = highest(d);
-  // Au départ de Sion ou de Sierre, les kilomètres comptés depuis Granges seraient faux : seul le sommet reste vrai.
-  const legend = fromHome
-    ? `${d.km}${NB}km de route, environ ${formatDuration(d.minutes)} sans trafic.\nPoint le plus haut${NB}: ${top.label ?? origin.name}, ${formatAlt(top.alt)}.`
-    : top.km > 0 && top.label && `Point le plus haut de la route${NB}: ${top.label}, ${formatAlt(top.alt)}.`;
+  if (!r) return { picture: ridge, legend };
+  const { d, back, name } = r;
   return {
     picture: { file: `${d.id}${back ? "-retour" : ""}.png`, height: 300, alt: `${site.name}. Le profil d’altitude de la route ${back ? "depuis" : "vers"} ${name}.` },
-    legend: legend ? caption(legend) : null,
+    legend,
   };
 }
 const ridge: Picture = { file: "crete.png", height: 300, alt: site.name };
 const strip: Picture = { file: "bandeau.png", height: 104, alt: site.name };
 
-const hours = (leg: MailLeg) => formatDuration(Math.round((Date.parse(leg.fin) - Date.parse(leg.debut)) / 60_000));
+const hours = (leg: MailLeg) => `${hoursOf(leg)}${NB}heures`;
 
 function stops(t: TripMail, legs: MailLeg[], value: (s: string) => string, detail?: (leg: MailLeg) => string): Stop[] {
   return legs.map((leg) => ({
-    day: t.type === "aller-retour" ? `${leg.sens === "aller" ? "Aller" : "Retour"}, ${dayOf(leg.debut)}` : capital(dayOf(leg.debut)),
+    day: t.type === "aller-retour" ? `${leg.sens === "aller" ? "Aller" : "Retour"}, ${dayAndNight(leg.debut)}` : capital(dayAndNight(leg.debut)),
     time: timeOf(leg.debut),
     from: value(leg.depart),
     to: chartered(t) ? "" : value(leg.arrivee),
@@ -176,10 +173,12 @@ export function trajetConfirme(t: TripMail, o: { note: string; demande?: AskedTi
 
 /** La réservation, déjà remplie avec le même trajet : il ne reste qu'à choisir un autre jour. */
 function again(t: TripMail): string {
-  const { depart, arrivee } = first(t);
+  const leg = first(t);
+  const { depart, arrivee } = leg;
   const q = new URLSearchParams({ type: t.type, depart, arrivee, passagers: String(t.passagers), vehicule: t.vehicule });
   if (t.fauteuils) q.set("fauteuils", String(t.fauteuils));
   if (!arrivee) q.delete("arrivee");
+  if (chartered(t)) q.set("dureeHeures", String(hoursOf(leg)));
   return `${mailSiteUrl()}/reservation?${q}`;
 }
 
@@ -210,15 +209,18 @@ export function rappelVeille(t: TripMail, o: { sens: "aller" | "retour"; note: s
   const leg = t.trajets.find((l) => l.sens === o.sens) ?? first(t);
   const { picture, legend } = opening(leg);
   const time = timeOf(leg.debut);
+  // Écrit la veille à 18 h : avant 5 h, « demain » se lirait comme la nuit suivante.
+  const night = nightOf(leg.debut);
+  const when = night ? "Cette nuit" : "Demain";
   const what = t.type === "aller-retour" ? `Votre ${o.sens} avec chauffeur` : "Votre trajet avec chauffeur";
   return renderEmail({
-    subject: `Demain à ${time.replace(/\u00A0/g, " ")} · ${what.toLowerCase()}`,
-    preview: `${capital(dayOf(leg.debut))}. Rendez-vous${NB}: ${safe(leg.depart)}.`,
+    subject: `${when} à ${time.replace(/\u00A0/g, " ")} · ${what.toLowerCase()}`,
+    preview: `${capital(dayAndNight(leg.debut))}. Rendez-vous${NB}: ${safe(leg.depart)}.`,
     picture,
     blocks: [
       legend,
-      title(`Demain, ${time}`, "large"),
-      paragraph(`${hello(t)}\n${what} est prévu demain, ${dayOf(leg.debut)}. Voici l’essentiel.`),
+      title(`${when}, ${time}`, "large"),
+      paragraph(`${hello(t)}\n${what} est prévu ${night ? `${night}, le` : "demain,"} ${dayOf(leg.debut)}. Voici l’essentiel.`),
       quote(o.note, site.name),
       details([
         { label: "Rendez-vous", value: safe(leg.depart), big: true },
@@ -289,12 +291,12 @@ const companyWords = (t: TripMail) => `Bonjour, ici ${site.name}, au sujet de vo
 const companySubject = (t: TripMail) => `Votre trajet du ${dayOf(first(t).debut)} · ${line(t.reference)}`;
 const shortName = (nom: string) => line(nom).slice(0, 50);
 
-/** Sous les lieux : la distance connue, et jusqu'à quand l'agenda est pris. */
-const forDriver = (agenda: boolean) => (leg: MailLeg) => {
-  const r = road(leg);
-  const far = r ? `${r.fromHome ? "" : `Depuis ${origin.name}${NB}: `}${r.d.km}${NB}km, environ ${formatDuration(r.d.minutes)}` : "";
-  return [far, agenda ? `Agenda bloqué jusqu’à ${timeOf(leg.fin)}` : ""].filter(Boolean).join("\n");
-};
+/** Sous les lieux : la distance connue. Près de Granges, elle se compte depuis Granges et le dit. */
+function forDriver(leg: MailLeg): string {
+  const known = knownRoad(leg.depart, leg.arrivee);
+  const far = known ?? road(leg)?.d;
+  return far ? `${known ? "" : `Depuis ${origin.name}${NB}: `}${far.km}${NB}km, environ ${formatDuration(far.minutes)}` : "";
+}
 
 /** `corrected` : le client a renvoyé la même demande, corrigée, avant la réponse. */
 export function nouvelleDemande(t: TripMail, o: { lien: string; agenda: boolean; corrected?: boolean }): Email {
@@ -307,8 +309,8 @@ export function nouvelleDemande(t: TripMail, o: { lien: string; agenda: boolean;
       title(o.corrected ? "Demande corrigée" : "Nouvelle demande", "compact"),
       paragraph(o.corrected ? "Le client a corrigé sa demande. Répondez depuis cet e-mail\u00A0: il remplace le précédent."
         : o.agenda ? "Elle est notée dans l’agenda, à confirmer." : `Elle n’est pas dans l’agenda${NB}: pensez à l’y noter.`, 6),
-      timetable(stops(t, t.trajets, line, forDriver(o.agenda)), 20),
-      actions([{ href: o.lien, label: "Confirmer ou refuser", main: true }], 0),
+      timetable(stops(t, t.trajets, line, forDriver), 20),
+      actions([{ href: o.lien, label: "Confirmer ou décliner", main: true }], 0),
       details([...clientDetails(t, companyWords(t), companySubject(t)), ...denseDetails(t)], { top: 8, dense: true }),
       remark("En répondant, vous pouvez ajouter un mot pour le client, par exemple le prix ou le nom du chauffeur."),
     ],
@@ -324,7 +326,7 @@ export function confirmationEntreprise(t: TripMail, o: { lien: string; rappel: s
     blocks: [
       title("Trajet confirmé", "compact"),
       paragraph("Le client est prévenu. Gardez cet e-mail pour pouvoir annuler.", 6),
-      timetable(stops(t, t.trajets, line, forDriver(false)), 20),
+      timetable(stops(t, t.trajets, line, forDriver), 20),
       details([
         ...clientDetails(t, companyWords(t), companySubject(t)),
         { label: "Rappel", value: o.rappel ? `Prévu ${dayOf(o.rappel)} à ${timeOf(o.rappel)}` : "Aucun rappel automatique" },

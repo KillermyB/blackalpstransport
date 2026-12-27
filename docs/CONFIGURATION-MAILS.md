@@ -85,11 +85,11 @@ L’adresse `reservation@` n’a pas besoin d’exister : quand un client répon
 | E-mail | Qui le reçoit | Quand |
 | --- | --- | --- |
 | Demande bien arrivée | le client | tout de suite après sa demande ; il dit que rien n’est encore réservé |
-| Demande à confirmer | toi | au même moment, avec le bouton pour confirmer ou refuser |
-| Demande corrigée, à confirmer | toi | avec l’agenda Google, quand le client change un détail avant ta réponse ; il remplace le précédent |
+| Demande à confirmer | toi | au même moment, avec le bouton pour confirmer ou décliner |
+| Demande corrigée, à confirmer | toi | avec l’agenda Google, quand le client change un détail ou son retour avant ta réponse ; il remplace le précédent |
 | Trajet confirmé | le client | quand tu confirmes, avec ton mot (prix, nom du chauffeur) et un fichier pour son agenda |
-| Pas disponible | le client | quand tu refuses |
-| Rappel | le client | la veille du trajet à 18 h ; un pour l’aller et un pour le retour |
+| Pas disponible | le client | quand tu déclines |
+| Rappel | le client | la veille du trajet à 18 h ; un pour l’aller et un pour le retour. Pour un départ entre minuit et 5 h, il dit « cette nuit » |
 | Trajet confirmé, résumé | toi | quand tu confirmes ; **garde-le, son lien permet d’annuler** |
 | Trajet annulé | le client | quand tu annules ; le rappel ne part plus |
 | Message bien reçu | le client | après le formulaire de contact |
@@ -101,10 +101,10 @@ Pour écrire au client, réponds simplement à la demande : ta réponse part che
 
 - **Le rappel se programme 30 jours à l’avance au plus.** Si tu confirmes un trajet plus lointain, il n’y a pas de rappel automatique, et la page te le dit. Pour un aller-retour, chaque trajet compte à part.
 - **Chaque e-mail « à confirmer » reçoit une seule réponse.** Toucher deux fois « Confirmer » n’envoie pas deux e-mails. Si tu rouvres le lien plus tard, la page montre la réponse déjà donnée.
-- **Sans l’agenda Google, le site oublie.** Seul l’appareil avec lequel tu as répondu s’en souvient. Après 24 heures, un vieux lien ouvert ailleurs pourrait envoyer une deuxième réponse : ne l’utilise plus.
+- **Sans l’agenda Google, le site oublie.** Seul l’appareil avec lequel tu as répondu s’en souvient. Après 24 heures, un vieux lien ouvert ailleurs pourrait envoyer une deuxième réponse : ne l’utilise plus. De même, un client qui renvoie la même demande plus de dix minutes après peut t’en faire recevoir une deuxième.
 - **Le client corrige sa demande.** Avec l’agenda Google, tu reçois « Demande corrigée », et l’ancien lien ne répond plus. Sans l’agenda, tu reçois un deuxième e-mail avec la même référence, et les deux liens marchent : réponds toujours depuis le dernier.
-- **Un trajet passé ne se confirme plus.** Le client ne reçoit rien.
-- **Un numéro étranger sans indicatif n’a pas de bouton WhatsApp.** `06 12 34 56 78` peut venir de plusieurs pays : le message risquerait d’arriver chez un inconnu. Appelle, ou écris par e-mail.
+- **Un trajet passé ne se confirme plus et ne s’annule plus en ligne.** Le client ne reçoit rien.
+- **Un numéro étranger sans indicatif n’a pas de bouton WhatsApp.** `06 12 34 56 78` ou `07 78 12 34 56` peut venir de plusieurs pays : le message risquerait d’arriver chez un inconnu. Appelle, ou écris par e-mail.
 - **Le lien est privé.** Celui qui l’a peut répondre à ta place : ne transfère pas ces e-mails. Il cesse de marcher trois jours après le trajet.
 - **Changer la clé Resend annule les anciens liens.** Le site ne les reconnaît plus. Réponds alors aux demandes en cours depuis l’e-mail, et annule les rappels dans Resend si besoin.
 - **Un trajet déplacé dans l’agenda avant ta réponse** : la page te montre la nouvelle heure, et c’est elle que le client reçoit. **Après ta confirmation**, rien ne part et le rappel garde l’ancienne heure : préviens le client, et annule ce rappel dans Resend.

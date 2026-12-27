@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
-import { fleet, vehicleById, type VehicleId } from "@/lib/fleet";
+import { fleet, shortName, vehicleById, type VehicleId } from "@/lib/fleet";
 import type { PhotoName } from "@/lib/media";
 import { telHref, site } from "@/lib/site";
 import { typo, withArticle } from "./details";
@@ -19,7 +19,6 @@ const photos: Record<VehicleId, PhotoName> = {
 
 const numbers = Array.from({ length: vehicleById("sprinter").maxPassengers }, (_, i) => i + 1);
 const adaptedMax = vehicleById("pmr").maxPassengers;
-const shortName = (id: VehicleId) => vehicleById(id).name.replace("Mercedes ", "");
 
 /** Le plus petit véhicule qui convient ; le Sprinter adapté dès qu'un fauteuil est à bord. */
 const vehicleFor = (n: number, wheelchair: boolean): VehicleId =>
@@ -33,6 +32,9 @@ const ranges = fleet
 /** Quatre passagers au départ : c'est la photo de ce véhicule qui se charge en premier. */
 const START = 4;
 const first = vehicleFor(START, false);
+
+/** Ouverte avec un choix dans son adresse, la page ne montre pas d'abord l'exemple : le nombre et le véhicule attendent le script. */
+const waitScript = `/[?&](personnes|fauteuil)=/.test(location.search)&&document.currentScript.parentNode.setAttribute("data-wait","")`;
 
 type Group = { count: number; wheelchair: boolean; before?: number };
 
@@ -57,6 +59,7 @@ export function Stage() {
   const { count, wheelchair } = chosen ?? readGroup(search);
   // Les trois autres photos se chargent quand on approche des commandes, avant même de choisir.
   const [warm, setWarm] = useState(false);
+  const section = useRef<HTMLElement>(null);
   const frames = useRef<HTMLDivElement>(null);
   /** Véhicule dont la photo est à l'écran : l'ancienne reste en place tant que la nouvelle n'est pas arrivée. */
   const [pictured, setPictured] = useState(first);
@@ -77,11 +80,19 @@ export function Stage() {
   }, []);
 
   useEffect(() => {
+    if (section.current?.hasAttribute("data-wait")) section.current.setAttribute("data-wait", "photo");
+  }, []);
+
+  useEffect(() => {
     const img = frames.current?.querySelector<HTMLImageElement>(`[data-vehicle="${id}"] img`);
     if (!img) return;
     let stale = false;
     // Une photo qui ne viendra pas ne doit pas laisser celle d'un autre véhicule sous le nom.
-    const show = () => !stale && setPictured(id);
+    const show = () => {
+      if (stale) return;
+      setPictured(id);
+      section.current?.removeAttribute("data-wait");
+    };
     img.decode().then(show, show);
     return () => {
       stale = true;
@@ -107,7 +118,8 @@ export function Stage() {
   };
 
   return (
-    <section className="stage relative flex flex-col overflow-hidden bg-laque text-neige">
+    <section ref={section} suppressHydrationWarning className="stage relative flex flex-col overflow-hidden bg-laque text-neige">
+      <script type={typeof window === "undefined" ? "text/javascript" : "text/plain"} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: waitScript }} />
       <div ref={frames} className="stage-photos relative flex-1">
         {fleet.map((v) => {
           if (v.id !== id && !warm && v.id !== first) return null;

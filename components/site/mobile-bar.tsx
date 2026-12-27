@@ -40,7 +40,7 @@ export function MobileBar() {
   return (
     <nav
       aria-label="Contact et réservation"
-      className={`mobile-bar fixed inset-x-0 bottom-0 z-40 border-t border-neige/10 bg-laque px-[max(0.75rem,env(safe-area-inset-left))] pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-neige transition-[transform,visibility] duration-300 ease-route sm:hidden ${
+      className={`mobile-bar fixed inset-x-0 bottom-0 z-40 border-t border-neige/10 bg-laque px-[max(0.75rem,env(safe-area-inset-left))] pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-neige transition-[translate,visibility] duration-300 ease-route sm:hidden ${
         scrolled && !doubled ? "visible" : "invisible translate-y-full"
       }`}
     >

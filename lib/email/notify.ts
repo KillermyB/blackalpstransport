@@ -42,15 +42,33 @@ export type Sending = {
   agenda: boolean;
   /** Elle remplace une demande envoyée plus tôt */
   corrected?: boolean;
+  /** Numéro de la correction dans l'agenda */
+  version?: number;
 };
 /** Sans agenda, la même demande renvoyée plus tard doit arriver : l'entreprise a pu la refuser, puis s'arranger par téléphone. */
 const RESEND_MS = 10 * 60_000;
+const sends = new Map<string, { print: string; at: number; version: number }>();
+
+/**
+ * Sans agenda : l'envoi auquel cette demande appartient. Renvoyée telle quelle dans les dix
+ * minutes, c'est le même. Corrigée, ou remise comme avant une correction, c'en est un autre :
+ * le dernier e-mail reçu dit toujours ce que le client veut.
+ */
+function sendOf(reference: string, print: string, now: number) {
+  const last = sends.get(reference);
+  if (last?.print === print && now - last.at < RESEND_MS) return last;
+  if (sends.size >= MAX_KEYS) sends.clear();
+  const send = { print, at: now, version: last ? last.version + 1 : 0 };
+  sends.set(reference, send);
+  return send;
+}
 
 /** Nouvelle demande : l'entreprise d'abord, c'est ce message qui compte ; la copie du client ensuite. */
-export async function notifyBooking(request: Request, trip: TripMail, { print, agenda, corrected = false }: Sending): Promise<Notified> {
-  const now = Date.now();
-  const jeton = sealToken({ etat: "attente", rappels: [], cree: now, print: print.slice(0, 12), trip });
-  const key = `demande/${trip.reference}/${print.slice(0, 40)}${agenda ? "" : `/${Math.floor(now / RESEND_MS)}`}`;
+export async function notifyBooking(request: Request, trip: TripMail, { print, agenda, corrected = false, version = 0 }: Sending): Promise<Notified> {
+  // Une correction défaite porte la même empreinte que la première demande : la version les distingue.
+  const send = agenda ? { at: Date.now(), version } : sendOf(trip.reference, print, Date.now());
+  const jeton = sealToken({ etat: "attente", rappels: [], cree: send.at, print: print.slice(0, 12), trip });
+  const key = `demande/${trip.reference}/${print.slice(0, 40)}/${agenda ? "" : `${Math.floor(send.at / RESEND_MS)}-`}${send.version}`;
   let company = false;
   if (jeton) {
     const email = nouvelleDemande(trip, { lien: requestLink(request, jeton), agenda, corrected });

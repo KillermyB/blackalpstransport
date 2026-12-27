@@ -19,7 +19,7 @@ describe("fiche de contact", () => {
       "EMAIL;TYPE=INTERNET,WORK:info@blackalpstransport.com",
       "ADR;TYPE=WORK:;;Route du Canal Neuf 33;Granges;Valais;3977;Suisse",
       "URL:https://www.blackalpstransport.com",
-      "NOTE:Transport avec chauffeur\\, en Valais.",
+      "NOTE:Transport avec chauffeur en Valais.",
     ]) assert.ok(lines.includes(line), line);
   });
 

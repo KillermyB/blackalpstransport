@@ -39,7 +39,6 @@ const store = {
     listeners.forEach((run) => run());
   },
 };
-const noSubscription = () => () => {};
 
 /** La lettre du nom la plus proche d'un point de l'écran : sa ligne, et sa place dans la ligne. */
 function letterAt(room: Element, x: number, y: number): { line: number; at: number } {
@@ -68,7 +67,8 @@ function letterAt(room: Element, x: number, y: number): { line: number; at: numb
 /** Un panneau d'accueil à écrire soi-même, dessus ou dans le champ en dessous. Le nom part avec la demande, à côté du lieu. */
 export function NameBoard() {
   const sign = useSyncExternalStore(store.subscribe, store.read, () => blank);
-  const origin = useSyncExternalStore(noSubscription, () => window.location.origin, () => site.url);
+  const [origin, setOrigin] = useState<string>(site.url);
+  const fields = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const awake = useRef<WakeLockSentinel | null>(null);
   const { print, sheet } = usePrintSheet("A4 landscape");
@@ -93,6 +93,16 @@ export function NameBoard() {
     dialog.current.focus();
     void stayAwake();
   }, [stayAwake]);
+
+  // Un nom écrit avant le chargement du script entre dans le panneau : sinon le rendu suivant l'effacerait.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const [name, second, place] = [...fields.current!.querySelectorAll<HTMLInputElement>("[id]")].map((f) => f.value);
+      if (name || second || place !== blank.place) store.write({ name, second, place });
+      setOrigin(window.location.origin);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     // Un lien reçu par WhatsApp porte le nom après le # : le panneau s'ouvre tout de suite.
@@ -176,7 +186,7 @@ export function NameBoard() {
         </button>
       </div>
 
-      <div className="sign-fields">
+      <div ref={fields} className="sign-fields">
         <div className="sign-field">
           <label htmlFor="panneau-nom">Nom sur le panneau</label>
           <input id="panneau-nom" {...field} autoCapitalize="words" value={sign.name} onChange={(e) => store.write({ name: e.target.value })} onPaste={onPaste} />

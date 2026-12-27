@@ -4,7 +4,6 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { hasEnoughDigits, international } from "@/lib/booking/phone";
-import { nightNote } from "./dates";
 import { mailRequestHref, showsTransportNumber, type Contact, type Draft, type Errors, type FieldName } from "./draft";
 import { errorId, fieldId, hintId } from "./fields";
 import { NameSign } from "./name-sign";
@@ -56,12 +55,10 @@ export function SectionContact({ draft: d, contact: c, errors, linked, onDraft, 
   const extra = useRef<HTMLDivElement>(null);
   const travels = showsTransportNumber(d);
   const cells = (linked ? 2 : 0) + (travels ? 1 : 0);
-  // Le trajet, sous le titre, prend une ligne de plus pour un retour, une autre pour un départ dans la nuit.
-  const lines = 1 + (d.type === "aller-retour" ? 1 : 0) + (nightNote(d.date, d.heure) ? 1 : 0);
   const [phoneLeft, setPhoneLeft] = useState(false);
   const abroad = phoneLeft && !errors.telephone && hasEnoughDigits(c.telephone) && !international(c.telephone);
   return (
-    <div className={`contact-card mx-auto ${linked ? "max-w-[46rem]" : "max-w-[34rem]"}`} data-cells={cells} data-lines={lines}>
+    <div className={`contact-card mx-auto ${linked ? "max-w-[46rem]" : "max-w-[34rem]"}`} data-cells={cells}>
       <div className="contact-sheet">
         <NameSign
           id={fieldId("nom")} name="nom" enterKeyHint={cells ? "next" : "send"} invalid={!!errors.nom}

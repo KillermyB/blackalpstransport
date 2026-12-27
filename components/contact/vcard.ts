@@ -35,7 +35,7 @@ export function companyCard(logoBase64?: string): string {
     `EMAIL;TYPE=INTERNET,WORK:${site.email}`,
     `ADR;TYPE=WORK:;;${[street, city, region, zip, country].map(text).join(";")}`,
     `URL:${site.url}`,
-    `NOTE:${text("Transport avec chauffeur, en Valais.")}`,
+    `NOTE:${text("Transport avec chauffeur en Valais.")}`,
     ...(logoBase64 ? [`PHOTO;ENCODING=b;TYPE=PNG:${logoBase64}`] : []),
     "END:VCARD",
   ].map((line) => `${fold(line)}\r\n`).join("");

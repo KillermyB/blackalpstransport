@@ -5,13 +5,13 @@
 
 @media (min-width: 48rem) {
   .outings { display: grid; grid-template-columns: 5fr 7fr; }
-  .outings-text { align-content: space-between; padding: clamp(4.5rem, 9vw, 8.5rem) 1.5rem clamp(4.5rem, 7vw, 6.5rem) var(--edge); }
+  .outings-text { align-content: center; padding: clamp(4.5rem, 9vw, 8.5rem) 1.5rem clamp(4.5rem, 7vw, 6.5rem) var(--edge); }
   .outings-main {
     aspect-ratio: auto;
     /* Titre, texte et bouton dans un seul écran, sous l'en-tête. */
     height: min(62vw, 56rem, max(36rem, 100svh - 5rem));
     margin-left: -12%;
-    mask-image: linear-gradient(to right, transparent, #000 36%), linear-gradient(#000 70%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 36%), linear-gradient(transparent, #000 24%, #000 70%, transparent);
     mask-composite: intersect;
   }
 }

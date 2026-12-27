@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { Photo } from "@/components/ui/photo";
-import { fleet, vehicleById, type VehicleId } from "@/lib/fleet";
+import { fleet, shortName, vehicleById, type VehicleId } from "@/lib/fleet";
 import type { PhotoName } from "@/lib/media";
 import { MAX_PASSENGERS, MAX_WHEELCHAIRS, vehicleIssue, type Draft, type Errors } from "./draft";
 import { describedBy, errorId, FieldError, fieldId, PhoneLink, Stepper } from "./fields";
@@ -24,7 +24,7 @@ export function SectionGroup({ draft: d, errors, onChange }: Props) {
         <Stepper
           name="passagers" label="Passagers" min={1} max={MAX_PASSENGERS} value={d.passagers}
           onValue={(passagers) => onChange({ passagers })}
-          less="Retirer un passager" more="Ajouter un passager"
+          less="Retirer un passager" more="Ajouter un passager" error={errors.passagers} errorBelow
         />
         <Stepper
           name="fauteuils" label="Fauteuils roulants" min={0} max={MAX_WHEELCHAIRS} value={d.fauteuils}
@@ -32,7 +32,7 @@ export function SectionGroup({ draft: d, errors, onChange }: Props) {
           less="Retirer un fauteuil roulant" more="Ajouter un fauteuil roulant"
         />
       </div>
-      <div className="text-center">
+      <div role="status" className="text-center">
         <FieldError name="passagers">
           {errors.passagers && <>{errors.passagers} Pour un groupe plus grand, appelez-nous au <PhoneLink />.</>}
         </FieldError>
@@ -64,9 +64,9 @@ export function SectionGroup({ draft: d, errors, onChange }: Props) {
                     imgClassName={`transition-[opacity,filter] duration-300 ${issue ? "opacity-30 grayscale" : on ? "" : "opacity-70 group-hover/car:opacity-100"}`}
                   />
                   <span className="booking-car-text relative flex-1 px-2.5 py-2.5 leading-snug sm:px-3.5">
-                    <span className="block font-medium">{v.name.replace("Mercedes ", "")}</span>
+                    <span className="block font-medium">{shortName(v.id)}</span>
                     <span className={`small block leading-snug ${on ? "text-granit" : issue ? "" : "text-brume"}`}>{issue ?? v.capacity}</span>
-                    {on && <Check aria-hidden size={18} strokeWidth={2} className="absolute right-3 top-3" />}
+                    {on && <Check aria-hidden size={18} strokeWidth={2} className="absolute right-1.5 top-3 max-sm:size-4 sm:right-3" />}
                   </span>
                 </span>
               </label>

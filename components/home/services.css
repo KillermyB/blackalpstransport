@@ -50,6 +50,8 @@
   .svc-title[data-reveal="in"]::after { transform: none; }
   .svc-short { margin-top: 1.25rem; }
   .svc:active .svc-text { opacity: 0.6; }
+  /* Fenêtre basse : le texte peut être hors de l'écran, l'anneau entoure aussi la photo. */
+  .svc:focus-visible .svc-photo::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--color-neige), inset 0 0 0 6px var(--color-laque); }
   .svc-list { display: grid; gap: 2.25rem; margin-top: 1.75rem; }
   .svc-title { font-size: 11.6vw; }
   .svc-photo { margin-inline: calc(var(--edge) * -1); aspect-ratio: 6 / 5; }
@@ -73,7 +75,7 @@
   .svc-list { margin-top: calc(var(--u) * 3); }
   .svc { grid-template-columns: 1fr auto; }
   .svc > * { grid-row: 1; }
-  .svc-title { font-size: calc(var(--u) * 6.05); white-space: nowrap; }
+  .svc-title { font-size: calc(var(--u) * 6.05); }
   .svc-list > li:nth-child(odd) .svc-text { grid-column: 1; justify-self: start; align-self: start; }
   /* Les photos de droite vont jusqu'au bord de l'écran, même très large ; leur hauteur ne change pas. */
   .svc-list > li:nth-child(odd) .svc-photo {

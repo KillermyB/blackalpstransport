@@ -12,7 +12,7 @@ export function LegalPage({ title, lead, updated, sections }: {
     <>
       <section className="bg-laque text-neige">
         <div className="wrap pb-16 pt-36 lg:pb-20 lg:pt-44">
-          <h1 className="display-xl max-w-[18ch]">{title}</h1>
+          <h1 className="display-xl max-w-[13.25em]">{title}</h1>
           <p className="lead mt-6 max-w-[52ch] text-neige/80">{lead}</p>
         </div>
       </section>

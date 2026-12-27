@@ -16,8 +16,6 @@ export function fitName(room: number, tall: number, wide: number, narrow: number
   return { size: Math.max(SMALLEST, room / narrow), stretch: 100 };
 }
 
-const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
 type Props = { value: string; invalid: boolean } & Omit<ComponentProps<"input">, "value">;
 
 /**
@@ -28,7 +26,7 @@ export function NameSign({ value, invalid, id, ...field }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const ghost = useRef<HTMLSpanElement>(null);
 
-  useBeforePaint(() => {
+  useLayoutEffect(() => {
     const [el, copy] = [input.current, ghost.current];
     if (!el || !copy) return;
     const fit = () => {

@@ -10,7 +10,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Notre histoire, de père en fille",
   description:
-    "En 2026, Emi a repris l’entreprise de transport de son père, qui a plus de vingt ans de métier, à Granges, en Valais.",
+    "À Granges, en Valais, Emi a repris en 2026 l’entreprise de transport de son père, qui a plus de vingt ans de métier.",
   alternates: { canonical: `${site.url}/notre-histoire` },
 };
 

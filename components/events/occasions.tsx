@@ -14,10 +14,7 @@ export function Occasions() {
   return (
     <section data-own-actions aria-labelledby="occasions-titre" className="bg-laque text-neige">
       <div className="wrap section-y">
-        <div className="flex flex-col gap-x-12 gap-y-5 lg:flex-row lg:items-end lg:justify-between" data-reveal>
-          <h2 id="occasions-titre" className="display-xl shrink-0">Une autre occasion&nbsp;?</h2>
-          <p className="lead max-w-[30ch] text-neige/80">Dites-nous laquelle, nous vous répondons avec un prix.</p>
-        </div>
+        <h2 id="occasions-titre" className="display-xl" data-reveal>Une autre occasion&nbsp;?</h2>
         <ul className="mt-9 border-t border-neige/15 lg:mt-12" data-reveal>
           {others.map((name) => (
             <li key={name} className="border-b border-neige/15">

@@ -44,7 +44,8 @@ async function expectStatus(response: Response, status: number) {
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   return body;
 }
-const act = async (jeton: string, action: string, status = 200, note?: string) => expectStatus(await demande(post({ jeton, action, note })), status);
+const act = async (jeton: string, action: string, status = 200, note?: string, vu?: string[]) =>
+  expectStatus(await demande(post({ jeton, action, note, vu })), status);
 /** Le jeton du dernier lien envoyé à l'entreprise. */
 const link = () => /https:\/\/[^\s"]+\/demande#([\w-]+)/.exec(resend.to(COMPANY).at(-1)!.text)!;
 const book = async (over: object = {}) => {
@@ -236,6 +237,28 @@ describe("demande avec Resend seul", () => {
     }
   });
 
+  it("renvoyée dans les dix minutes, même de part et d'autre d'une tranche d'horloge, elle n'arrive qu'une fois", async () => {
+    const slot = Math.ceil(Date.now() / 600_000) * 600_000;
+    mock.timers.enable({ apis: ["Date"], now: slot - 5_000 });
+    try {
+      await book();
+      mock.timers.tick(10_000);
+      await book();
+      assert.equal(resend.mails.length, 2);
+      mock.timers.tick(10 * 60_000);
+      await book();
+      assert.equal(resend.mails.length, 4, "plus tard, elle arrive de nouveau");
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it("corrigée puis remise comme avant : le dernier e-mail dit ce que le client veut", async () => {
+    for (const passagers of [4, 5, 4]) await book({ passagers });
+    const mails = resend.to(COMPANY).map((m) => /(\d)\spassagers/.exec(m.text)![1]);
+    assert.deepEqual(mails, ["4", "5", "4"]);
+  });
+
   it("montre le nom du panneau à part dans l'e-mail à l'entreprise", async () => {
     await book({ message: "Panneau\u00A0: M. & Mme Rey\n\nSiège enfant" });
     const [company, copy] = resend.mails;
@@ -390,6 +413,19 @@ describe("réponse de l'entreprise", () => {
     assert.equal(resend.mails.length, count);
   });
 
+  it("n'annule pas un trajet qui a déjà eu lieu", async () => {
+    const { jeton } = await book();
+    const confirmed = await act(jeton, "confirmer");
+    const count = resend.mails.length;
+    mock.timers.enable({ apis: ["Date"], now: Date.now() + 21 * 86_400_000 });
+    try {
+      assert.match((await act(confirmed.jeton, "annuler", 410)).message, /déjà passé/);
+      assert.equal(resend.mails.length, count);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
   it("dit quand la clé ne permet pas d'annuler le rappel", async () => {
     const { jeton } = await book();
     const confirmed = await act(jeton, "confirmer");
@@ -461,16 +497,21 @@ describe("agenda et Resend", () => {
   let server: Server;
   let gas: ReturnType<typeof loadScript>;
   let down = false;
+  /** Google fait le travail, mais sa réponse se perd. */
+  let lost = false;
   before(async () => {
     server = createServer((req, res) => {
       let body = "";
       req.on("data", (chunk) => (body += chunk));
-      req.on("end", () => res.end(down ? "<html>" : gas.rawPost(body)));
+      req.on("end", () => {
+        const answer = down ? "<html>" : gas.rawPost(body);
+        res.end(lost ? "<html>" : answer);
+      });
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   });
   beforeEach(() => {
-    down = false;
+    down = lost = false;
     gas = loadScript();
     gas.script.installer();
     process.env.GOOGLE_SCRIPT_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}/exec`;
@@ -529,10 +570,35 @@ describe("agenda et Resend", () => {
     assert.deepEqual([old.etat, old.corrigee], ["confirme", undefined]);
   });
 
+  it("corrigée puis remise comme avant : l'entreprise la reçoit, et peut répondre depuis ce dernier e-mail", async () => {
+    await book();
+    await book({ passagers: 5 });
+    const last = await book();
+    const subjects = resend.to(COMPANY).map((m) => m.subject.split(" · ")[0]);
+    assert.deepEqual(subjects, ["À confirmer", "Corrigée, à confirmer", "Corrigée, à confirmer"]);
+    assert.deepEqual([(await act(last.jeton, "lire")).corrigee, (await act(last.jeton, "confirmer")).trip.passagers], [undefined, 4]);
+  });
+
+  it("correction enregistrée, réponse de Google perdue : le renvoi l'annonce comme corrigée", async () => {
+    await book();
+    lost = true;
+    assert.match((await expectStatus(await reservation(post(booking({ message: "Deux valises" }))), 502)).message, /sans risque de doublon/);
+    lost = false;
+    await book({ message: "Deux valises" });
+    assert.equal(resend.to(COMPANY).length, 2);
+    assert.match(resend.to(COMPANY)[1].subject, /^Corrigée, à confirmer/);
+  });
+
+  it("agenda occupé par un autre envoi : le client est invité à renvoyer, pas à appeler", async () => {
+    gas.state.lockFree = false;
+    assert.match((await expectStatus(await reservation(post(booking())), 502)).message, /renvoyer la même demande sans risque de doublon/);
+  });
+
   it("un trajet confirmé ne se change plus depuis le formulaire", async () => {
     const { jeton } = await book();
     await act(jeton, "confirmer");
     const count = resend.mails.length;
+    assert.match((await expectStatus(await reservation(post(booking())), 409)).message, /déjà confirmé/, "même renvoyé à l'identique");
     const res = await expectStatus(await reservation(post(booking({ message: "Autre chose" }))), 409);
     assert.match(res.message, /déjà confirmé/);
     assert.equal(resend.mails.length, count);
@@ -557,10 +623,28 @@ describe("agenda et Resend", () => {
     assert.match(plain(confirmation.subject), /11 h 30/);
     assert.match(plain(confirmation.text), /L’heure a changé : 11 h 30, au lieu de 10 h/);
     const ics = Buffer.from(confirmation.attachments![0].content, "base64").toString("utf8");
-    assert.ok(ics.includes(`DTSTART:${start.toISOString().replace(/[-:]|\.\d{3}/g, "")}`), ics);
+    const stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, "");
+    assert.ok(ics.includes(`DTSTART:${stamp(start)}`), ics);
+    assert.ok(ics.includes(`UID:${stamp(asked)}-aller-classe-v@`), "il remplace le fichier « à confirmer », fait à l'heure demandée");
     assert.match(plain(reminder.text), /11 h 30/);
     assert.equal((await act(jeton, "confirmer")).trip.trajets[0].debut, start.toISOString(), "un second clic montre la même heure");
     assert.equal((await act(res.jeton, "lire")).trip.trajets[0].debut, start.toISOString());
+  });
+
+  it("ne confirme pas une heure que la page n'a pas montrée", async () => {
+    const { jeton } = await book();
+    const asked = zurichToUtc(day(20), "10:00")!.toISOString();
+    const [ev] = gas.calendar.events;
+    [ev.start, ev.end] = [new Date(+ev.start + 90 * 60_000), new Date(+ev.end + 90 * 60_000)];
+    const moved = ev.start.toISOString();
+    const res = await act(jeton, "confirmer", 200, "CHF 420", [asked]);
+    assert.deepEqual([res.etat, res.trip.trajets[0].debut, res.demande, res.emailClient], ["attente", moved, [{ sens: "aller", debut: asked }], undefined]);
+    assert.equal(resend.mails.length, 2, "rien n'est parti");
+    // Heure montrée, puis agenda en panne : on ne revient pas à l'ancienne heure sans le dire.
+    down = true;
+    await act(jeton, "confirmer", 502, "", [moved]);
+    down = false;
+    assert.equal((await act(jeton, "confirmer", 200, "", [moved])).emailClient, true);
   });
 
   it("événement déplacé puis refusé : le client lit l'heure qu'il a demandée", async () => {

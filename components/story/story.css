@@ -26,7 +26,7 @@
 
 /* Téléphone couché : le titre reste sous l'en-tête et sous le visage d'Emi. */
 @media (max-width: 63.99rem) and (max-height: 32rem) and (orientation: landscape) {
-  .cover-title { font-size: 4.25rem; }
+  .cover-title { font-size: min(4.25rem, 17.5vw); }
   .cover-title br { display: none; }
   .cover-shade { background: linear-gradient(to top, var(--color-laque), rgb(10 10 10 / 0.7) 40%, rgb(10 10 10 / 0.5) 62%, transparent 82%); }
   .cover-photo { --clear: 6.5rem; height: 24rem; }

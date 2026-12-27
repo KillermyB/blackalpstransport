@@ -102,7 +102,7 @@
   .bus-inside { aspect-ratio: 2 / 1; }
 }
 /* Téléphone couché : le nom arrive dans le premier écran. */
-@media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 500px) { .bus-road { aspect-ratio: auto; height: 70svh; } }
+@media (min-width: 40rem) and (max-width: 63.99rem) and (max-height: 31.25rem) { .bus-road { aspect-ratio: auto; height: 70svh; } }
 @media (min-width: 64rem) {
   .bus-road { aspect-ratio: auto; height: clamp(28rem, 100svh - 5rem, 62vw); }
   .bus-photo { mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 62%, transparent); }

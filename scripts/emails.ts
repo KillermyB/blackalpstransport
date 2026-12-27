@@ -58,6 +58,14 @@ const chartered: TripMail = {
   bagages: "",
   message: "",
 };
+const night: TripMail = {
+  ...zermatt,
+  reference: "BA-N5F8D",
+  trajets: [leg("aller", "2027-07-17", "01:00", "02:50", "Genève Aéroport", "Rue de l’Exemple 12, Granges")],
+  vol: "LX 0000",
+  bagages: "",
+  message: "",
+};
 const contact: ContactMail = {
   ...person,
   message: "Bonjour,\n\nNous organisons une sortie pour vingt personnes au mois de juin et nous cherchons deux véhicules pour la journée.\n\nPouvez-vous me rappeler pour en parler ?",
@@ -84,6 +92,7 @@ const mails: { id: string; group: string; name: string; mail: Email }[] = [
   { id: "7c-numero-etranger", group: "Autres cas", name: "Nouvelle demande, numéro sans indicatif", mail: nouvelleDemande({ ...chartered, telephone: "06 00 00 00 00" }, { lien, agenda: false }) },
   { id: "2b-aller-retour-confirme", group: "Autres cas", name: "Aller-retour confirmé, sans mot", mail: trajetConfirme(geneve, { note: "" }) },
   { id: "4b-rappel-du-retour", group: "Autres cas", name: "Rappel du retour", mail: rappelVeille(geneve, { sens: "retour", note: "" }) },
+  { id: "4c-rappel-de-nuit", group: "Autres cas", name: "Rappel d’un départ de nuit", mail: rappelVeille(night, { sens: "aller", note: "" }) },
   { id: "1b-mise-a-disposition", group: "Autres cas", name: "Mise à disposition, route inconnue", mail: demandeRecue(chartered) },
 ];
 

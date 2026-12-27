@@ -1,7 +1,7 @@
 import { ButtonLink } from "@/components/ui/button";
 import { vehicleById, type VehicleId } from "@/lib/fleet";
 import type { PhotoName } from "@/lib/media";
-import { bookingHref, newClasseS, typo, withArticle } from "./details";
+import { newClasseS, typo, withArticle } from "./details";
 import { StarryCeiling } from "./starry-ceiling";
 import { Zoom } from "./zoom";
 import "./vehicles.css";
@@ -14,14 +14,14 @@ const Title = ({ id }: { id: VehicleId }) => {
 };
 
 const Book = ({ id }: { id: VehicleId }) => (
-  <ButtonLink href={bookingHref(id)} variant="snow">Réserver {withArticle[id]}</ButtonLink>
+  <ButtonLink href={`/reservation?vehicule=${id}`} variant="snow">Réserver {withArticle[id]}</ButtonLink>
 );
 
 /** Classe S : une affiche. La voiture sort du noir, son nom posé sur le capot ; puis on monte, et elle repart. */
 export function ClasseS() {
   return (
-    <section id="classe-s" aria-labelledby="classe-s-titre" className="bg-laque text-neige">
-      <div data-own-actions className="berline">
+    <section id="classe-s" aria-labelledby="classe-s-titre" data-own-actions className="bg-laque text-neige">
+      <div className="berline">
         <div className="berline-name"><Title id="classe-s" /></div>
         <p className="berline-text lead text-neige/80">{newClasseS}</p>
         <div className="berline-book"><Book id="classe-s" /></div>
@@ -40,9 +40,9 @@ export function ClasseS() {
 /** Classe V : la nuit dans l'habitacle. Le plafond s'allume quand on arrive dessous, puis on voit le salon et la route. */
 export function ClasseV() {
   return (
-    <section id="classe-v" aria-labelledby="classe-v-titre" className="van bg-laque text-neige">
+    <section id="classe-v" aria-labelledby="classe-v-titre" data-own-actions className="van bg-laque text-neige">
       <StarryCeiling auto className="van-open" />
-      <div data-own-actions className="van-text">
+      <div className="van-text">
         <Title id="classe-v" />
         <p className="lead mt-4 max-w-[26ch] text-neige/80">{typo(vehicleById("classe-v").description)}</p>
         <div className="mt-8"><Book id="classe-v" /></div>
@@ -56,10 +56,10 @@ export function ClasseV() {
 /** Sprinter : la route sur toute la largeur, qui sort du noir et y retourne ; puis tout le groupe assis. */
 export function Sprinter() {
   return (
-    <section id="sprinter" aria-labelledby="sprinter-titre" className="bg-laque text-neige">
+    <section id="sprinter" aria-labelledby="sprinter-titre" data-own-actions className="bg-laque text-neige">
       <div className="bus">
-        <Zoom name="sprinter-prairie" focus="50% 62%" soft sizes="(max-width: 639px) 125vw, 100vw" className="bus-road" photoClassName="bus-photo" />
-        <div data-own-actions className="wrap bus-text">
+        <Zoom name="sprinter-prairie" focus="50% 62%" soft sizes="(max-width: 639px) 110vw, 100vw" className="bus-road" photoClassName="bus-photo" />
+        <div className="wrap bus-text">
           <Title id="sprinter" />
           <p className="lead mt-4 max-w-[24ch] text-neige/80">{typo(vehicleById("sprinter").description)}</p>
           <div className="mt-8"><Book id="sprinter" /></div>
@@ -84,9 +84,9 @@ function Access({ name, title, focus }: { name: PhotoName; title: string; focus:
 /** Sprinter adapté : le nom, le bouton et les deux façons de monter à bord, d'un seul regard. */
 export function Adapted() {
   return (
-    <section id="pmr" aria-labelledby="pmr-titre" className="bg-laque text-neige">
+    <section id="pmr" aria-labelledby="pmr-titre" data-own-actions className="bg-laque text-neige">
       <div className="wrap adapted">
-        <div data-own-actions className="adapted-text">
+        <div className="adapted-text">
           <div>
             <Title id="pmr" />
             <p className="lead mt-4 max-w-[24ch] text-neige/80">{typo(vehicleById("pmr").tagline)}</p>

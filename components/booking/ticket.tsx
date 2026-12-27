@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Photo } from "@/components/ui/photo";
-import { vehicleById, type VehicleId } from "@/lib/fleet";
+import { shortName, type VehicleId } from "@/lib/fleet";
 import type { PhotoName } from "@/lib/media";
 import { tripRows, tripTypeLabels, type Draft } from "./draft";
 import { line, railLeft, relief } from "./route-rail";
@@ -78,7 +78,7 @@ export function TripLines({ draft: d }: { draft: Draft }) {
   const chartered = d.type === "mise-a-disposition";
   const [from, to] = [d.depart.trim(), d.arrivee.trim()];
   const lasting = `${d.dureeHeures}\u00A0heures`;
-  const vehicle = d.vehicule && vehicleById(d.vehicule).name.replace("Mercedes ", "");
+  const vehicle = d.vehicule && shortName(d.vehicule);
   const people = `${d.passagers}\u00A0passager${d.passagers > 1 ? "s" : ""}${d.fauteuils ? `, dont ${d.fauteuils} en fauteuil roulant` : ""}`;
   const noted = trip.filter((r) => ["Programme", "Panneau", "Vol ou train", "Bagages"].includes(r.label));
   return (

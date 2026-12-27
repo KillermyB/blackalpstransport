@@ -48,6 +48,11 @@
 .sky-switch[aria-checked="true"] .sky-track { background: var(--color-neige); border-color: var(--color-neige); }
 .sky-switch[aria-checked="true"] .sky-thumb { transform: translateX(1.375rem); background: var(--color-laque); }
 .sky-switch:active .sky-track { border-color: var(--color-neige); }
+@media (forced-colors: active) {
+  .sky-thumb { forced-color-adjust: none; background: ButtonText; }
+  .sky-switch[aria-checked="true"] .sky-track { forced-color-adjust: none; background: Highlight; }
+  .sky-switch[aria-checked="true"] .sky-thumb { background: HighlightText; }
+}
 @media (hover: hover) { .sky-switch:hover .sky-track { border-color: var(--color-neige); } }
 
 @media (min-width: 40rem) and (max-width: 63.99rem) { .sky-frame { aspect-ratio: 4 / 3; } }

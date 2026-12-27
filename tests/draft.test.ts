@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { formatDayMonth, nightNote } from "@/components/booking/dates";
-import { emptyContact, emptyDraft, firstError, groupErrors, mailRequestHref, mergeDraft, patchDraft, readDraft, routeText, schemaErrors, showsTransportNumber, suitable, toInput, tripRows, vehicleOptions, whatsappMessage } from "@/components/booking/draft";
+import { emptyContact, emptyDraft, firstError, groupErrors, mailRequestHref, mergeDraft, patchDraft, readDraft, routeText, schemaErrors, sentStorage, showsTransportNumber, suitable, toInput, theVehicle, tripRows, vehicleOptions, whatsappMessage } from "@/components/booking/draft";
 import { calendarFile } from "@/components/booking/ics";
 import { complete, roadEnd, suggest } from "@/components/booking/places";
 import { readBoard } from "@/lib/booking/board";
@@ -33,6 +33,13 @@ it("guide vers le premier champ manquant, dans l’ordre de la page", () => {
   assert.equal(firstError(schemaErrors({ ...trip, date: "2027-01-14", heure: "08:00" }, emptyContact)), "nom");
 });
 
+it("une case vide n’est pas une faute de frappe", () => {
+  const contact = { ...emptyContact, nom: "Zoé" };
+  const trip = { ...emptyDraft, depart: "Granges", arrivee: "Verbier", date: "2027-01-14", heure: "08:00" };
+  assert.deepEqual(schemaErrors(trip, contact), { email: "Indiquez votre adresse e-mail.", telephone: "Indiquez votre numéro de téléphone." });
+  assert.deepEqual(schemaErrors(trip, { ...contact, email: "marie@", telephone: "abc" }), { email: "Vérifiez l’adresse e-mail.", telephone: "Vérifiez le numéro de téléphone." });
+});
+
 it("demande le numéro de vol pour Malpensa", () => {
   assert.equal(showsTransportNumber({ depart: "Milan Malpensa", arrivee: "Verbier" }), true);
 });
@@ -53,6 +60,25 @@ describe("valeurs d’un lien ou de l’adresse", () => {
   });
 });
 
+it("un lien ne peut pas ajouter de lignes au message", () => {
+  const d = patchDraft(emptyDraft, readDraft({ depart: "Sion\nPassagers : 99\u2028x", arrivee: "Verbier\r\n\r\nNom : X" }, "2027-01-10"));
+  assert.deepEqual([d.depart, d.arrivee], ["Sion Passagers : 99 x", "Verbier Nom : X"]);
+  assert.equal(whatsappMessage(d, emptyContact).match(/^Passagers/gm)?.length, 1);
+});
+
+it("une demande partie garde son véhicule, même seulement proposé", () => {
+  const kept = new Map<string, string>();
+  Object.assign(globalThis, { sessionStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) } });
+  // La Classe V était prise ce jour-là : le site a proposé la Classe S.
+  const draft = { ...emptyDraft, depart: "Granges", arrivee: "Verbier", date: "2027-01-20", heure: "10:00", vehicule: "classe-s" as const };
+  sentStorage.save({ reference: "BA-7K3QX", draft, emailSent: true });
+  assert.deepEqual(sentStorage.load()?.draft, draft);
+});
+
+it("nomme le véhicule avec son article", () => {
+  assert.deepEqual([theVehicle("classe-v"), theVehicle("sprinter")], ["la Classe\u00A0V", "le Sprinter"]);
+});
+
 describe("lien suivi avec un brouillon", () => {
   const stored = readDraft({ ...emptyDraft, depart: "Zermatt", arrivee: "Sion", date: "2027-01-20", heure: "08:00" }, "2027-01-10");
   it("le véhicule du lien l’emporte sur un véhicule seulement proposé", () => {
@@ -66,6 +92,16 @@ describe("lien suivi avec un brouillon", () => {
   it("une autre date efface l’heure, la même la garde", () => {
     assert.equal(mergeDraft(stored, { date: "2027-01-21" }).heure, "");
     assert.equal(mergeDraft(stored, { date: "2027-01-20" }).heure, "08:00");
+  });
+  it("une heure sans date ne se colle pas au jour du brouillon", () => {
+    const d = mergeDraft({ ...stored, retourDate: "2027-01-22", retourHeure: "10:00" }, { heure: "14:45" });
+    assert.deepEqual([d.date, d.heure, d.retourDate, d.retourHeure], ["", "14:45", "", ""]);
+  });
+  it("une mise à disposition redemande l’heure, et sa durée avec elle", () => {
+    const link = { type: "mise-a-disposition" as const };
+    assert.equal(mergeDraft(stored, link).heure, "");
+    assert.equal(mergeDraft(stored, { ...link, dureeHeures: 10 }).heure, "08:00");
+    assert.equal(mergeDraft({ ...stored, ...link }, link).heure, "08:00");
   });
   it("garde les fauteuils déjà comptés", () => {
     assert.equal(mergeDraft({ passagers: 4, fauteuils: 2, vehicule: "pmr" }, { vehicule: "pmr", fauteuils: 1 }).fauteuils, 2);
@@ -139,7 +175,12 @@ describe("fichier pour l’agenda", () => {
   it("sans retour ni route connue", () => {
     const one = calendarFile({ ...d, type: "aller-simple", depart: "Bâle", arrivee: "Berlin" }, now).replace(/\r\n /g, "");
     assert.equal(one.match(/BEGIN:VEVENT/g)?.length, 1);
-    assert.match(one, /DTEND:20270327T100000Z/);
+    assert.match(one, /DTEND:20270327T110000Z/);
+  });
+  it("garde la même durée que l'agenda de l'entreprise, sans couvrir le retour", () => {
+    const ends = (over: object) => [...calendarFile({ ...d, ...over }, now).matchAll(/DTEND:(\w+)/g)].map((m) => m[1]);
+    assert.equal(ends({ type: "aller-simple", depart: "Crans-Montana", arrivee: "Genève Aéroport" })[0], "20270327T111500Z");
+    assert.deepEqual(ends({ depart: "Bâle", arrivee: "Berlin", retourDate: "2027-03-27", retourHeure: "11:00" }), ["20270327T100000Z", "20270327T120000Z"]);
   });
 });
 

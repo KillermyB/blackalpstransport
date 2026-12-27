@@ -9,6 +9,8 @@
   transition: opacity 600ms var(--ease-route);
 }
 .stage-photo[data-on] { opacity: 1; z-index: 1; }
+/* Adresse avec un choix (stage.tsx) : rien de l'exemple ne s'affiche avant lui. */
+.stage[data-wait] :is(.stage-photos, .stage-name), .stage[data-wait=""] :is(.stage-scale, .btn) { opacity: 0; }
 .stage-photo[data-vehicle="classe-s"] { --focus: 48% 53%; }
 .stage-photo[data-vehicle="classe-v"] { --focus: 50% 53%; }
 .stage-photo[data-vehicle="sprinter"] { --focus: 38% 72%; }
@@ -113,7 +115,7 @@
   .stage-name { margin-top: -5rem; }
 }
 /* Téléphone couché : la photo se resserre, la question arrive dès le premier écran. */
-@media (max-width: 63.99rem) and (max-height: 500px) {
+@media (max-width: 63.99rem) and (max-height: 31.25rem) {
   .stage { min-height: 0; }
   .stage-photos { flex: none; height: 12rem; min-height: 0; }
   /* Bornés par la largeur : à 400 %, le nom ne sort pas de l'écran. */

@@ -1,4 +1,4 @@
-import type { Destination, RoutePoint } from "@/lib/routes";
+import { origin, type Destination, type RoutePoint } from "@/lib/routes";
 import { altitudeAt } from "./geometry";
 
 /**
@@ -44,6 +44,9 @@ function read(xs: number[], ys: number[], x: number): number {
 }
 export const minutesAt = (d: Destination, km: number) => read(d.profile.map((p) => p.km), marks(d), km);
 export const kmAt = (d: Destination, minutes: number) => read(marks(d), d.profile.map((p) => p.km), minutes);
+
+/** Le trajet depuis Granges, déjà rempli dans la réservation. */
+export const tripHref = (d: Destination) => `/reservation?depart=${encodeURIComponent(origin.name)}&arrivee=${encodeURIComponent(d.name)}`;
 
 /** Lieux nommés du trajet, départ et arrivée compris. */
 export const stops = (d: Destination) => d.profile.filter((p) => p.label);

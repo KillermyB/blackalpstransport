@@ -273,7 +273,7 @@ export function ContactForm({ linked: linkedAtStart }: { linked: boolean }) {
             {sending && <p className="sr-only">Envoi en cours</p>}
             {status.kind === "opened" && (
               <p className="mt-5 max-w-[52ch]">
-                <span className="font-medium">Il reste à appuyer sur Envoyer dans {status.by === "whatsapp" ? "WhatsApp" : "votre messagerie"}.</span>{" "}
+                <span className="font-medium">Il reste à appuyer sur «&nbsp;Envoyer&nbsp;» dans {status.by === "whatsapp" ? "WhatsApp" : "votre messagerie"}.</span>{" "}
                 Rien ne s’est ouvert&nbsp;? <Nowrap>Appelez-nous</Nowrap> au <PhoneLink />.
               </p>
             )}

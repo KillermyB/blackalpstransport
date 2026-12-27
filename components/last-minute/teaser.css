@@ -1,6 +1,6 @@
 /* La photo n'a pas de bord : elle naît du noir de la section d'avant. */
 .lmt { --focus-y: 21%; position: relative; margin-top: -2.5rem; isolation: isolate; display: block; overflow: hidden; outline-offset: -6px; }
-.lmt-sky { position: absolute; inset: 0 -20vw 0 auto; z-index: -1; width: 150vw; mask-image: linear-gradient(transparent, #000 32%); }
+.lmt-sky { position: absolute; inset: 0 -20vw 0 auto; z-index: -1; width: 150vw; mask-image: linear-gradient(transparent, #000 32%, #000 80%, transparent); }
 .lmt-sky::after {
   content: "";
   position: absolute;
@@ -32,10 +32,11 @@
 @media (min-width: 48rem) {
   /* La bande remonte dans le noir, sans atteindre le bouton du dessus : les étoiles passent entières au-dessus du texte. */
   .lmt { --focus-y: 17%; margin-top: calc(-1 * clamp(2.5rem, 5vw, 5rem)); }
-  .lmt-sky { right: -10vw; width: 80vw; mask-image: linear-gradient(transparent 4%, #000 34%); }
+  .lmt-sky { right: -10vw; width: 80vw; mask-image: linear-gradient(transparent 4%, #000 34%, #000 80%, transparent); }
   .lmt-sky::before { background: rgb(10 10 10 / 0.12); }
   .lmt-sky::after { background: linear-gradient(to right, var(--color-laque) 12%, rgb(10 10 10 / 0.25) 55%, rgb(10 10 10 / 0.45)); }
   .lmt-body { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 2rem; padding-block: clamp(6.5rem, 11vw, 10rem) clamp(3rem, 5vw, 4.5rem); }
   .lmt-name { font-size: clamp(4.5rem, 10vw, 9rem); }
   .lmt-text { margin: 0; max-width: 27ch; }
 }
+@media (min-width: 64rem) { .lmt-name { white-space: normal; } }

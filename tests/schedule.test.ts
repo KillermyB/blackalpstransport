@@ -27,6 +27,8 @@ describe("le formulaire et le serveur bloquent les mêmes heures", () => {
     ["aller simple", { date: "2027-01-20", heure: "08:00" }],
     ["vers Granges", { depart: "Genève", arrivee: "Granges", date: "2027-01-20", heure: "08:00" }],
     ["route inconnue", { arrivee: "Trifouilly", date: "2027-01-20", heure: "08:00" }],
+    ["d'une station à un aéroport", { depart: "Täsch", arrivee: "Genève Aéroport", date: "2027-01-20", heure: "08:00" }],
+    ["aller-retour depuis une station", { type: "aller-retour", depart: "Crans-Montana", arrivee: "Genève Aéroport", date: "2027-01-20", heure: "08:00", retourDate: "2027-01-20", retourHeure: "10:15" }],
     ["mise à disposition", { type: "mise-a-disposition", arrivee: "", dureeHeures: 14, date: "2027-01-20", heure: "20:00" }],
     ["aller-retour, passage à l'heure d'été", { type: "aller-retour", date: "2027-03-27", heure: "23:00", retourDate: "2027-03-28", retourHeure: "03:00" }],
     ["aller-retour, passage à l'heure d'hiver", { type: "aller-retour", date: "2027-10-30", heure: "23:30", retourDate: "2027-10-31", retourHeure: "02:30" }],
@@ -89,6 +91,11 @@ describe("jours autour de minuit", () => {
     assert.deepEqual(Object.keys(scheduleErrors(d, now, [])), ["retourDate"]);
     assert.deepEqual(Object.keys(scheduleErrors({ ...d, retourDate: "2027-01-20", retourHeure: "09:00" }, now, [])), ["retourHeure"]);
     assert.deepEqual(scheduleErrors({ ...d, retourDate: "2027-01-20" }, now, []), {});
+  });
+  it("depuis une station, le retour attend aussi l’arrivée à l’aéroport", () => {
+    const d = trip({ type: "aller-retour", depart: "Crans-Montana", arrivee: "Genève Aéroport", date: "2027-01-20", heure: "10:00", retourDate: "2027-01-20" });
+    assert.deepEqual(Object.keys(scheduleErrors({ ...d, retourHeure: "10:15" }, now, [])), ["retourHeure"]);
+    assert.deepEqual(scheduleErrors({ ...d, retourHeure: "12:15" }, now, []), {});
   });
   it("une arrivée à 23 h 50 fait commencer les retours le lendemain", () => {
     const d = trip({ date: "2027-01-20", heure: "22:00" });

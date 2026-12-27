@@ -113,7 +113,7 @@ describe("e-mails", () => {
     const late = trip();
     late.trajets[0].debut = "2027-07-31T22:15:00.000Z";
     assert.ok(plain(rappelVeille(late, { sens: "aller", note: "" }).text).includes("dimanche 1er août 2027"));
-    assert.equal(rappelVeille(late, { sens: "aller", note: "" }).subject, "Demain à 0 h 15 · votre trajet avec chauffeur");
+    assert.equal(rappelVeille(late, { sens: "aller", note: "" }).subject, "Cette nuit à 0 h 15 · votre trajet avec chauffeur");
   });
 
   it("rappelle le bon sens du trajet", () => {
@@ -203,6 +203,31 @@ describe("e-mails", () => {
     const t = trip();
     t.trajets[0].depart = "Sion, Avenue de la Gare";
     assert.ok(!/65\skm/.test(demandeRecue(t).text));
-    assert.ok(plain(demandeRecue(t).text).includes("Point le plus haut de la route : Täsch, 1442 m."));
+    t.trajets[0] = { ...t.trajets[0], depart: "Crans-Montana", arrivee: "Sion Aéroport" };
+    assert.ok(plain(demandeRecue(t).text).startsWith("30 km de route, environ 40 min sans trafic.\n"), "la durée de /voyage-et-loisirs");
+    assert.ok(plain(nouvelleDemande(t, { lien, agenda: true }).text).includes("30 km, environ 40 min"));
+  });
+
+  it("nomme la nuit d'un départ avant 5 h dans chaque e-mail, et le rappel ne dit pas « demain »", () => {
+    const t = trip();
+    t.trajets[0] = { ...t.trajets[0], debut: "2027-01-16T00:00:00.000Z", fin: "2027-01-16T01:50:00.000Z" };
+    for (const [name, m] of all(t)) {
+      if (name === "messageRecu" || name === "nouveauMessage") continue;
+      assert.ok(m.text.includes("dans la nuit de vendredi à samedi"), name);
+      if (name !== "rappelVeille") assert.ok(plain(m.text).includes("Samedi 16 janvier 2027, dans la nuit de vendredi à samedi, 1 h"), m.text);
+    }
+    const reminder = rappelVeille(t, { sens: "aller", note: "" });
+    assert.equal(reminder.subject, "Cette nuit à 1 h · votre trajet avec chauffeur");
+    assert.ok(plain(reminder.text).includes("Cette nuit, 1 h") && !/demain/i.test(reminder.text));
+    for (const [name, m] of all(trip())) assert.ok(!m.text.includes("dans la nuit"), name);
+  });
+
+  it("« Choisir une autre date » garde la durée d'une mise à disposition", () => {
+    const t = trip({ type: "mise-a-disposition" });
+    t.trajets[0] = { ...t.trajets[0], fin: "2027-01-02T18:30:00.000Z", arrivee: "" };
+    const m = trajetIndisponible(t, { note: "" });
+    assert.match(m.html, /reservation\?[^"]*dureeHeures=10/);
+    assert.ok(plain(m.text).includes("Mise à disposition, 10 heures"));
+    assert.ok(!trajetIndisponible(trip(), { note: "" }).html.includes("dureeHeures"));
   });
 });

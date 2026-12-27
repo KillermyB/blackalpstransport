@@ -18,6 +18,21 @@
   .granges-words { align-self: end; margin-top: 0; padding-bottom: min(13vw, 12rem); }
 }
 
+/* Le grand numéro : au survol, un trait de marge à marge, juste au-dessus du filet. */
+.big-number { position: relative; }
+.big-number::after {
+  content: "";
+  position: absolute;
+  left: 0.035em;
+  bottom: 0.025em;
+  width: 100cqw;
+  border-top: 0.02em solid;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 420ms var(--ease-route);
+}
+@media (hover: hover) and (pointer: fine) { .big-number:hover::after { transform: none; transform-origin: left; } }
+
 /* Une ligne à remplir : au focus, le trait s'épaissit au lieu de s'entourer d'un cadre. */
 .mail-line { --line: var(--color-encre); border-color: rgb(15 15 15 / 0.55); transition: border-color 150ms, box-shadow 150ms; }
 .mail-line:is(:hover, :focus) { border-color: var(--line); }

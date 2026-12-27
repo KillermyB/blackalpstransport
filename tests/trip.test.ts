@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PACE, compareWithStart, kmAt, minutesAt, passage, rawMinutes, stops } from "../components/routes/trip";
+import { PACE, compareWithStart, kmAt, minutesAt, passage, rawMinutes, stops, tripHref } from "../components/routes/trip";
 import { destinations } from "../lib/routes";
 
 const by = (id: string) => destinations.find((d) => d.id === id)!;
@@ -50,4 +50,9 @@ test("les phrases se lisent", () => {
   assert.equal(compareWithStart(by("zermatt"), 1442), "932\u00A0m plus haut que Granges");
   assert.equal(compareWithStart(by("lausanne"), 380), "130\u00A0m plus bas que Granges");
   assert.equal(compareWithStart(by("lausanne"), 510), "À l’altitude de Granges");
+});
+
+test("le lien de réservation porte le départ et la destination choisie", () => {
+  const link = new URL(tripHref(by("geneve-aeroport")), "https://a.ch");
+  assert.deepEqual([...link.searchParams], [["depart", "Granges"], ["arrivee", "Genève Aéroport"]]);
 });

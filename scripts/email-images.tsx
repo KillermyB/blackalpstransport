@@ -1,5 +1,5 @@
 /**
- * Images d'en-tête des e-mails : le nom de la destination, coupé par le vrai profil d'altitude de la route.
+ * Images d'en-tête des e-mails : le nom de la destination, au-dessus du vrai profil d'altitude de la route.
  * La montagne est transparente : elle prend la couleur du message, en clair comme en sombre.
  *
  * À relancer quand lib/routes.ts ou le logo change : npx tsx scripts/email-images.tsx
@@ -23,18 +23,18 @@ const NEIGE = "#ffffff";
 /** La route suit la limite entre le noir et la couleur du message : un gris moyen se lit des deux côtés, en clair comme en sombre. */
 const ROUTE = "#8f8f8f";
 
-/** Un seul mot quand c'est possible : il est écrit en très grand. `aller` et `retour` : hauteur de la ligne d'écriture, pour que la montagne morde sur le mot sans le cacher. */
-const words: Record<string, { text: string; size: number; aller: number; retour: number }> = {
-  zermatt: { text: "Zermatt", size: 124, aller: 226, retour: 230 },
-  verbier: { text: "Verbier", size: 131, aller: 236, retour: 230 },
-  "geneve-aeroport": { text: "Genève", size: 126, aller: 246, retour: 246 },
-  "crans-montana": { text: "Crans-Montana", size: 66, aller: 186, retour: 178 },
-  "sion-aeroport": { text: "Sion", size: 168, aller: 262, retour: 262 },
-  "saas-fee": { text: "Saas-Fee", size: 105, aller: 218, retour: 216 },
-  "milan-malpensa": { text: "Milan", size: 150, aller: 228, retour: 230 },
-  "zurich-aeroport": { text: "Zurich", size: 143, aller: 230, retour: 234 },
-  lausanne: { text: "Lausanne", size: 104, aller: 242, retour: 242 },
-  berne: { text: "Berne", size: 148, aller: 236, retour: 236 },
+/** Un seul mot quand c'est possible : il est écrit en très grand, entre le logo et la montagne. */
+const words: Record<string, { text: string; size: number }> = {
+  zermatt: { text: "Zermatt", size: 114 },
+  verbier: { text: "Verbier", size: 116 },
+  "geneve-aeroport": { text: "Genève", size: 126 },
+  "crans-montana": { text: "Crans-Montana", size: 66 },
+  "sion-aeroport": { text: "Sion", size: 168 },
+  "saas-fee": { text: "Saas-Fee", size: 105 },
+  "milan-malpensa": { text: "Milan", size: 112 },
+  "zurich-aeroport": { text: "Zurich", size: 132 },
+  lausanne: { text: "Lausanne", size: 104 },
+  berne: { text: "Berne", size: 134 },
 };
 
 function Logo({ width, x, y }: { width: number; x: number; y: number }) {
@@ -49,13 +49,13 @@ function Logo({ width, x, y }: { width: number; x: number; y: number }) {
   );
 }
 
-/** Le relief, en points de l'image. Mêmes proportions que le résumé de réservation du site. */
+/** Le relief, en points de l'image. Son sommet laisse la place du nom, que rien ne cache. */
 function relief(d: Destination, back: boolean, height: number) {
   const alts = sample(d).filter((_, i) => i % 3 === 0);
   if (back) alts.reverse();
   const low = Math.min(...alts);
   const span = Math.max(700, Math.max(...alts) - low);
-  return alts.map((a, i) => [X + (i / (alts.length - 1)) * (W - 2 * X), height - 22 - ((a - low) / span) * 118] as const);
+  return alts.map((a, i) => [X + (i / (alts.length - 1)) * (W - 2 * X), height - 22 - ((a - low) / span) * 80] as const);
 }
 const path = (points: (readonly [number, number])[]) => `M${points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" L")}`;
 
@@ -93,13 +93,14 @@ async function main() {
     for (const back of [false, true]) {
       const points = relief(d, back, H);
       const [first, last] = [points[0], points[points.length - 1]];
+      const baseline = Math.min(...points.map(([, y]) => y)) - 12;
       await draw(
         back ? `${d.id}-retour` : d.id,
         H,
         `${path([[0, first[1]], ...points, [W, last[1]]])} L${W},${H} L0,${H} Z`,
         <>
           <Logo width={132} x={X} y={28} />
-          <div style={{ position: "absolute", left: (X - word.size * 0.05) * SCALE, top: ((back ? word.retour : word.aller) - word.size * 0.9) * SCALE, display: "flex", fontSize: word.size * SCALE, lineHeight: 1, letterSpacing: "-0.035em", whiteSpace: "nowrap" }}>{word.text}</div>
+          <div style={{ position: "absolute", left: (X - word.size * 0.05) * SCALE, top: (baseline - word.size * 0.9) * SCALE, display: "flex", fontSize: word.size * SCALE, lineHeight: 1, letterSpacing: "-0.035em", whiteSpace: "nowrap" }}>{word.text}</div>
         </>,
         `<path d="${path(points)}" fill="none" stroke="${ROUTE}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="7" fill="${ROUTE}"/>`,
       );

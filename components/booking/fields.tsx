@@ -13,21 +13,17 @@ export const fieldId = (name: FieldName) => `b-${name}`;
 export const errorId = (name: FieldName) => `b-${name}-erreur`;
 export const hintId = (name: FieldName) => `b-${name}-aide`;
 
-export const describedBy = (name: FieldName, error?: string, hint?: ReactNode) =>
-  [error && errorId(name), hint && hintId(name)].filter(Boolean).join(" ") || undefined;
+export const describedBy = (name: FieldName, error?: string) => (error ? errorId(name) : undefined);
 
-export function FieldError({ name, children }: { name: FieldName; children?: ReactNode }) {
+type FieldErrorProps = { name: FieldName; /** Le message vient de nous, pas d'une saisie : il est lu sans attendre */ alert?: boolean; children?: ReactNode };
+
+export function FieldError({ name, alert, children }: FieldErrorProps) {
   if (!children) return null;
   return (
-    <p id={errorId(name)} className="mt-2 text-[1rem] font-medium leading-snug text-erreur-clair">
+    <p id={errorId(name)} role={alert ? "alert" : undefined} className="mt-2 text-[1rem] font-medium leading-snug text-erreur-clair">
       {children}
     </p>
   );
-}
-
-export function Hint({ name, children }: { name: FieldName; children?: ReactNode }) {
-  if (!children) return null;
-  return <p id={hintId(name)} className="small mt-1.5 text-brume">{children}</p>;
 }
 
 type StepperProps = {
@@ -40,7 +36,6 @@ type StepperProps = {
   less: string;
   more: string;
   unit?: string;
-  hint?: ReactNode;
   error?: string;
   /** Le message est affiché ailleurs, sur toute la largeur */
   errorBelow?: boolean;
@@ -48,11 +43,11 @@ type StepperProps = {
   inline?: boolean;
 };
 
-export function Stepper({ name, label, value, min, max, onValue, less, more, unit, hint, error, errorBelow, inline }: StepperProps) {
+export function Stepper({ name, label, value, min, max, onValue, less, more, unit, error, errorBelow, inline }: StepperProps) {
   const button =
-    "inline-flex size-13 shrink-0 items-center justify-center transition-colors duration-150 hover:bg-neige/10 focus-visible:-outline-offset-2 aria-disabled:cursor-default aria-disabled:text-neige/30 aria-disabled:hover:bg-transparent";
+    "inline-flex size-13 shrink-0 items-center justify-center transition-colors duration-150 hover:bg-neige/10 focus-visible:outline-neige focus-visible:-outline-offset-2 aria-disabled:cursor-default aria-disabled:text-neige/30 aria-disabled:hover:bg-transparent";
   return (
-    <div role="group" aria-labelledby={`${fieldId(name)}-label`} aria-describedby={describedBy(name, error, hint)} className={inline ? "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4" : ""}>
+    <div role="group" aria-labelledby={`${fieldId(name)}-label`} aria-describedby={describedBy(name, error)} className={inline ? "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4" : ""}>
       <p
         id={`${fieldId(name)}-label`}
         className={`whitespace-nowrap text-center text-[1.0625rem] leading-snug max-[23rem]:text-[1rem] max-[23rem]:tracking-tight ${inline ? "" : "mb-1.5 font-medium"}`}
@@ -70,7 +65,6 @@ export function Stepper({ name, label, value, min, max, onValue, less, more, uni
           <Plus aria-hidden size={20} strokeWidth={1.5} />
         </button>
       </div>
-      <Hint name={name}>{hint}</Hint>
       {!errorBelow && <FieldError name={name}>{error}</FieldError>}
     </div>
   );

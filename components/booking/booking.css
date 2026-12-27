@@ -1,3 +1,7 @@
+/* Page rechargée au milieu : seul le script de tête (app/layout.tsx) le sait avant que le brouillon soit relu.
+   Rien ne s'affiche jusque-là, plutôt que la première question, vide. */
+.reprise .booking-stage:not([data-active]) > * { visibility: hidden; }
+
 /* Une question remplace l'autre : elle glisse un peu, dans le sens de la marche. */
 .booking-panel[data-move] { animation: booking-in 380ms var(--ease-route) backwards; }
 @keyframes booking-in { from { opacity: 0; transform: translateX(var(--from, 2rem)); } }
@@ -7,8 +11,9 @@
 .booking-stage [role="listbox"] { z-index: 40; max-height: min(19.5rem, 30svh); scroll-margin-bottom: -5.5rem; }
 
 .booking-title { font-stretch: 122%; font-weight: 340; font-size: clamp(1.625rem, 1.2rem + 1.7vw, 2.5rem); line-height: 1.15; letter-spacing: -0.018em; }
-.booking-relief { height: clamp(2rem, 2rem + (100svh - 41.5rem) * 0.18, 4rem); }
-@media (min-width: 40rem) { .booking-relief { height: clamp(3rem, 3rem + (100svh - 40rem) * 0.5, 6rem); } }
+.booking-stage { --relief: clamp(2rem, 2rem + (100svh - 41.5rem) * 0.18, 4rem); }
+@media (min-width: 40rem) { .booking-stage { --relief: clamp(3rem, 3rem + (100svh - 40rem) * 0.5, 6rem); } }
+.booking-relief { height: var(--relief); }
 .booking-panel { padding-block: 1.25rem; }
 .booking-body { margin-top: 1.25rem; }
 /* Téléphone ou fenêtre basse : l'air se resserre pour que la question tienne sans défiler. */
@@ -16,6 +21,8 @@
   .booking-panel { padding-block: 0.375rem; }
   .booking-body { margin-top: 0.75rem; }
 }
+/* Fenêtre haute : titre et marges reprennent leur taille, et le disent aux hauteurs calculées plus bas. */
+@media (min-width: 40rem) and (min-height: 46.01rem) { .contact-card { --air: 3.75rem; } .trip-end { --air: 2.5rem; } }
 .booking-car { aspect-ratio: 2; }
 @media (min-width: 48rem) { .booking-car { aspect-ratio: 1.6; } }
 @media (min-width: 48rem) and (max-height: 46rem) {
@@ -30,20 +37,18 @@
   .booking-car-text { padding-block: 0.5rem; }
 }
 
-/* Dernière question : une seule carte blanche, comme celle du trajet. Le panneau prend la hauteur que
-   le reste (--rest) lui laisse, pour que tout tienne sans défiler ; data-cells compte les cases sous lui. */
-.contact-card { --rest: 33rem; --most: 10rem; }
-.contact-card[data-cells="1"] { --rest: 36.75rem; }
-.contact-card[data-cells="2"] { --rest: 39rem; }
-.contact-card[data-cells="3"] { --rest: 46.5rem; }
-/* Retour ou départ dans la nuit : le trajet, sous le titre, prend une ligne de plus, deux au téléphone. */
-.contact-card[data-lines="2"] { --more: 3rem; }
-.contact-card[data-lines="3"] { --more: 4.5rem; }
+/* Dernière question : une seule carte blanche, comme celle du trajet. Le panneau prend la hauteur que lui laissent
+   le relief, le résumé (--detail, mesuré) et tout le reste (--rest, --air), pour que la question tienne sans défiler.
+   data-cells compte les cases sous lui. */
+.contact-card { --rest: 26.625rem; --most: 10rem; }
+.contact-card[data-cells="1"] { --rest: 31rem; }
+.contact-card[data-cells="2"] { --rest: 33.625rem; }
+.contact-card[data-cells="3"] { --rest: 37.375rem; }
 .contact-sheet { padding: 0.375rem; border-radius: var(--radius-card); background: var(--color-neige); color: var(--color-encre); }
 .name-sign {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  height: clamp(5.5rem, 100svh - var(--rest) - var(--more, 0rem), var(--most));
+  height: clamp(5.125rem, 100svh - var(--relief) - var(--detail, 1.5rem) - var(--rest) - var(--air, 0rem), var(--most));
   padding: 0.75rem 1.25rem 0.625rem;
   cursor: text;
 }
@@ -66,7 +71,8 @@ input.name-sign-text { width: 100%; min-width: 0; padding: 0; background: none; 
 .contact-cells { display: grid; }
 .contact-cell { display: block; min-width: 0; padding: 0.625rem 1.25rem; cursor: text; }
 .contact-input { display: block; width: 100%; height: 1.75rem; margin-top: 0.125rem; background: none; font-size: 1.0625rem; outline: none; }
-textarea.contact-input { height: auto; line-height: 1.4; resize: vertical; }
+/* Le message grandit avec ce qu'on écrit. */
+textarea.contact-input { height: auto; min-height: 2.8em; max-height: 9.8em; line-height: 1.4; resize: vertical; field-sizing: content; }
 .contact-input::placeholder { color: var(--color-granit); }
 /* Un trait se trace sous la case visée, comme sur le panneau de Business et VIP. */
 .name-sign-room, .contact-cell { position: relative; }
@@ -90,11 +96,9 @@ textarea.contact-input { height: auto; line-height: 1.4; resize: vertical; }
 }
 @media (max-width: 39.99rem) { .contact-card[data-cells="3"] .contact-cell { padding-block: 0.5rem; } }
 @media (min-width: 40rem) {
-  .contact-card { --rest: 30rem; --most: 12.5rem; }
-  .contact-card[data-cells="1"] { --rest: 34.25rem; }
-  .contact-card:is([data-cells="2"], [data-cells="3"]) { --rest: 33.375rem; }
-  .contact-card[data-lines="2"] { --more: 1.5rem; }
-  .contact-card[data-lines="3"] { --more: 3rem; }
+  .contact-card { --rest: 23.75rem; --most: 12.5rem; }
+  .contact-card[data-cells="1"] { --rest: 28.25rem; }
+  .contact-card:is([data-cells="2"], [data-cells="3"]) { --rest: 26.875rem; }
   .contact-cells { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .contact-cell + .contact-cell { border-left: 1px solid rgb(15 15 15 / 0.12); }
   .contact-sheet > .contact-cells:first-child > .contact-cell { border-top: 0; }
@@ -103,17 +107,16 @@ textarea.contact-input { height: auto; line-height: 1.4; resize: vertical; }
 .contact-cells, .contact-rest { transition: opacity 200ms; }
 .booking-stage:has(.booking-bar [type="submit"][aria-disabled="true"]) :is(.contact-cells, .contact-rest) { opacity: 0.35; }
 
-/* Écran de fin : la photo se fond dans la nuit sur les côtés, le trait du trajet passe devant elle.
+/* Écran de fin : la photo se fond dans la nuit de tous côtés, sans bord qui se lise, le trait du trajet passe devant elle.
    Sa hauteur est ce que le texte (--rest) laisse, pour que tout tienne sans défiler. */
 .trip-end { --rest: 41.5rem; }
 .trip-end[data-legs="2"] { --rest: 43.25rem; }
 .trip-end[data-long] { --rest: 44.75rem; }
 .trip-photo {
-  height: clamp(9rem, 100svh - var(--rest), 20rem);
+  height: clamp(9rem, 100svh - var(--rest) - var(--air, 0rem), 20rem);
   margin-inline: auto;
   overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent), linear-gradient(transparent, #000 18%);
-  mask-composite: intersect;
+  mask-image: radial-gradient(ellipse 50% 82% at 50% 80%, #000 48%, rgb(0 0 0 / 0.58) 70%, rgb(0 0 0 / 0.16) 88%, transparent);
 }
 .trip-end .booking-relief { height: 2.75rem; transform-origin: top; }
 .trip-photo > div { background: none; }
@@ -126,6 +129,11 @@ textarea.contact-input { height: auto; line-height: 1.4; resize: vertical; }
   .trip-end[data-long][data-legs="2"] { --rest: 31.25rem; }
   .trip-photo { aspect-ratio: 1.8; }
   .trip-end .booking-relief { height: 3.5rem; }
+}
+
+/* La souris est restée là depuis la question précédente : « Continuer » se montre tel qu'il est, plein s'il est prêt, vide sinon. */
+@media (hover: hover) and (pointer: fine) {
+  .booking-bar [data-held]:hover::before { transform: translateX(-102%) skewX(-28deg); }
 }
 
 /* Au clavier, le champ qui reçoit le focus ne passe pas sous la barre du bas. */

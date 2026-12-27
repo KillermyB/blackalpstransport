@@ -49,7 +49,7 @@ export function Booking() {
         <div className="grid gap-x-12 gap-y-5 lg:grid-cols-12 lg:items-end">
           <h2 id="lm-message" tabIndex={-1} className="display-lg max-w-[12ch] outline-none lg:col-span-6">Réservez par WhatsApp</h2>
           <p className="max-w-[42ch] text-granit lg:col-span-5 lg:col-start-8">
-            Recopiez ce que vous avez lu dans la story. Le message s’ouvre déjà écrit, vous pouvez encore le modifier.
+            Recopiez ce que vous avez lu dans la story.
           </p>
         </div>
         <div role="group" aria-labelledby="lm-message" onKeyDown={onKeyDown} className="lm-letter">

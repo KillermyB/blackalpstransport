@@ -1,7 +1,7 @@
 import { bookingConfig } from "@/lib/booking/config";
 import { addDays, daySlots, fromZurich, maxDate, minDate, overlaps, toZurich, type LocalDate, type Range, type Slot } from "./dates";
 import { vehicleOptions, type Draft, type Errors } from "./draft";
-import { emptyRun, matchDestination } from "@/lib/booking/time";
+import { emptyRun, knownMinutes } from "@/lib/booking/time";
 import { blockedMinutes } from "./places";
 
 /** Heures prises, une liste par véhicule possible */
@@ -83,7 +83,7 @@ export function outboundRules(d: Draft, now: number, busy: Calendars): Rules {
 export function returnRules(d: Draft, now: number, busy: Calendars): Rules | null {
   const start = d.date && d.heure ? fromZurich(d.date, d.heure) : null;
   if (start === null) return null;
-  const travel = matchDestination(d.depart, d.arrivee)?.minutes ?? bookingConfig.stepMinutes;
+  const travel = knownMinutes(d.depart, d.arrivee) ?? bookingConfig.stepMinutes;
   const notBefore = start + travel * 60_000;
   const base = outboundRules(d, now, busy);
   // Le même véhicule fait les deux sens : seuls comptent ceux qui sont libres à l'aller.
@@ -119,7 +119,7 @@ export function scheduleErrors(d: Draft, now: number, busy: Calendars): Errors {
   if (out) errors.heure = out;
   const rules = d.type === "aller-retour" ? returnRules(d, now, busy) : null;
   if (rules && d.retourDate && d.retourDate < rules.first)
-    return { ...errors, retourDate: "Ce jour est avant la fin de l’aller. Choisissez un autre jour." };
+    return { ...errors, retourDate: "Le retour ne peut pas partir avant la fin de l’aller. Choisissez un autre jour." };
   const back = rules && problem(d.retourDate, d.retourHeure, rules, d.choisi);
   if (back) errors.retourHeure = back;
   return errors;

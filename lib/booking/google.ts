@@ -14,6 +14,7 @@ type Failure = {
   ok: false;
   error:
     | "not_configured"
+    /** Pas de réponse à temps, ou agenda occupé par un autre envoi : un nouvel essai suffit. */
     | "timeout"
     | "network"
     /** Page HTML de Google : mauvais accès de déploiement, erreur du script ou quota atteint. */
@@ -24,7 +25,7 @@ type Failure = {
     | "confirmed"
     /** Trop de demandes sans réponse pour cette adresse e-mail. */
     | "too_many"
-    /** Autre refus du script : unauthorized, not_installed, locked, invalid, not_found, error */
+    /** Autre refus du script : unauthorized, not_installed, invalid, not_found, error */
     | "refused";
   /** Trajet en conflit, quand error vaut conflict */
   sens?: "aller" | "retour";
@@ -106,7 +107,8 @@ async function call<T extends object>(
   const { error, sens } = result as ScriptError;
   if (error === "conflict") return { ok: false, error: "conflict", sens: sens === "retour" ? "retour" : "aller" };
   if (error === "confirmed" || error === "too_many") return { ok: false, error };
-  const known = ["unauthorized", "not_installed", "locked", "invalid", "not_found", "error"].find((e) => e === error);
+  if (error === "locked") return fail("timeout", "agenda occupé par un autre envoi");
+  const known = ["unauthorized", "not_installed", "invalid", "not_found", "error"].find((e) => e === error);
   return fail("refused", `refus du script (${known ?? "inconnu"})`);
 }
 
@@ -162,7 +164,14 @@ async function readBusy(range: { start: Date; end: Date }): Promise<BusyResult> 
  * `emails: false` : le site envoie lui-même les e-mails, le script n'en envoie aucun.
  */
 export async function bookTrip(details: BookingDetails, reference: string, { emails }: { emails: boolean }) {
-  const result = await call<{ reference: string; /** Elle remplace une demande envoyée plus tôt */ corrected?: boolean; emailSent?: boolean }>(
+  const result = await call<{
+    reference: string;
+    /** Elle remplace une demande envoyée plus tôt */
+    corrected?: boolean;
+    /** Combien de fois elle a été corrigée */
+    version?: number;
+    emailSent?: boolean;
+  }>(
     "book",
     { ...details, reference, empreinte: fingerprint(details), emails },
     (d) => typeof d.reference === "string",

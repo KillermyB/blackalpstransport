@@ -74,7 +74,7 @@ export async function POST(request: Request): Promise<Response> {
     const sent = await notifyBooking(request, toTripMail(details, reference), { print, agenda: false });
     if (sent.company) return done(reference, sent.client);
     return reply(
-      { ok: false, code: "error", message: `Nous n’avons pas pu confirmer l’envoi. Vous pouvez renvoyer la même demande sans risque de doublon, ou appeler le ${site.phone}.` },
+      { ok: false, code: "error", message: `Nous n’avons pas pu confirmer l’envoi. Vous pouvez renvoyer la même demande dans les dix minutes sans risque de doublon, ou appeler le ${site.phone}.` },
       502,
     );
   }
@@ -83,7 +83,7 @@ export async function POST(request: Request): Promise<Response> {
   const result = await bookTrip(details, createReference(), { emails: !emails });
   if (result.ok) {
     if (!emails) return done(result.reference, result.emailSent === true);
-    const sent = await notifyBooking(request, toTripMail(details, result.reference), { print, agenda: true, corrected: result.corrected === true });
+    const sent = await notifyBooking(request, toTripMail(details, result.reference), { print, agenda: true, corrected: result.corrected === true, version: Number(result.version) || 0 });
     if (!sent.company) console.error("[reservation] demande inscrite dans l’agenda, mais aucun e-mail à l’entreprise");
     return done(result.reference, sent.client);
   }

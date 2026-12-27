@@ -7,6 +7,8 @@ import { PlaceCombobox } from "@/components/booking/place-combobox";
 import { knownRoute } from "@/components/booking/places";
 import { RouteLine } from "@/components/routes/route-line";
 import { Button } from "@/components/ui/button";
+import { knownRoad } from "@/lib/booking/time";
+import { origin } from "@/lib/routes";
 import "./destination-line.css";
 
 /**
@@ -18,6 +20,8 @@ export function DestinationLine({ children }: { children?: ReactNode }) {
   const [arrivee, setArrivee] = useState("");
   const [depart, setDepart] = useState("");
   const route = arrivee.trim() ? knownRoute(depart, arrivee) : undefined;
+  // Le relief se dessine aussi depuis Sion ou Sierre, mais les kilomètres n'y seraient pas justes.
+  const road = arrivee.trim() ? knownRoad(depart.trim() || origin.name, arrivee) : undefined;
   // Vers Granges, la même route se lit dans l'autre sens.
   const back = route && knownRoute("", arrivee) !== route;
 
@@ -31,9 +35,9 @@ export function DestinationLine({ children }: { children?: ReactNode }) {
         {route && <RouteLine key={route.id} route={route} className={back ? "place-route-back" : ""} />}
       </div>
       <p id="aller-a-route" aria-live="polite" className="small nums mt-1 min-h-[1lh] text-brume">
-        {route && (
+        {road && (
           <>
-            {depart.trim() ? "" : "Depuis Granges\u00A0: "}{route.km}&nbsp;km, environ {formatDuration(route.minutes)} sans trafic.
+            {depart.trim() ? "" : "Depuis Granges\u00A0: "}{road.km}&nbsp;km, environ {formatDuration(road.minutes)} sans trafic.
           </>
         )}
       </p>

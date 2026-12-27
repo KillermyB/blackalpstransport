@@ -61,7 +61,7 @@ test("la réservation reçoit ce qui est rempli, pas l'exemple", () => {
   const rows = [{ ...weddingDay[0], from: "Gare de Sierre" }, ...weddingDay.slice(1)];
   assert.deepEqual(queryOf(planHref({ ...plan, rows, people: "60" }, true)), {
     type: "mise-a-disposition", heure: "13:30", dureeHeures: "11", depart: "Gare de Sierre",
-    arrivee: "Mariage, 4 départs de 13 h 30 à 23 h, 60 personnes",
+    arrivee: "Mariage, 4 départs de 13 h 30 à 23 h, 60 personnes", passagers: "16",
   });
 });
 
@@ -70,7 +70,7 @@ test("un seul véhicule est transmis s'il est assez grand, et un départ de nuit
   const night = queryOf(planHref({ ...plan, rows, date: "2027-06-12", people: "5" }, true));
   assert.deepEqual([night.date, night.heure, night.dureeHeures, night.vehicule], ["2027-06-13", "00:30", "2", "classe-v"]);
   assert.equal(queryOf(planHref({ ...plan, rows, people: "12" }, true)).vehicule, undefined);
-  assert.deepEqual(queryOf(reserveHref({ programme: "Navette", people: "40" })), { type: "mise-a-disposition", arrivee: "Navette, 40 personnes" });
+  assert.deepEqual(queryOf(reserveHref({ programme: "Navette", people: "40" })), { type: "mise-a-disposition", arrivee: "Navette, 40 personnes", passagers: "16" });
 });
 
 test("un horaire gardé mais abîmé est ignoré", () => {

@@ -1,5 +1,5 @@
 import { addDays, formatDate, formatTime, isRealDate } from "@/components/booking/dates";
-import { fleet, vehicleById, type VehicleId } from "@/lib/fleet";
+import { fleet, shortName, vehicleById, type VehicleId } from "@/lib/fleet";
 import { whatsappHref } from "@/lib/site";
 
 /** L'horaire d'un événement, composé par le visiteur. Fonctions pures. */
@@ -21,7 +21,7 @@ export const occasions: { id: OccasionId; label: string; phrase: string; rows: D
     rows: day("mariage", [
       ["13:30", "sprinter", "Les invités", "Hôtel", "Église"],
       ["14:15", "classe-s", "Les mariés", "Maison", "Église"],
-      ["15:45", "classe-v", "La famille et les témoins", "Église", "Photos"],
+      ["15:45", "classe-v", "La famille, les témoins", "Église", "Photos"],
       ["23:00", "sprinter", "Premier retour", "Salle", "Hôtel"],
     ]),
   },
@@ -97,7 +97,6 @@ export function partTitle(rows: Departure[], i: number, date: string): string | 
 }
 
 const vehiclesOf = (rows: Departure[]) => [...new Set(rows.map((r) => r.vehicle))];
-const shortName = (id: VehicleId) => vehicleById(id).name.replace("Mercedes ", "").replace("Classe ", "Classe\u00A0");
 export const vehicleChoices = fleet.map((v) => ({ id: v.id, label: shortName(v.id) }));
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -140,7 +139,7 @@ export function scheduleWhatsapp(plan: Plan): { href: string; tooLong: boolean }
   return { href: whatsappHref(`Bonjour, voici l’horaire que j’imagine pour ${occasionById(plan.occasion).phrase}.`), tooLong: true };
 }
 
-/** Soixante personnes ne tiennent dans aucun véhicule : le nombre va alors dans le programme, pas dans les passagers. */
+/** Soixante personnes ne tiennent dans aucun véhicule : le nombre exact va dans le programme, et les passagers au plus grand véhicule. */
 const largest = Math.max(...fleet.map((v) => v.maxPassengers));
 const crowd = (people: string) => (Number(people) > largest ? `${people} personnes` : "");
 
@@ -150,7 +149,7 @@ export function reserveHref({ programme = "", date = "", people = "", more = {} 
   const plan = [programme, crowd(people)].filter(Boolean).join(", ");
   if (plan) query.set("arrivee", plan.replace(/\u00A0/g, " "));
   if (date) query.set("date", date);
-  if (people && !crowd(people)) query.set("passagers", people);
+  if (people) query.set("passagers", String(Math.min(Number(people), largest)));
   return `/reservation?${query}`;
 }
 

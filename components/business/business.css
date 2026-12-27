@@ -74,7 +74,7 @@
    tout ce qui suit est posé entre les deux. */
 .day { margin-top: clamp(2.5rem, 5vw, 4.5rem); }
 .day-hours { display: grid; grid-template-columns: var(--cols); }
-.day-hours > div { grid-column: 2; display: flex; justify-content: space-between; gap: clamp(1.5rem, 4vw, 3.5rem); }
+.day-hours > div { grid-column: 2; display: flex; justify-content: space-between; gap: 1.5rem; }
 .day-hours label { display: grid; color: var(--color-brume); font-size: 0.9375rem; line-height: 1.4; }
 .day-hours label:last-child { justify-items: end; }
 .day-hours select {
@@ -145,6 +145,8 @@
   .day-text { grid-row: 3; padding-top: 1.75rem; }
   .day-bar { font-size: clamp(1.375rem, 1.15rem + 0.9vw, 1.875rem); }
   :is(.day-away, .day-with) > span { padding-inline: 1.5rem; }
+  /* Une seule ligne tant que la barre le permet. */
+  .day-with > span { font-size: clamp(1.125rem, 5.2cqw, 1em); }
   @container (max-width: 13rem) {
     .day-away > span, .day-long { display: none; }
     .day-with > span { margin-inline: auto; padding: 0; font-size: 1rem; white-space: nowrap; }
@@ -166,7 +168,7 @@
 .guests-photo { margin-top: 2rem; aspect-ratio: 3 / 2; }
 .guests-ask { margin-top: 2.5rem; }
 .guests-ask > p { margin-top: 0.5rem; }
-.sign-card { position: relative; margin-top: 1.25rem; border-radius: var(--radius-card); background: var(--color-laque); color: var(--color-neige); aspect-ratio: 16 / 10; }
+.sign-card { position: relative; overflow: clip; margin-top: 1.25rem; border-radius: var(--radius-card); background: var(--color-laque); color: var(--color-neige); aspect-ratio: 16 / 10; }
 .sign { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; padding: 6% 6.5% 5%; }
 .sign-logo { width: 24%; height: auto; }
 .sign-room { container-type: size; display: grid; align-items: end; }
@@ -260,7 +262,8 @@
   .sign-actions { grid-column: 1 / -1; display: flex; }
 }
 @media (min-width: 64rem) {
-  .guests { display: grid; grid-template-columns: 1.72fr 1fr; column-gap: 1rem; }
+  /* La seconde colonne commence à la même verticale que celle du dernier appel (7 colonnes sur 12). */
+  .guests { display: grid; grid-template-columns: calc(700% / 12 + 0.75rem) 1fr; column-gap: 1rem; }
   .guests-text, .guests-ask, .sign-fields { grid-column: 1 / -1; align-items: end; }
   .guests-text { display: grid; grid-template-columns: subgrid; }
   .guests-text > p { margin-top: 0; }
@@ -281,12 +284,12 @@
 .cabin-text { padding: 0 clamp(1.25rem, 4vw, 4rem) 2rem; }
 @media (min-width: 40rem) { .cabin-frame { aspect-ratio: 4 / 3; } }
 @media (min-width: 64rem) {
-  .cabin { display: grid; grid-template-columns: 7fr 5fr; align-items: center; }
+  .cabin { --edge: max(clamp(1.25rem, 4vw, 4rem), calc((100vw - 88rem) / 2 + clamp(1.25rem, 4vw, 4rem))); display: grid; grid-template-columns: calc(var(--edge) + (100vw - 2 * var(--edge)) * 7 / 12 + 1.75rem) 1fr; align-items: center; }
   .cabin-frame {
     aspect-ratio: 1.12; max-height: 60rem; width: 100%;
     mask-image: linear-gradient(to right, #000 58%, transparent 97%), linear-gradient(transparent, #000 16%, #000 84%, transparent);
     mask-composite: intersect;
   }
-  .cabin-text { padding: 0 2rem 0 clamp(2rem, 4vw, 4rem); }
+  .cabin-text { padding: 0 var(--edge) 0 0; }
   .cabin-text h2 { font-size: min(4.7vw, 4.75rem); }
 }

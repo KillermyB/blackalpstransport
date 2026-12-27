@@ -16,13 +16,15 @@ type Props = {
   other: string;
   placeholder?: string;
   optional?: boolean;
+  /** Un programme plus qu'un lieu : la liste ne s'ouvre qu'à la première lettre */
+  freeText?: boolean;
   invalid?: boolean;
   describedBy?: string;
   className?: string;
 };
 
 /** Lieu en saisie libre avec suggestions (modèle ARIA « combobox » à liste), dans une barre blanche. */
-export function PlaceCombobox({ id, name, label, value, onValue, onPick, other, placeholder, optional, invalid, describedBy, className = "" }: Props) {
+export function PlaceCombobox({ id, name, label, value, onValue, onPick, other, placeholder, optional, freeText, invalid, describedBy, className = "" }: Props) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -102,7 +104,7 @@ export function PlaceCombobox({ id, name, label, value, onValue, onPick, other, 
             // Le relâchement de la souris vient de replacer le curseur, sauf si une partie du texte a été choisie.
             if (arriving.current && el.selectionStart === el.selectionEnd) el.select();
             arriving.current = false;
-            if (!typed) setOpen(true);
+            if (!typed && !freeText) setOpen(true);
           }}
           onKeyDown={onKeyDown}
           onBlur={close}
@@ -125,7 +127,7 @@ export function PlaceCombobox({ id, name, label, value, onValue, onPick, other, 
               aria-selected={i === active}
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => pick(o)}
-              className={`flex min-h-12 cursor-pointer items-center gap-3 px-4 ${i === active ? "bg-givre" : "hover:bg-neige"}`}
+              className={`flex min-h-12 cursor-pointer items-center gap-3 px-4 ${i === active ? "bg-givre" : "hover:bg-givre"}`}
             >
               <MapPin aria-hidden size={18} strokeWidth={1.5} className="shrink-0 text-granit" />
               {o}

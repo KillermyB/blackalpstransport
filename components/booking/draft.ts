@@ -1,6 +1,6 @@
 import { bookingConfig, bookingSchema, tripTypes, type BookingInput, type TripType } from "@/lib/booking/types";
 import { cleanPasted, normalize, wholeCharacters } from "@/lib/booking/clean";
-import { fleet, vehicleById, type Vehicle, type VehicleId } from "@/lib/fleet";
+import { fleet, shortName, vehicleById, type Vehicle, type VehicleId } from "@/lib/fleet";
 import { site } from "@/lib/site";
 import { addDays, formatDate, formatDayMonth, formatTime, isRealDate, nightNote, type LocalDate } from "./dates";
 import { isTransportHub } from "./places";
@@ -44,6 +44,9 @@ export const MAX_PASSENGERS = Math.max(...fleet.map((v) => v.maxPassengers));
 export const MAX_WHEELCHAIRS = 4;
 export const adaptedVehicle = vehicleById("pmr");
 
+/** « la Classe V », « le Sprinter » */
+export const theVehicle = (id: VehicleId) => `${shortName(id).startsWith("Classe") ? "la" : "le"} ${shortName(id)}`;
+
 /** Pourquoi ce véhicule ne convient pas ; `null` s'il convient. */
 export function vehicleIssue(v: Vehicle, d: Pick<Draft, "passagers" | "fauteuils">): string | null {
   if (d.fauteuils > 0 && v.id !== "pmr") return "Sans accès pour fauteuil roulant";
@@ -78,7 +81,8 @@ export function patchDraft(prev: Draft, patch: Partial<Draft>): Draft {
 }
 
 type Raw = Record<string, unknown>;
-const str = (v: unknown, max: number) => (typeof v === "string" ? wholeCharacters(v.trim().slice(0, max)) : undefined);
+/** Tout tient sur une ligne : un retour à la ligne glissé dans un lien ajouterait des lignes au message. */
+const str = (v: unknown, max: number) => (typeof v === "string" ? wholeCharacters(v.trim().replace(/\s+/g, " ").slice(0, max)) : undefined);
 const int = (v: unknown, min: number, max: number) => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
   return Number.isInteger(n) ? Math.min(max, Math.max(min, n)) : undefined;
@@ -107,8 +111,7 @@ export function readDraft(raw: Raw, today: LocalDate): Partial<Draft> {
     type: tripTypes.find((t) => t === raw.type),
     depart: str(raw.depart, 160),
     arrivee: str(raw.arrivee, 160),
-    // Un nom collé sur deux lignes tient sur la seule ligne « Panneau » que lit le serveur.
-    panneau: str(raw.panneau, 200)?.replace(/\s+/g, " "),
+    panneau: str(raw.panneau, 200),
     passagers: int(raw.passagers, 1, MAX_PASSENGERS),
     fauteuils: int(raw.fauteuils ?? (raw.vehicule === "pmr" ? 1 : undefined), 0, MAX_WHEELCHAIRS),
     vol: str(raw.vol, 40),
@@ -133,6 +136,8 @@ export function mergeDraft(stored: Partial<Draft>, link: Partial<Draft>): Draft 
   const same = (a = "", b = "") => normalize(a) === normalize(b);
   // Une autre date rend caduques les heures du brouillon.
   if (link.date && link.date !== stored.date) forget("heure", "retourDate", "retourHeure");
+  // Une heure calculée pour un vol ne se colle pas au jour d'un ancien brouillon.
+  if (link.heure && !link.date) forget("date", "retourDate", "retourHeure");
   // Un autre groupe rend caduc le véhicule du brouillon, pas celui du lien.
   if (link.passagers && link.passagers !== stored.passagers && !link.vehicule) forget("vehicule", "choisi", "fauteuils");
   if (link.vehicule) {
@@ -145,6 +150,8 @@ export function mergeDraft(stored: Partial<Draft>, link: Partial<Draft>): Draft 
   const chartered = (type?: TripType) => type === "mise-a-disposition";
   if (link.arrivee && !link.type && chartered(stored.type)) forget("type");
   if (link.type && !link.arrivee && chartered(link.type) !== chartered(stored.type)) forget("arrivee");
+  // La durée se demande avec l'heure : la question du jour reste à remplir.
+  if (chartered(link.type) && !chartered(stored.type) && !link.dureeHeures) forget("heure");
   // Un lien vers le véhicule adapté compte un fauteuil ; le brouillon peut en compter plus.
   if (link.vehicule === "pmr" && (stored.fauteuils ?? 0) > 1) link = { ...link, fauteuils: stored.fauteuils };
   // « Réserver vers Zermatt » alors que le brouillon part de Zermatt.
@@ -202,10 +209,12 @@ export const sentStorage = {
   },
 };
 
-/** Un trajet relu tel qu'il est parti, même si son jour est passé depuis. */
+/** Un trajet relu tel qu'il est parti, avec son véhicule, même si son jour est passé depuis. */
 function readKept(raw: Raw | undefined): Draft | null {
   const day = str(raw?.date, 10);
-  return raw && day && isRealDate(day) ? patchDraft(emptyDraft, readDraft(raw, day)) : null;
+  if (!raw || !day || !isRealDate(day)) return null;
+  const kept = readDraft(raw, day);
+  return { ...patchDraft(emptyDraft, kept), ...(kept.vehicule && { vehicule: kept.vehicule }) };
 }
 
 /**

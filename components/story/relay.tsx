@@ -22,21 +22,22 @@ export function Relay() {
   const unitsRoll = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    const [outer, inner] = [track.current!, stage.current!];
+    // Lus une fois : quand on quitte la page, une dernière image peut encore être peinte alors que les refs sont vides.
+    const [outer, inner, crest, tensAt, unitsAt] = [track.current!, stage.current!, peaks.current!, tensRoll.current!, unitsRoll.current!];
     let frame = 0;
     let shown = 0;
     // Chaque valeur est posée sur le seul élément qui s'en sert : le reste de l'affiche n'est pas recalculé.
     const paint = () => {
       frame = 0;
       const run = runOf(-outer.getBoundingClientRect().top, outer.offsetHeight - inner.offsetHeight);
-      peaks.current!.style.setProperty("--run", run.toFixed(4));
+      crest.style.setProperty("--run", run.toFixed(4));
       inner.toggleAttribute("data-moving", run > 0);
       const year = yearAt(run);
       if (year === shown) return;
       shown = year;
       const roll = rollOf(year);
-      tensRoll.current!.style.setProperty("--at", String(roll.tens));
-      unitsRoll.current!.style.setProperty("--at", String(roll.units));
+      tensAt.style.setProperty("--at", String(roll.tens));
+      unitsAt.style.setProperty("--at", String(roll.units));
       inner.toggleAttribute("data-done", year === LAST);
     };
     const ask = () => { frame ||= requestAnimationFrame(paint); };

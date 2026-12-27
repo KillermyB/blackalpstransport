@@ -11,7 +11,7 @@
 }
 .intro .lm-door { animation-delay: 1000ms; }
 @keyframes lm-door { from { clip-path: inset(0 0 -2px 46%); } to { clip-path: inset(0 0 -2px -2px); } }
-.lm-door > div, .lm-leaving > div { background: var(--color-laque); }
+.lm-door > div { background: var(--color-laque); }
 .lm-door-scrim { position: absolute; inset: 0 0 -2px -2px; background: linear-gradient(to top, var(--color-laque) 4%, rgb(10 10 10 / 0.55) 30%, transparent 62%); }
 
 .lm-open-body { padding-block: clamp(9.5rem, 33svh, 19rem) 2.5rem; }
@@ -88,7 +88,8 @@
   @supports (animation-timeline: view()) {
     .lm-day { height: 180svh; view-timeline: --lm-day; }
     .lm-day-stage { position: sticky; top: 0; height: 100svh; }
-    .lm-lit, .lm-dusk, .lm-day-text > span { animation: linear both; animation-timeline: --lm-day; animation-range: contain 6% contain 90%; }
+    /* Écrit en entier : sans nom, le raccourci `animation: linear both` devient `none` à la compilation. */
+    .lm-lit, .lm-dusk, .lm-day-text > span { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --lm-day; animation-range: contain 6% contain 90%; }
     /* Ce qui est passé reste lisible, en gris. */
     .lm-hours { color: #686868; }
     .lm-lit { display: block; position: absolute; inset: 0; color: var(--color-neige); animation-name: lm-lit; }
@@ -105,6 +106,11 @@
     }
     .lm-day-text > .lm-day-start { animation-name: lm-hush; }
     .lm-day-text > .lm-day-end { animation-name: lm-hush; animation-direction: reverse; }
+    /* Petit écran : la photo l'occupe presque seule. Elle finit de s'éteindre en partant, sans laisser d'écran vide. */
+    @media (max-width: 63.99rem) {
+      .lm-day { height: 150svh; }
+      .lm-lit, .lm-dusk, .lm-day-text > span { animation-range: contain 6% exit 30%; }
+    }
   }
 }
 @media print {

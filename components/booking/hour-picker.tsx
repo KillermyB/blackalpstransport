@@ -109,7 +109,7 @@ export function HourPicker({ name, label, date, value, onValue, rules, error, be
                         className="peer absolute inset-0 size-full cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
                       />
                       <span className="nums flex h-11 items-center justify-center border-b-2 border-transparent text-brume transition-colors duration-150 peer-checked:border-neige peer-checked:font-medium peer-checked:text-neige peer-hover:text-neige peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-neige peer-disabled:line-through">
-                        {Number(s.time.slice(0, 2))}:{s.time.slice(3)}
+                        {formatTime(s.time)}
                       </span>
                     </label>
                   ))}
@@ -123,7 +123,8 @@ export function HourPicker({ name, label, date, value, onValue, rules, error, be
           )}
         </div>
 
-        <div className="text-center"><FieldError name={name}>{error}</FieldError></div>
+        {/* Une heure choisie puis refusée : le visiteur n'a rien fait pour l'apprendre. */}
+        <div className="text-center"><FieldError name={name} alert={!!value}>{error}</FieldError></div>
         {/* Une seule ligne d'aide, à sa place gardée elle aussi : la plus utile l'emporte. */}
         <div role="status" className={`small mt-2 text-center text-brume ${error ? "empty:hidden" : "sm:min-h-lh"}`}>
           {night && !error ? (

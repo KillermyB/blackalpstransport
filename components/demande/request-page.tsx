@@ -142,7 +142,7 @@ function Open({ jeton: opened, first, now }: { jeton: string; first: Answered; n
   const busy = useRef(false);
   const lastChoice = useRef<Answer | null>(null);
   const zone = useRef<HTMLDivElement>(null);
-  const { demande } = first;
+  const [demande, setDemande] = useState(first.demande);
 
   // « Retour » : le focus revient sur le bouton qui avait ouvert le volet.
   useEffect(() => {
@@ -159,7 +159,7 @@ function Open({ jeton: opened, first, now }: { jeton: string; first: Answered; n
     setSending(true);
     setFailure(null);
     const note = notes[answer].trim();
-    const reply = await ask({ jeton, action: answer, ...(note && { note }) }, 60);
+    const reply = await ask({ jeton, action: answer, ...(note && { note }), ...(answer === "confirmer" && { vu: trip.trajets.map((l) => l.debut) }) }, 60);
     busy.current = false;
     setSending(false);
     if (!reply.ok) {
@@ -168,6 +168,13 @@ function Open({ jeton: opened, first, now }: { jeton: string; first: Answered; n
         setCorrected(true);
         setChoice(null);
       } else setFailure({ ...reply, code });
+      return;
+    }
+    if (reply.etat === "attente") {
+      // L'agenda donne une autre heure que cette page : rien n'est parti, l'encadré « Heure changée » la montre d'abord.
+      setTrip(reply.trip);
+      setDemande(reply.demande);
+      setChoice(null);
       return;
     }
     for (const link of new Set([opened, jeton])) memory.set(link, reply.etat);
@@ -196,6 +203,7 @@ function Open({ jeton: opened, first, now }: { jeton: string; first: Answered; n
     />
   );
 
+  const past = trip.trajets.every((l) => Date.parse(l.debut) < now);
   if (state !== "attente")
     return (
       <div ref={zone}>
@@ -208,7 +216,7 @@ function Open({ jeton: opened, first, now }: { jeton: string; first: Answered; n
             <div className="lg:col-span-6"><Ride trip={trip} now={now} as="h2" /></div>
             <div className="lg:col-span-5 lg:col-start-8">
               <Client trip={trip} />
-              {state === "confirme" && (
+              {state === "confirme" && !past && (
                 <div className="mt-8 border-t border-encre/20 pt-6">
                   {!cancellable ? (
                     <p className="max-w-[44ch]">Pour annuler ce trajet, ouvrez le lien de l’e-mail que vous avez reçu après votre confirmation.</p>
@@ -228,7 +236,7 @@ function Open({ jeton: opened, first, now }: { jeton: string; first: Answered; n
 
   const closed = corrected
     ? { title: "Demande corrigée", text: <>{trip.nom} l’a changée depuis. Répondez depuis le dernier e-mail reçu.</> }
-    : trip.trajets.every((l) => Date.parse(l.debut) < now)
+    : past
       ? { title: "Trajet passé", text: "Il ne se confirme plus en ligne." }
       : null;
   return (
@@ -259,7 +267,7 @@ function Open({ jeton: opened, first, now }: { jeton: string; first: Answered; n
                 <p className="mb-6 mt-2 text-brume [overflow-wrap:anywhere] max-lg:hidden">{trip.nom} la reçoit par e-mail, à l’adresse {trip.email}.</p>
                 <Moved trip={trip} demande={demande} />
                 <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5 max-[23rem]:gap-2 lg:grid-cols-1">
-                  <Button variant="ghost" data-choix="refuser" onClick={() => choose("refuser")} className="min-h-14 max-sm:px-4 max-[23rem]:px-2.5 max-[23rem]:text-[0.9375rem] lg:order-2">Pas disponible</Button>
+                  <Button variant="ghost" data-choix="refuser" onClick={() => choose("refuser")} className="min-h-14 max-sm:px-4 max-[23rem]:px-2.5 max-[23rem]:text-[0.9375rem] lg:order-2">Décliner</Button>
                   <Button variant="snow" data-choix="confirmer" onClick={() => choose("confirmer")} className="min-h-14 max-sm:px-3 max-[23rem]:px-2 max-[23rem]:text-[0.9375rem]">Confirmer le trajet</Button>
                 </div>
               </section>
@@ -276,7 +284,7 @@ function Moved({ trip, demande }: { trip: TripMail; demande?: AskedTime[] }) {
   const moved = movedTimes(trip, demande);
   if (!moved.length) return null;
   return (
-    <div className="mb-3 border-l-2 border-neige pl-3.5 leading-snug lg:mb-6">
+    <div role="status" className="mb-3 border-l-2 border-neige pl-3.5 leading-snug lg:mb-6">
       <p className="text-brume">Heure changée dans votre agenda</p>
       {moved.map(({ label, text }) => <p key={label} className="nums">{label && `${label}\u00A0: `}{text}</p>)}
     </div>

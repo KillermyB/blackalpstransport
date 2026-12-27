@@ -52,7 +52,7 @@ export function DayPicker({ name, label, rules, value, onValue, cursor, onCursor
 
   // Un seul arrêt de tabulation : le jour choisi, sinon le premier libre.
   const stop = (days.find((d) => d.date === value && d.status === "free") ?? days.find((d) => d.status === "free"))?.date;
-  const arrow = "inline-flex size-12 shrink-0 [@media(max-height:46rem)]:size-11 items-center justify-center rounded-control transition-colors duration-150 hover:bg-neige/10 aria-disabled:cursor-default aria-disabled:text-neige/30 aria-disabled:hover:bg-transparent";
+  const arrow = "inline-flex size-12 shrink-0 [@media(max-height:46rem)]:size-11 items-center justify-center rounded-control transition-colors duration-150 hover:bg-neige/10 focus-visible:outline-neige aria-disabled:cursor-default aria-disabled:text-neige/30 aria-disabled:hover:bg-transparent";
 
   return (
     <div>
@@ -94,7 +94,7 @@ export function DayPicker({ name, label, rules, value, onValue, cursor, onCursor
               tabIndex={d === stop ? 0 : -1}
               aria-pressed={on}
               // Commence par ce qui est écrit sur la case, pour la commande vocale.
-              aria-label={`${formatDateShort(d)} ${d.slice(0, 4)}${status === "full" ? ", complet" : ""}`}
+              aria-label={`${formatDateShort(d).replace("1er", "1")} ${d.slice(0, 4)}${status === "full" ? ", complet" : ""}`}
               disabled={off}
               // Une liste venue d'un jour lointain garde sa place après le choix.
               onClick={() => { onCursor(start); onValue(d); }}

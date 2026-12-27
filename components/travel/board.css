@@ -90,7 +90,8 @@
 @media (min-width: 40rem) { .board-photo { --focus: 50% -42vw; } }
 @media (min-width: 48rem) {
   .board-photo {
-    --focus: 50% 50%;
+    /* L'enseigne de l'aéroport passe au-dessus du cadre, jamais derrière le menu. */
+    --focus: 50% -20.4vw;
     position: absolute;
     top: 0;
     right: 0;

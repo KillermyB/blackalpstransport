@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { altitudeAt, sample } from "@/components/routes/geometry";
 import { RIDGE_LINE } from "@/components/ui/ridge";
-import { vehicleById } from "@/lib/fleet";
+import { shortName } from "@/lib/fleet";
 import type { Destination } from "@/lib/routes";
 import { formatDateShort, formatTime } from "./dates";
 import { routeText, type Draft } from "./draft";
@@ -38,15 +38,15 @@ function heights(path: string): number[] {
 const ridge = heights(RIDGE_LINE);
 
 /** Trajet connu des deux côtés, et son sens. */
-export function draftRoute(d: Pick<Draft, "depart" | "arrivee">) {
+function draftRoute(d: Pick<Draft, "depart" | "arrivee">) {
   const route = d.depart.trim() && d.arrivee.trim() ? knownRoute(d.depart, d.arrivee) : undefined;
   return { route, reversed: !!route && knownRoute("", d.arrivee) !== route };
 }
 
 /**
  * Altitudes d'une route qui ne touche pas Granges, comme Crans-Montana → Genève : les deux
- * routes connues, jointes au dernier point qu'elles ont en commun. Pour le dessin seulement,
- * la distance et la durée ne se calculent pas ainsi.
+ * routes connues, jointes au dernier point qu’elles ont en commun. Pour le dessin seulement :
+ * la distance et la durée viennent de lib/pickup.ts.
  */
 function joined(from: Destination, to: Destination): number[] {
   const fork = from.profile.findLast((p) => to.profile.some((q) => q.km === p.km && q.alt === p.alt))?.km ?? 0;
@@ -155,7 +155,7 @@ const names: Record<Step, [string, string]> = {
 };
 
 const at = (date: string, time: string) => [date && formatDateShort(date), time && formatTime(time)].filter(Boolean).join(", ");
-const car = (d: Draft) => (d.vehicule ? vehicleById(d.vehicule).name.replace("Mercedes ", "") : "");
+const car = (d: Draft) => (d.vehicule ? shortName(d.vehicule) : "");
 const lasting = (d: Draft) => (d.type === "mise-a-disposition" && d.heure ? `, pendant ${d.dureeHeures}\u00A0h` : "");
 
 /** Réponse donnée à une question. Pas encore vue, elle ne montre que ce qu'un lien a déjà rempli : « Classe S », « 8 h ». */
@@ -172,10 +172,10 @@ function answer(s: Step, d: Draft, seen: boolean): string {
 /** Complément lu seulement à voix haute. */
 const aside = (text: string) => <span className="sr-only">{`, ${text}`}</span>;
 
-type Props = { draft: Draft; step: Step; reached: Step; limit: Step; onStep: (s: Step) => void };
+type Props = { draft: Draft; step: Step; reached: Step; limit: Step; /** La demande est en train de partir */ locked?: boolean; onStep: (s: Step) => void };
 
 /** Le chemin parcouru : chaque réponse donnée remplace le nom de la question, et la rouvre. */
-export function RouteRail({ draft, step, reached, limit, onStep }: Props) {
+export function RouteRail({ draft, step, reached, limit, locked, onStep }: Props) {
   const steps = stepsOf(draft.type);
   const here = steps.indexOf(step);
   return (
@@ -185,21 +185,22 @@ export function RouteRail({ draft, step, reached, limit, onStep }: Props) {
         {steps.map((s) => {
           const on = s === step;
           const seen = rank(s) <= rank(reached);
-          const open = on || (seen && rank(s) <= rank(limit));
+          const open = on || (!locked && seen && rank(s) <= rank(limit));
           const said = on ? "" : answer(s, draft, seen);
           const [long, brief] = names[s];
           return (
             <li key={s} className="flex justify-center">
               <button
                 type="button" disabled={!open} aria-current={on ? "step" : undefined} onClick={() => !on && onStep(s)}
-                className={`group/rail nums flex min-h-11 max-w-full sm:min-h-9 items-center px-0.5 min-[22rem]:px-1.5 text-[0.875rem] ${on ? "cursor-default font-medium text-neige" : open || said ? "text-brume" : "text-neige/55"}`}
+                className={`group/rail nums flex min-h-11 max-w-full sm:pointer-fine:min-h-9 items-center px-0 min-[23rem]:px-1.5 text-[0.875rem] ${on ? "cursor-default font-medium text-neige" : open || said ? "text-brume" : "text-neige/55"}`}
               >
-                <span className={`truncate ${open && !on ? "nav-label" : ""}`}>
+                {/* Le trait du survol passe sous la boîte : la coupure des longs noms est sur le mot, à l'intérieur. */}
+                <span className={open && !on ? "nav-label max-w-full" : "min-w-0"}><span className="block truncate">
                   {/* Au téléphone, le nom de la question ; la réponse seulement si un lien l'a apportée. */}
                   <span className="sm:hidden">{!seen && said ? <>{said}{aside(brief)}</> : <>{brief}{said && aside(said)}</>}</span>
                   <span className="max-sm:hidden">{said ? <>{said}{aside(brief)}</> : long}</span>
                   {said && open && aside("modifier")}
-                </span>
+                </span></span>
               </button>
             </li>
           );

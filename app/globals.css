@@ -123,6 +123,8 @@
   transform: translateY(16px);
   transition: opacity 700ms var(--ease-route), transform 700ms var(--ease-route);
   transition-delay: var(--reveal-delay, 0ms);
+  /* Page rechargée au milieu : le navigateur ne se cale pas sur un bloc encore décalé de 16 px. */
+  overflow-anchor: none;
 }
 .js [data-reveal="in"] { opacity: 1; transform: none; }
 
@@ -146,21 +148,6 @@
 .site-menu[open] { clip-path: inset(0); transition: clip-path 420ms var(--ease-route); }
 @starting-style { .site-menu[open] { clip-path: inset(0 0 100% 0); } }
 html:has(.site-menu[open]) { overflow: hidden; }
-
-/* Passage d'une page à l'autre (app/template.tsx). L'en-tête et la barre du téléphone sont nommés pour rester en place. */
-.site-header { view-transition-name: en-tete; }
-.mobile-bar { view-transition-name: barre; }
-::view-transition { pointer-events: none; }
-::view-transition-group(en-tete), ::view-transition-group(barre) { animation: none; z-index: 1; }
-::view-transition-old(en-tete), ::view-transition-old(barre) { display: none; }
-::view-transition-new(en-tete), ::view-transition-new(barre) { animation: none; }
-/* La réservation n'a pas cette barre : elle s'éteint avec l'ancienne page, au lieu de disparaître une image trop tôt. */
-::view-transition-old(barre):only-child { display: block; animation: page-out 240ms var(--ease-route) both; }
-/* L'ancienne page reste pleine dessous : si les deux fondaient, le blanc du fond passerait entre deux pages noires. */
-::view-transition-old(.page) { animation: none; }
-::view-transition-new(.page) { animation: page-in 240ms var(--ease-route) both; }
-@keyframes page-in { from { opacity: 0; } }
-@keyframes page-out { to { opacity: 0; } }
 
 /* Ouverture : le logo se trace, puis le rideau se lève. Une fois par visite ; la classe
    `intro` est posée par le script de app/layout.tsx. Le rideau ne bloque jamais les clics. */
@@ -261,7 +248,6 @@ html:has(.site-menu[open]) { overflow: hidden; }
   :is(a, button):hover > .lucide-arrow-right { translate: 0.25rem 0; }
   :is(a, button):hover > .lucide-arrow-left { translate: -0.25rem 0; }
   :is(a, button):hover > .lucide-arrow-up-right { translate: 0.125rem -0.125rem; }
-  :is(a, button):hover > .lucide-arrow-down-left { translate: -0.125rem 0.125rem; }
   :is(a, button):hover > .lucide-phone { animation: ring 520ms ease-in-out; }
 }
 @keyframes ring { 20% { rotate: -14deg; } 45% { rotate: 11deg; } 70% { rotate: -7deg; } 88% { rotate: 3deg; } }
@@ -340,12 +326,13 @@ html:not(.js) .site-header { background: var(--color-laque); }
   *, *::before, *::after {
     animation-duration: 1ms !important;
     animation-delay: 0ms !important;
+    /* Une boucle réduite à 1 ms clignoterait à chaque image. */
+    animation-iteration-count: 1 !important;
     /* 0s et pas 1ms : avec `transition: all` par défaut, 1ms fausserait toute mesure faite juste après un changement de style. */
     transition-duration: 0s !important;
     transition-delay: 0ms !important;
   }
   .js [data-reveal] { opacity: 1; transform: none; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 /* Sur papier : de l'encre sur blanc, sans les éléments d'écran. Les feuilles faites pour

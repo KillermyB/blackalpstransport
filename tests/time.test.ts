@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createReference, emptyRun, matchDestination, monthRange, planTrip, tripMinutes, zurichToUtc } from "@/lib/booking/time";
+import { createReference, emptyRun, knownRoad, matchDestination, monthRange, planTrip, tripMinutes, zurichToUtc } from "@/lib/booking/time";
 import { bookingConfig } from "@/lib/booking/types";
+import { roadFrom, starts } from "@/lib/pickup";
 import { destinations } from "@/lib/routes";
 
 const iso = (date: string, time: string) => zurichToUtc(date, time)?.toISOString();
@@ -50,8 +51,33 @@ describe("durée des trajets", () => {
     assert.equal(tripMinutes("Granges", "Genève"), geneva.minutes);
   });
 
-  it("utilise la valeur par défaut quand aucun bout n'est près de Granges", () => {
-    assert.equal(tripMinutes("Lausanne", "Genève"), bookingConfig.defaultMinutes);
+  it("compte d'une station à un aéroport comme /voyage-et-loisirs, dans les deux sens", () => {
+    for (const s of starts) {
+      if (!s.route) continue;
+      for (const id of ["geneve-aeroport", "sion-aeroport", "milan-malpensa", "zurich-aeroport"]) {
+        const airport = destinations.find((d) => d.id === id)!;
+        const { km, minutes } = roadFrom(s, airport);
+        for (const [from, to] of [[s.name, airport.name], [airport.name, s.name]]) {
+          assert.equal(tripMinutes(from, to), minutes, `${from} → ${to}`);
+          const shown = knownRoad(from, to);
+          assert.deepEqual([shown?.km, shown?.minutes], [km, minutes], `${from} → ${to}`);
+        }
+      }
+    }
+  });
+
+  it("n'annonce une distance que s'il la connaît : Sion et Sierre ne sont pas Granges", () => {
+    assert.equal(knownRoad("3977 Granges", "Genève")?.km, geneva.km);
+    assert.equal(knownRoad("Genève", "Granges")?.km, geneva.km);
+    for (const [from, to] of [["Sion", "Genève"], ["Genève", "Sierre"], ["Sion", "Verbier"], ["Sion Aéroport", "Genève"], ["Lausanne", "Genève"], ["Zermatt", "Saas-Fee"], ["Crans", "Montana"], ["Martigny", "Genève"], ["Granges", ""], ["", "Genève"]])
+      assert.equal(knownRoad(from, to), undefined, `${from} → ${to}`);
+    // L'agenda, lui, garde une durée prudente.
+    assert.equal(tripMinutes("Sion", "Genève"), geneva.minutes);
+    assert.equal(tripMinutes("Crans", "Montana"), bookingConfig.defaultMinutes);
+  });
+
+  it("utilise la valeur par défaut quand un lieu est inconnu", () => {
+    assert.equal(tripMinutes("Martigny", "Genève"), bookingConfig.defaultMinutes);
     assert.equal(tripMinutes("Granges", "Trifouilly"), bookingConfig.defaultMinutes);
     assert.equal(tripMinutes("Granges", ""), bookingConfig.defaultMinutes);
   });
@@ -110,6 +136,8 @@ describe("plan de réservation", () => {
     assert.equal(back("2027-01-19", "08:00").ok, false);
     assert.equal(back("2027-01-20", "08:00").ok, false);
     assert.equal(back("2027-01-20", "08:30").ok, false, "retour avant l'arrivée à Genève");
+    const fromStation = (retourHeure: string) => planTrip({ ...base, depart: "Crans-Montana", type: "aller-retour", retourDate: base.date, retourHeure }, now);
+    assert.deepEqual([fromStation("10:00").ok, fromStation("10:15").ok], [false, true], "2 h 15 de Crans-Montana à Genève");
     const short = back("2027-01-20", "09:00", "Restaurant du village");
     assert.ok(short.ok);
     assert.deepEqual(short.legs[0].end, short.legs[1].start, "la durée par défaut ne chevauche pas le retour");
@@ -129,6 +157,7 @@ describe("trajet à vide", () => {
     assert.deepEqual(emptyRun("Lausanne", "Trifouilly"), { before: 0, after: 0 });
     assert.deepEqual(emptyRun("Sion Aéroport", "Granges"), { before: 15, after: 0 }, "l'aéroport de Sion est à la fois proche et une destination");
     assert.deepEqual(emptyRun("Granges", "Sion Aéroport"), { before: 0, after: 15 });
-    assert.deepEqual(emptyRun("Sion Aéroport", "Genève"), { before: 0, after: geneva.minutes });
+    assert.deepEqual(emptyRun("Sion Aéroport", "Genève"), { before: 15, after: geneva.minutes });
+    assert.deepEqual(emptyRun("Täsch", "Genève Aéroport"), { before: 70, after: geneva.minutes }, "à vide jusqu'à Täsch, puis depuis Genève");
   });
 });

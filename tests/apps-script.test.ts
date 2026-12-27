@@ -135,6 +135,17 @@ describe("conflits", () => {
     assert.equal(next("2027-02-03T12:40:00.000Z", "2027-02-03T13:00:00.000Z", "BA-55555").ok, true);
   });
 
+  it("dit dans l'événement tout le temps gardé pour la route à vide, avant et après", () => {
+    const said = (avant: number, apres: number, reference: string, vehicule: string) => {
+      gas.post("book", booking({ reference, empreinte: reference.repeat(8), vehicule, trajets: [{ ...outbound, avant, apres }] }));
+      return gas.calendar.events.at(-1)!.description.split("est une estimation.")[1];
+    };
+    assert.equal(said(50, 110, "BA-44444", "classe-v"), " Le site garde aussi 50 min avant et 110 min après le trajet pour la route à vide.");
+    assert.equal(said(50, 0, "BA-55555", "classe-s"), " Le site garde aussi 50 min avant le trajet pour la route à vide.");
+    assert.equal(said(0, 110, "BA-66666", "sprinter"), " Le site garde aussi 110 min après le trajet pour la route à vide.");
+    assert.equal(said(0, 0, "BA-77777", "pmr"), "");
+  });
+
   it("n'enregistre rien si le verrou est pris", () => {
     gas.state.lockFree = false;
     assert.deepEqual(gas.post("book", booking()), { ok: false, error: "locked" });
@@ -145,7 +156,7 @@ describe("conflits", () => {
 describe("enregistrement", () => {
   it("crée deux événements complets pour un aller-retour et libère le verrou", () => {
     const res = gas.post("book", roundTrip());
-    assert.deepEqual(res, { ok: true, reference: "BA-7K3QX", corrected: false, emailSent: true });
+    assert.deepEqual(res, { ok: true, reference: "BA-7K3QX", version: 0, corrected: false, duplicate: false, emailSent: true });
     const [go, ret] = gas.calendar.events;
     assert.equal(go.title, "À CONFIRMER · Granges → Genève Aéroport · Classe V · 5 pers.");
     assert.equal(ret.title, "À CONFIRMER · Genève Aéroport → Granges · Classe V · 5 pers.");
@@ -161,12 +172,10 @@ describe("enregistrement", () => {
     assert.equal(gas.calendar.events[0].title, "À CONFIRMER · Mise à disposition 4 h · Sierre · Classe V · 5 pers.");
   });
 
-  it("est idempotent sur la référence et sur la même demande renvoyée", () => {
+  it("reconnaît la même demande renvoyée, sans second événement ni second e-mail", () => {
     gas.post("book", roundTrip());
-    const sameRef = gas.post("book", roundTrip({ empreinte: "c".repeat(64) }));
-    assert.deepEqual(sameRef, { ok: true, reference: "BA-7K3QX", duplicate: true, emailSent: true });
     const resent = gas.post("book", roundTrip({ reference: "BA-99999" }));
-    assert.equal(resent.reference, "BA-7K3QX");
+    assert.deepEqual(resent, { ok: true, reference: "BA-7K3QX", version: 0, corrected: false, duplicate: true, emailSent: true });
     assert.equal(gas.calendar.events.length, 2);
     assert.equal(gas.mails.length, 2);
   });
@@ -219,7 +228,7 @@ describe("même trajet, demande corrigée", () => {
   it("met la demande à jour sans entrer en conflit avec elle-même", () => {
     gas.post("book", roundTrip());
     const res = gas.post("book", roundTrip(corrected));
-    assert.deepEqual(res, { ok: true, reference: "BA-7K3QX", corrected: true, emailSent: true });
+    assert.deepEqual(res, { ok: true, reference: "BA-7K3QX", version: 1, corrected: true, duplicate: false, emailSent: true });
     assert.equal(gas.calendar.events.length, 2);
     for (const ev of gas.calendar.events) {
       assert.match(ev.title, /^À CONFIRMER · .* · 6 pers\.$/);
@@ -270,6 +279,54 @@ describe("même trajet, demande corrigée", () => {
     assert.ok(ev.description.includes("Deux sièges enfant"));
   });
 
+  it("reconnaît « CONFIRMÉ » écrit à la main, avec ou sans accent, mais pas un autre mot", () => {
+    for (const [i, title] of ["CONFIRMÉ · Rey", "CONFIRME", "Confirme : Anne", "confirme\u0301e", " CONFIRMÉS"].entries()) {
+      const mine = { email: `c${i}@example.com`, trajets: [{ ...outbound, debut: `2027-01-${10 + i}T07:00:00.000Z`, fin: `2027-01-${10 + i}T09:00:00.000Z` }] };
+      gas.post("book", booking({ ...mine, reference: `BA-2222${i}`, empreinte: String(i).repeat(64) }));
+      gas.calendar.events.at(-1)!.title = title;
+      assert.equal(gas.post("book", booking({ ...corrected, ...mine, empreinte: `${i}d`.repeat(32) })).error, "confirmed", title);
+      assert.equal(gas.calendar.events.at(-1)!.title, title);
+    }
+    gas.post("book", booking());
+    const last = gas.calendar.events.at(-1)!;
+    last.title = "CONFIRMER avec Anne";
+    assert.equal(gas.post("book", booking(corrected)).corrected, true);
+    gas.post("statut", { reference: "BA-22221", statut: "annule" });
+    last.title = "CONFIRME · Granges";
+    gas.post("statut", { reference: "BA-7K3QX", statut: "annule" });
+    assert.equal(last.title, "ANNULÉ · Granges");
+  });
+
+  it("dit qu'un trajet est confirmé, même si la demande revient à l'identique", () => {
+    gas.post("book", roundTrip());
+    gas.calendar.events[1].title = "CONFIRMÉ · retour";
+    for (const again of [roundTrip({ reference: "BA-99999" }), booking(corrected)])
+      assert.deepEqual(gas.post("book", again), { ok: false, error: "confirmed" });
+    assert.equal(gas.calendar.events.length, 2, "le retour confirmé reste, même si le client n'en veut plus");
+    assert.equal(gas.mails.length, 2);
+  });
+
+  it("retrouve un retour déplacé de plusieurs jours, sans en créer un second", () => {
+    gas.post("book", roundTrip());
+    const ret = gas.calendar.events[1];
+    [ret.start, ret.end] = [new Date("2027-01-25T17:00:00.000Z"), new Date("2027-01-25T19:00:00.000Z")];
+    assert.equal(gas.post("book", roundTrip(corrected)).corrected, true);
+    assert.deepEqual(gas.calendar.events.map((e) => e.start.toISOString()), [outbound.debut, "2027-01-25T17:00:00.000Z"]);
+    assert.ok(ret.description.includes("Deux sièges enfant"));
+  });
+
+  it("retour demandé à une autre date : il remplace l'ancien", () => {
+    gas.post("book", roundTrip());
+    const later = { ...back, debut: "2027-01-26T17:00:00.000Z", fin: "2027-01-26T19:00:00.000Z" };
+    assert.equal(gas.post("book", roundTrip({ ...corrected, trajets: [outbound, later] })).corrected, true);
+    assert.deepEqual(gas.calendar.events.map((e) => e.start.toISOString()), [outbound.debut, later.debut]);
+  });
+
+  it("compte les corrections, aussi quand le client revient en arrière ou renvoie la même", () => {
+    const versions = [booking(), booking(corrected), booking(), booking()].map((b) => gas.post("book", b));
+    assert.deepEqual(versions.map((v) => [v.version, v.corrected, v.duplicate]), [[0, false, false], [1, true, false], [2, true, false], [2, true, true]]);
+  });
+
   it("aller-retour corrigé en aller simple : le retour ne bloque plus le véhicule", () => {
     gas.post("book", roundTrip());
     assert.equal(gas.post("book", booking(corrected)).corrected, true);
@@ -314,6 +371,18 @@ describe("statut", () => {
     assert.deepEqual(set().trajets, [{ sens: "aller", debut: at(20, "08:30") }]);
   });
 
+  it("un refus libère aussi un événement passé en « Toute la journée »", () => {
+    gas.post("book", trip());
+    const [go, ret] = gas.calendar.events;
+    go.allDay = true;
+    const taken = () => busy("classe-v", at(19, "00:00"), at(21, "00:00")).length;
+    assert.equal(taken(), 1);
+    set("refuse");
+    assert.equal(taken(), 0);
+    ret.free = false;
+    assert.equal(busy("classe-v", at(21, "00:00"), at(23, "00:00")).length, 1, "remis sur « Occupé » à la main, il bloque de nouveau");
+  });
+
   it("suit un événement déplacé et renommé à la main, sans toucher aux autres", () => {
     gas.post("book", trip());
     const other = gas.calendar.add({ title: "Vacances", start: at(30, "07:00"), end: at(30, "09:00") });
@@ -344,6 +413,27 @@ describe("e-mails", () => {
     assert.ok(customer.body.includes("pas encore confirmée\u00A0:"));
     assert.ok(owner.body.includes("Siège enfant"));
     assert.ok(!customer.body.includes("Siège enfant"), "le message libre n'est pas renvoyé au client");
+  });
+
+  it("nomme la nuit d'un départ avant 5 h, dans l'objet comme dans le texte", () => {
+    gas.post("book", booking({ trajets: [{ ...outbound, debut: "2027-01-18T00:00:00.000Z", fin: "2027-01-18T02:00:00.000Z" }] }));
+    for (const text of [gas.mails[0].subject, gas.mails[1].body]) assert.ok(text.includes("lundi 18 janvier 2027 à 01:00, dans la nuit de dimanche à lundi"), text);
+    gas.post("book", booking({ email: "luc@example.com", trajets: [{ ...outbound, debut: "2027-01-19T04:00:00.000Z", fin: "2027-01-19T06:00:00.000Z" }] }));
+    assert.ok(!gas.mails[2].subject.includes("nuit"));
+  });
+
+  it("prévient l'entreprise au renvoi si l'e-mail d'une correction n'était pas parti", () => {
+    gas.post("book", booking());
+    const fixed = booking({ empreinte: "d".repeat(64), message: "Deux sièges enfant" });
+    gas.state.mailFails = true;
+    assert.equal(gas.post("book", fixed).emailSent, false);
+    gas.state.mailFails = false;
+    assert.equal(gas.post("book", fixed).emailSent, true);
+    assert.equal(gas.mails.length, 4);
+    assert.match(gas.mails[2].subject, /^Corrigée, à confirmer · /);
+    assert.ok(gas.mails[2].body.includes("Deux sièges enfant"));
+    gas.post("book", fixed);
+    assert.equal(gas.mails.length, 4, "une seule fois");
   });
 
   it("échappe le HTML, retire les retours à la ligne et neutralise les liens", () => {
@@ -419,14 +509,14 @@ describe("e-mails", () => {
   });
 
   it("n'envoie rien quand le site s'en charge", () => {
-    assert.deepEqual(gas.post("book", booking({ emails: false })), { ok: true, reference: "BA-7K3QX", corrected: false, emailSent: false });
+    assert.deepEqual(gas.post("book", booking({ emails: false })), { ok: true, reference: "BA-7K3QX", version: 0, corrected: false, duplicate: false, emailSent: false });
     assert.equal(gas.calendar.events.length, 1);
     assert.equal(gas.mails.length, 0);
   });
 
   it("un e-mail en échec ne fait pas échouer la réservation", () => {
     gas.state.mailFails = true;
-    assert.deepEqual(gas.post("book", booking()), { ok: true, reference: "BA-7K3QX", corrected: false, emailSent: false });
+    assert.deepEqual(gas.post("book", booking()), { ok: true, reference: "BA-7K3QX", version: 0, corrected: false, duplicate: false, emailSent: false });
     assert.equal(gas.calendar.events.length, 1);
     assert.ok(!gas.logs.join("\n").includes("anne@example.com"));
   });

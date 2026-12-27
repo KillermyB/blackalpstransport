@@ -56,7 +56,6 @@ function fit(name: HTMLElement, largest: number) {
   }
 }
 
-const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 /** Certaines écritures sont plus hautes que l'alphabet latin, ou se lisent de droite à gauche. */
 const script = (text: string) =>
   /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u.test(text) ? "sign-latin"
@@ -87,7 +86,7 @@ export function Sign({ sign, largest = 19, writing, children }: { sign: SignText
   const [from, to] = writing ? [caretOnBoard(name ? sign.name : "", writing.start), caretOnBoard(name ? sign.name : "", writing.end)] : [];
   const key = `${lines.join("\n")}\n${under}`;
 
-  useBeforePaint(() => {
+  useLayoutEffect(() => {
     if (written.current) fit(written.current, largest);
   }, [key, largest]);
   useEffect(() => {

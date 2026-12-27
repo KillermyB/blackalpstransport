@@ -1,4 +1,4 @@
-import { formatDate, formatTime, toZurich, type LocalDate } from "@/components/booking/dates";
+import { formatDate, formatTime, nightNote, toZurich, type LocalDate } from "@/components/booking/dates";
 import { international } from "@/lib/booking/phone";
 import type { AskedTime, MailLeg, RequestState, TripMail } from "@/lib/email/types";
 import { vehicleById } from "@/lib/fleet";
@@ -13,6 +13,11 @@ export const dayOf = (iso: string) => formatDate(at(iso).date);
 export const timeOf = (iso: string) => formatTime(at(iso).time);
 /** « samedi 9 janvier 2027 à 8 h 15 » */
 export const momentOf = (iso: string) => `${dayOf(iso)} à\u00A0${timeOf(iso)}`;
+/** « , dans la nuit de vendredi à samedi » avant 5 h du matin ; vide sinon. */
+export const nightOf = (iso: string) => {
+  const night = nightNote(at(iso).date, at(iso).time);
+  return night && `, ${night}`;
+};
 
 const utcDay = (d: LocalDate) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
 
@@ -62,7 +67,7 @@ const summary = (t: TripMail) =>
     .map((l) => {
       const label = t.trajets.length > 1 ? (l.sens === "aller" ? "Aller\u00A0: " : "Retour\u00A0: ") : "";
       const where = l.arrivee ? `${l.depart} → ${l.arrivee}` : `mise à disposition depuis ${l.depart}`;
-      return `${label}${momentOf(l.debut)}, ${where}`;
+      return `${label}${momentOf(l.debut)}${nightOf(l.debut)}, ${where}`;
     })
     .join("\n");
 

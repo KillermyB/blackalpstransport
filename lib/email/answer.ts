@@ -132,7 +132,7 @@ async function scheduleReminders(key: string, trip: TripMail, note: string, now:
 }
 
 async function confirm(request: Request, { cree, print }: Token, trip: TripMail, demande: AskedTime[], key: string, note: string): Promise<Outcome> {
-  const calendar = Buffer.from(confirmedCalendar(trip, cree), "utf8").toString("base64");
+  const calendar = Buffer.from(confirmedCalendar(trip, cree, demande), "utf8").toString("base64");
   const sent = await sendEmail(
     { ...toClient(trip, trajetConfirme(trip, { note, demande })), attachments: [{ filename: "trajet-black-alps.ics", content: calendar }] },
     { key: `${key}/reponse`, label: "confirmation au client" },
@@ -183,12 +183,15 @@ async function cancel({ trip, rappels }: Token, key: string, note: string, done:
   return { ok: true, etat: "annule", trip, ...(sent.ok ? { emailClient: true } : { deja: true }), rappel, agenda };
 }
 
-/** Exécute une action de la page /demande. Le jeton est déjà ouvert et vérifié. */
-export async function answerRequest(request: Request, token: Token, action: Exclude<RequestAction, "lire">, note: string): Promise<Outcome> {
+const isPast = (trip: TripMail) => trip.trajets.every((l) => Date.parse(l.debut) < Date.now());
+
+/** Exécute une action de la page /demande. Le jeton est déjà ouvert et vérifié. `seen` : les heures que la page montrait. */
+export async function answerRequest(request: Request, token: Token, action: Exclude<RequestAction, "lire">, note: string, seen?: string[]): Promise<Outcome> {
   const key = requestKey(token);
   const { etat, event, kept, corrected } = await currentState(token);
 
   if (action === "annuler") {
+    if (token.etat === "confirme" && etat !== "annule" && isPast(token.trip)) return { ok: false, reason: "past" };
     if (token.etat === "confirme") return cancel(token, key, note, etat === "annule");
     return etat === "refuse" || etat === "annule" ? already(token.trip, { etat }) : { ok: false, reason: "wrong_link" };
   }
@@ -196,7 +199,11 @@ export async function answerRequest(request: Request, token: Token, action: Excl
   if (corrected) return { ok: false, reason: "corrected" };
 
   const { trip, demande } = atCalendarTimes(token.trip, event);
-  if (trip.trajets.every((l) => Date.parse(l.debut) < Date.now())) return { ok: false, reason: "past" };
+  if (isPast(trip)) return { ok: false, reason: "past" };
   // Un refus répond à ce que le client a demandé, une confirmation dit l'heure retenue.
-  return action === "confirmer" ? confirm(request, token, trip, demande, key, note) : decline(token, key, note);
+  if (action === "refuser") return decline(token, key, note);
+  // Agenda lent à l'ouverture, ou trajet déplacé depuis : l'entreprise voit cette heure avant que le client ne la reçoive.
+  if (seen && trip.trajets.some((l, i) => l.debut !== seen[i]))
+    return event ? { ok: true, etat, trip, ...(demande.length > 0 && { demande }) } : { ok: false, reason: "not_sent" };
+  return confirm(request, token, trip, demande, key, note);
 }

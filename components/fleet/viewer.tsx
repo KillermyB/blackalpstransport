@@ -58,7 +58,7 @@ const within = (at: number, start: number, size: number, screen: number) =>
 export function Viewer() {
   const [shown, setShown] = useState<Shown | null>(null);
   const [index, setIndex] = useState(0);
-  /** Photos vues de près : elles débordent de l'écran et se déplacent. Un clic passe de l'un à l'autre. */
+  /** Photo vue de près : elle déborde de l'écran et se déplace. Un clic l'agrandit, un autre la rend entière. */
   const [near, setNear] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -74,28 +74,19 @@ export function Viewer() {
   const press = useRef<{ x: number; y: number; moved: boolean; outside: boolean; from?: { x: number; y: number } } | null>(null);
   /** Souris : la photo que l'on tire de côté suit la main. */
   const grip = useRef<{ x: number; left: number; trail: [number, number][] } | null>(null);
-  /** Place de chaque photo vue de près. */
-  const spots = useRef<{ x: number; y: number; scale: number }[]>([]);
+  /** Place de la photo vue de près. */
+  const spot = useRef({ x: 0, y: 0, scale: 1 });
 
   const frameAt = (i: number) => track.current?.children[i]?.firstElementChild as HTMLElement | undefined;
 
-  const place = useCallback((i: number, x: number, y: number, scale = spots.current[i].scale) => {
-    const frame = frameAt(i)!;
+  const place = (x: number, y: number, scale = spot.current.scale) => {
+    const frame = frameAt(index)!;
     const slide = frame.parentElement!;
     x = within(x, frame.offsetLeft, frame.offsetWidth * scale, slide.clientWidth);
     y = within(y, frame.offsetTop, frame.offsetHeight * scale, slide.clientHeight);
-    spots.current[i] = { x, y, scale };
+    spot.current = { x, y, scale };
     frame.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-  }, []);
-
-  /** Toutes les photos passent de près, centrées sur ce que leur vignette montrait. */
-  const spread = useCallback((items: Item[]) => items.forEach((item, i) => {
-    const frame = frameAt(i)!;
-    const { box, drawn, left, top } = crop(item);
-    const scale = nearScale(frame, item);
-    const zoom = (frame.offsetWidth * scale) / drawn;
-    place(i, innerWidth / 2 - (left + box.width / 2) * zoom - frame.offsetLeft, innerHeight / 2 - (top + box.height / 2) * zoom - frame.offsetTop, scale);
-  }), [place]);
+  };
 
   const open = useCallback((link: HTMLElement) => {
     const section = link.closest("section")!;
@@ -118,16 +109,12 @@ export function Viewer() {
     Object.assign(page.style, { scrollbarGutter: innerWidth > page.clientWidth ? "stable" : "", overflow: "hidden" });
     track.current!.scrollTo({ left: at * track.current!.clientWidth, behavior: "instant" });
     const frame = frameAt(at)!;
-    // Agrandir agrandit toujours : si la photo entière devait être plus petite que dans la page, on l'ouvre de près.
-    const small = frame.offsetWidth < crop(items[at]).drawn;
-    if (small) spread(items);
-    setNear(small);
     if (!still()) {
-      frame.animate([onThumb(frame, items[at]), { transform: frame.style.transform || "none", clipPath: "inset(0px round 0px)", opacity: 1 }], { duration: 420, easing: EASE });
+      frame.animate([onThumb(frame, items[at]), { transform: "none", clipPath: "inset(0px round 0px)", opacity: 1 }], { duration: 420, easing: EASE });
       for (const el of [ground.current!, ui.current!]) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
     }
     if (!soft(items[at])) link.setAttribute("data-away", "");
-  }, [spread]);
+  }, []);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -202,24 +189,23 @@ export function Viewer() {
     setShown(null);
   };
 
-  /** De près, le point visé reste sous le doigt ; un second clic rend les photos entières. */
+  /** De près, le point visé reste sous le doigt ; un second clic rend la photo entière. */
   const look = (x = innerWidth / 2, y = innerHeight / 2) => {
     const frame = frameAt(index);
     if (!shown || !frame || leaving.current) return;
     const from = getComputedStyle(frame).transform;
     frame.getAnimations().forEach((a) => a.cancel());
-    if (near) shown.items.forEach((_, i) => (frameAt(i)!.style.transform = ""));
+    if (near) frame.style.transform = "";
     else {
       const box = frame.getBoundingClientRect();
-      spread(shown.items);
-      const { scale } = spots.current[index];
-      place(index, (x - box.left) * (1 - scale), (y - box.top) * (1 - scale));
+      const scale = nearScale(frame, shown.items[index]);
+      place((x - box.left) * (1 - scale), (y - box.top) * (1 - scale), scale);
     }
     setNear(!near);
     if (!still()) frame.animate([{ transform: from }, { transform: frame.style.transform || "none" }], { duration: 360, easing: EASE });
   };
   /** Déplace la photo vue de près. */
-  const nudge = (dx: number, dy: number) => place(index, spots.current[index].x + dx, spots.current[index].y + dy);
+  const nudge = (dx: number, dy: number) => place(spot.current.x + dx, spot.current.y + dy);
 
   /** Le calage du défilement est suspendu pendant qu'on tire à la souris ; il revient une fois la photo arrêtée. */
   const settle = (at: number) => {
@@ -232,6 +218,7 @@ export function Viewer() {
 
   const go = (to: number) => {
     if (!shown || !track.current || leaving.current || to < 0 || to >= shown.items.length) return;
+    if (near) look();
     goal.current = to;
     track.current.scrollTo({ left: to * track.current.clientWidth, behavior: still() ? "instant" : "smooth" });
   };
@@ -242,6 +229,11 @@ export function Viewer() {
     const at = Math.min(shown.items.length - 1, Math.max(0, Math.round(el.scrollLeft / el.clientWidth)));
     settle(at);
     if (at === index) return;
+    // Un clic pendant le passage d'une photo à l'autre : celle qui s'en va redevient entière.
+    if (near) {
+      frameAt(index)!.style.transform = "";
+      setNear(false);
+    }
     setIndex(at);
     // La page suit derrière, pour que la photo retrouve sa place à la fermeture.
     shown.items.forEach((item, i) => item.thumb.toggleAttribute("data-away", i === at && !soft(item)));
@@ -296,7 +288,7 @@ export function Viewer() {
       return;
     }
     press.current = { x: e.clientX, y: e.clientY, moved: false, outside: !(e.target as Element).closest(".viewer-frame") };
-    if (near) return void (press.current.from = spots.current[index]);
+    if (near) return void (press.current.from = spot.current);
     frameAt(index)?.getAnimations().forEach((a) => a.finish());
     if (e.pointerType === "mouse") grip.current = { x: e.clientX, left: track.current!.scrollLeft, trail: [] };
     else drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dy: 0, active: false, trail: [] };
@@ -313,7 +305,7 @@ export function Viewer() {
       if (grip.current) track.current!.style.scrollSnapType = "none";
     }
     if (near) {
-      if (p?.moved && p.from) place(index, p.from.x + e.clientX - p.x, p.from.y + e.clientY - p.y);
+      if (p?.moved && p.from) place(p.from.x + e.clientX - p.x, p.from.y + e.clientY - p.y);
       return;
     }
     const g = grip.current;
@@ -411,7 +403,7 @@ export function Viewer() {
                     {Math.abs(i - index) <= 1 && (
                       <Image
                         src={src} alt="" fill draggable={false} loading="eager" quality={82}
-                        sizes={near ? "180vw" : `(min-width: 1024px) ${width > height ? 84 : 47}vw, 100vw`}
+                        sizes={near && i === index ? "180vw" : `(min-width: 1024px) ${width > height ? 84 : 47}vw, 100vw`}
                       />
                     )}
                   </div>
