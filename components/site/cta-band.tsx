@@ -6,6 +6,7 @@ import { DestinationLine } from "./destination-line";
 /**
  * Dernier appel avant le pied de page (fond noir continu avec celui-ci).
  * Sans titre, la bande pose sa question et donne la ligne pour y répondre.
+ * `call` : la phrase invite à appeler, le téléphone est donc le bouton blanc, à toutes les tailles.
  */
 export function CtaBand({
   title,
@@ -14,9 +15,11 @@ export function CtaBand({
     : "Commencez par le lieu. Nous vérifions la disponibilité et vous donnons le prix.",
   href = "/reservation",
   action = "Réserver un trajet",
-}: { title?: string; text?: string; href?: string; action?: string }) {
+  call = false,
+}: { title?: string; text?: string; href?: string; action?: string; call?: boolean }) {
   const phone = (
-    <ButtonLink href={telHref} variant="ghost" className="nums">
+    // Dès que l'en-tête affiche le numéro (40rem), le bouton le répéterait.
+    <ButtonLink href={telHref} variant={call ? "snow" : "ghost"} className={`nums ${call ? "" : "sm:hidden"}`}>
       <Phone aria-hidden size={18} strokeWidth={1.5} /> <span className="sr-only">Appeler le </span>{site.phone}
     </ButtonLink>
   );
@@ -29,9 +32,10 @@ export function CtaBand({
             <div className="lg:col-span-5 xl:col-start-8">
               <p className="lead max-w-[44ch] text-neige/80">{text}</p>
               {title && (
-                <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow lg:max-xl:[&>*]:px-4">
-                  <ButtonLink href={href} variant="snow">{action}</ButtonLink>
-                  {phone}
+                <div className="mt-8 flex flex-wrap gap-3 max-sm:[&>*]:grow">
+                  {call && phone}
+                  <ButtonLink href={href} variant={call ? "ghost" : "snow"}>{action}</ButtonLink>
+                  {!call && phone}
                 </div>
               )}
             </div>

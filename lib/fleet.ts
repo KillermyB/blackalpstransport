@@ -1,5 +1,3 @@
-import type { PhotoName } from "./media";
-
 export type VehicleId = "classe-s" | "classe-v" | "sprinter" | "pmr";
 
 export type Vehicle = {
@@ -11,7 +9,6 @@ export type Vehicle = {
   maxPassengers: number;
   /** Texte de capacité affiché ; seulement ce que l’entreprise annonce. */
   capacity: string;
-  photos: PhotoName[];
 };
 
 /**
@@ -28,27 +25,24 @@ export const fleet: Vehicle[] = [
       "Sièges en cuir clair matelassé et écrans à l’arrière. Pour un rendez-vous d’affaires, un mariage ou un transfert à l’aéroport.",
     maxPassengers: 3,
     capacity: "Jusqu’à 3\u00A0passagers",
-    photos: ["s-lac", "s-interieur-arriere", "s-face", "s-route", "s-volant"],
   },
   {
     id: "classe-v",
     name: "Mercedes Classe V",
     tagline: "Le van, pour une famille ou une équipe",
     description:
-      "Des sièges individuels en cuir, un plafond étoilé et de la place pour les bagages ou les skis.",
+      "Des sièges individuels en cuir et un plafond étoilé.",
     maxPassengers: 7,
     capacity: "Jusqu’à 7\u00A0passagers",
-    photos: ["v-automne-face", "v-ciel-etoile", "v-interieur-clair", "v-hiver", "v-ciel-bleu"],
   },
   {
     id: "sprinter",
     name: "Mercedes Sprinter",
     tagline: "Le minibus, pour partir tous ensemble",
     description:
-      "Seize places et des sièges en cuir matelassé. Tout le groupe voyage dans le même véhicule, à l’aller comme au retour.",
+      "Jusqu’à 16\u00A0passagers, sur des sièges en cuir matelassé.",
     maxPassengers: 16,
     capacity: "Jusqu’à 16\u00A0passagers",
-    photos: ["sprinter-coteaux", "sprinter-interieur", "sprinter-prairie", "sprinter-foret", "sprinter-montagnes"],
   },
   {
     id: "pmr",
@@ -58,8 +52,9 @@ export const fleet: Vehicle[] = [
       "Une plateforme homologuée pour fauteuil roulant à l’arrière et une porte latérale avec marchepied.",
     maxPassengers: 7,
     capacity: "Accès en fauteuil roulant",
-    photos: ["pmr-rampe", "pmr-lateral", "pmr-exterieur"],
   },
 ];
 
 export const vehicleById = (id: VehicleId) => fleet.find((v) => v.id === id)!;
+/** « Classe S », « Sprinter » : le nom sans la marque, d'un seul tenant. */
+export const shortName = (id: VehicleId) => vehicleById(id).name.replace("Mercedes ", "").replace("Classe ", "Classe\u00A0");

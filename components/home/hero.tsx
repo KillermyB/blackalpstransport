@@ -3,12 +3,15 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { photo } from "@/lib/media";
 import { HeroLights, HeroNight } from "./hero-lights";
+import localFont from "next/font/local";
 import "./hero.css";
+
+const etroit = localFont({ src: "../../app/fonts/archivo-etroit.woff2", weight: "500", declarations: [{ prop: "font-stretch", value: "62%" }], variable: "--font-etroit", display: "swap", adjustFontFallback: false });
 
 const lines = [
   { href: "/last-minute", title: "Last Minute", text: "Jusqu’à 50\u00A0% sur une sélection de trajets" },
-  { href: "/flotte", title: "La flotte", text: "De la berline au minibus de 16\u00A0places" },
-  { href: "/notre-histoire", title: "Notre histoire", text: "Du père à la\u00A0fille, en\u00A02026" },
+  { href: "/flotte", title: "La flotte", text: "Jusqu’à 16\u00A0passagers" },
+  { href: "/notre-histoire", title: "Notre histoire", text: "Du père à la\u00A0fille" },
 ];
 
 /**
@@ -29,7 +32,7 @@ export function Hero() {
   });
 
   return (
-    <section className="une bg-laque text-neige" suppressHydrationWarning>
+    <section className={`une bg-laque text-neige ${etroit.variable}`} suppressHydrationWarning>
       <HeroNight />
       <picture>
         <source media="(max-aspect-ratio: 1/1)" srcSet={tallSet} sizes="max(100vw, 61.3vh)" />

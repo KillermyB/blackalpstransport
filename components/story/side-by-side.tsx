@@ -9,12 +9,12 @@ export function SideBySide() {
           J’ai travaillé des années{" "}
           <span className="lg:block lg:pl-[calc((100%+3rem)/3)]">à ses côtés</span>
         </h2>
-        <div className="-mx-[clamp(1.25rem,4vw,4rem)] mt-10 grid grid-cols-2 gap-1 lg:order-2 lg:col-span-8 lg:col-start-5 lg:mx-0 lg:mt-12">
+        <div className="mt-10 grid grid-cols-2 gap-2 sm:gap-4 lg:order-2 lg:col-span-8 lg:col-start-5 lg:mt-12">
           <figure>
-            <Photo name="s-volant" focus="30% 62%" sizes="(max-width: 1023px) 50vw, 31vw" className="aspect-[3/4.4] lg:aspect-[3/3.9]" />
+            <Photo name="s-volant" focus="30% 62%" sizes="(max-width: 1023px) 50vw, 31vw" className="aspect-[3/4.4] rounded-card lg:aspect-[3/3.9]" />
           </figure>
           <figure>
-            <Photo name="v-siege-vigne" focus="62% 45%" sizes="(max-width: 1023px) 58vw, 36vw" className="aspect-[3/4.4] lg:aspect-[3/3.9]" />
+            <Photo name="v-siege-vigne" focus="62% 45%" sizes="(max-width: 1023px) 58vw, 33vw" className="aspect-[3/4.4] rounded-card lg:aspect-[3/3.9]" />
           </figure>
         </div>
         <div data-reveal className="mt-10 max-w-[38ch] space-y-5 lg:order-1 lg:col-span-4 lg:mb-9 lg:mt-12 lg:self-end">

@@ -1,10 +1,9 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { charterHref, FIRST, hourLabel, hoursOf, LAST, moveEnd, moveStart, returnHref, STEP, steps, type Day } from "./day";
+import { charterHref, FIRST, hourLabel, hoursOf, LAST, moveEnd, moveStart, returnHref, stayEnd, STEP, steps, type Day } from "./day";
 
 const share = (min: number) => `${((min - FIRST) / (LAST - FIRST)) * 100}%`;
 const ticks = [5, 8, 12, 16, 20, 24].map((h) => h * 60);
@@ -22,9 +21,7 @@ function Formula({ name, bar, title, text, href, action }: {
       <div className="day-text">
         <h3 className="display-md">{title}</h3>
         <p className="mt-2 max-w-[44ch] text-neige/80">{text}</p>
-        <ButtonLink href={href} variant="ghost" className="mt-5">
-          {action} <ArrowRight aria-hidden size={18} strokeWidth={1.5} />
-        </ButtonLink>
+        <ButtonLink href={href} variant="ghost" className="mt-5">{action}</ButtonLink>
       </div>
     </div>
   );
@@ -32,15 +29,16 @@ function Formula({ name, bar, title, text, href, action }: {
 
 /** Le visiteur étire sa journée ; les deux formules la suivent, et leurs liens emportent ses heures. */
 export function DayPlanner() {
-  const [day, setDay] = useState<Day>({ start: 8 * 60, end: 17 * 60 + 30 });
+  const [day, setDay] = useState<Day>({ start: 8 * 60, end: 18 * 60 });
   const id = useId();
   const hours = hoursOf(day);
+  const until = hourLabel(stayEnd(day)).toLowerCase();
   const ends = [
     { key: "start", label: "Départ", value: day.start, move: moveStart, options: steps.slice(0, -4) },
     { key: "end", label: "Retour", value: day.end, move: moveEnd, options: steps.slice(4) },
   ] as const;
   const vars = {
-    "--a": share(day.start), "--b": share(day.end), "--long": day.end - day.start,
+    "--a": share(day.start), "--b": share(day.end), "--long": day.end - day.start, "--stay": share(Math.min(LAST, stayEnd(day))),
     // Les deux heures s'écrivent au-dessus de leur poignée, et s'écartent d'elles-mêmes quand la journée est courte.
     "--cols": `minmax(0,${day.start - FIRST}fr) minmax(max-content,${day.end - day.start}fr) minmax(0,${LAST - day.end}fr)`,
   } as CSSProperties;
@@ -85,8 +83,8 @@ export function DayPlanner() {
         />
         <Formula
           name="stay"
-          bar={<span className="day-with"><span>Elle reste avec vous</span></span>}
-          title={<>Mise à disposition, <span aria-live="polite" className="nums whitespace-nowrap">{hours}&nbsp;heures</span></>}
+          bar={<span className="day-with"><span><span className="day-long">Elle reste avec vous </span>jusqu’à&nbsp;{until}</span></span>}
+          title={<>Mise à disposition, <span aria-live="polite" className="nums whitespace-nowrap">{hours}&nbsp;heures<span className="sr-only">, jusqu’à {until}</span></span></>}
           text="Pour plusieurs adresses, ou une fin de journée incertaine."
           href={charterHref(day)}
           action={<span className="nums">Réserver {hours}&nbsp;heures</span>}

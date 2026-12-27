@@ -1,4 +1,6 @@
-import { destinations, type Destination } from "@/lib/routes";
+import { roadFrom, starts } from "@/lib/pickup";
+import { destinations, origin, type Destination } from "@/lib/routes";
+import { normalize } from "./clean";
 import { bookingConfig } from "./config";
 import type { Booking } from "./types";
 
@@ -56,34 +58,37 @@ export function monthRange(month: string): { start: Date; end: Date } | null {
   return start && end ? { start, end } : null;
 }
 
-/** Deux plages se chevauchent ; se toucher bout à bout n'est pas un conflit. */
-export function overlaps(a: { start: Date; end: Date }, b: { start: Date; end: Date }): boolean {
-  return a.start < b.end && b.start < a.end;
-}
+/** Entouré d'espaces : un nom se cherche en mots entiers. */
+const words = (s: string) => ` ${normalize(s)} `;
 
-const normalize = (s: string) =>
-  ` ${s
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim()} `;
+/**
+ * Noms de rue, à retirer avant de chercher la ville : « rue de Lausanne 45 » à
+ * Genève n'est pas à Lausanne. Avec un numéro, tout le nom part ; sans numéro,
+ * le mot qui suit « rue de ».
+ */
+const STREET = " (?:rue|avenue|av|route|rte|chemin|ch|quai|place|boulevard|bd|passage|impasse)";
+const streets = new RegExp(`(?:${STREET}(?: \\p{L}+)*? \\d+\\p{L}?|${STREET} (?:de la|de l|du|des|de|d) \\p{L}+| \\p{L}+ stra(?:ss|ß)e)(?= )`, "gu");
+/** « Rue de Genève », seule : le nom de la rue est le seul indice, on le garde. */
+const withoutStreets = (s: string) => {
+  const rest = s.split(/[,;\n]/).map((part) => words(part).replace(streets, "")).join(" ");
+  return /\p{L}/u.test(rest) ? ` ${normalize(rest)} ` : words(s);
+};
 
 /** Villes du point de départ habituel : les temps de route sont comptés depuis Granges. */
 const homeTowns = ["granges", "sierre", "sion"];
 
-type Place = { home: boolean; destination?: Destination };
+type Place = { home: boolean; /** Granges même, d'où partent les kilomètres et les durées de lib/routes.ts */ origin?: boolean; destination?: Destination };
 
 /**
- * Reconnaît une saisie libre. La ville se trouve à la fin d'une adresse
- * (« Avenue de Sion 4, Genève ») : le dernier nom reconnu l'emporte, puis le plus long.
+ * Reconnaît une saisie libre. Une fois les noms de rue retirés, la ville se
+ * trouve à la fin d'une adresse : le dernier nom reconnu l'emporte, puis le plus long.
  */
 function locate(input: string): Place {
-  const text = normalize(input);
+  const text = withoutStreets(input);
   let best = { end: -1, length: 0 };
   let place: Place = { home: false };
   const consider = (name: string, found: Place) => {
-    const word = normalize(name);
+    const word = words(name);
     if (!word.trim()) return;
     const at = text.lastIndexOf(word);
     if (at < 0) return;
@@ -95,9 +100,9 @@ function locate(input: string): Place {
       place = found;
     }
   };
-  for (const town of homeTowns) consider(town, { home: true });
+  for (const town of homeTowns) consider(town, { home: true, origin: town === normalize(origin.name) });
   for (const destination of destinations) {
-    const home = homeTowns.some((town) => normalize(destination.name).includes(` ${town} `));
+    const home = homeTowns.some((town) => words(destination.name).includes(` ${town} `));
     for (const name of [destination.name, ...destination.aliases]) consider(name, { home, destination });
   }
   return place;
@@ -113,23 +118,45 @@ export function matchDestination(depart: string, arrivee: string): Destination |
   return found.sort((a, b) => b.minutes - a.minutes)[0];
 }
 
-/** Durée estimée d'un trajet, en minutes ; valeur par défaut quand la route est inconnue. */
-export function tripMinutes(depart: string, arrivee: string): number {
-  return matchDestination(depart, arrivee)?.minutes ?? bookingConfig.defaultMinutes;
+/** Deux lieux de lib/routes.ts, différents. */
+function ends(depart: string, arrivee: string): [Destination, Destination] | undefined {
+  const [from, to] = [locate(depart).destination, locate(arrivee).destination];
+  return from && to && from !== to ? [from, to] : undefined;
 }
+
+const isStation = (d: Destination) => starts.some((s) => s.route === d);
+
+/**
+ * Distance et durée à annoncer : la route depuis ou vers Granges, ou celle d'une station à la
+ * plaine, comme sur /voyage-et-loisirs. Rien ailleurs, même à Sion ou à Sierre : les kilomètres
+ * comptés depuis Granges y seraient faux.
+ */
+export function knownRoad(depart: string, arrivee: string): Pick<Destination, "km" | "minutes"> | undefined {
+  const both = ends(depart, arrivee);
+  if (both) return isStation(both[0]) !== isStation(both[1]) ? roadFrom({ route: both[0] }, both[1]) : undefined;
+  const [from, to] = [locate(depart), locate(arrivee)];
+  return from.origin ? to.destination : to.origin ? from.destination : undefined;
+}
+
+/** Durée connue d'un trajet, en minutes. Sion et Sierre comptent ici comme Granges : c'est assez juste pour l'agenda. */
+export function knownMinutes(depart: string, arrivee: string): number | undefined {
+  const both = ends(depart, arrivee);
+  return both ? roadFrom({ route: both[0] }, both[1]).minutes : matchDestination(depart, arrivee)?.minutes;
+}
+
+/** Durée à bloquer dans l'agenda ; valeur par défaut quand la route est inconnue. */
+export const tripMinutes = (depart: string, arrivee: string): number => knownMinutes(depart, arrivee) ?? bookingConfig.defaultMinutes;
 
 /**
  * Trajet à vide, en minutes : la voiture part de Granges et y revient. Après
  * Granges → Genève elle est encore sur la route du retour ; avant Genève → Granges,
- * elle est déjà partie. Zéro quand la route est inconnue.
+ * elle est déjà partie ; pour Verbier → Genève, les deux. Zéro quand la route est inconnue.
  */
 export function emptyRun(depart: string, arrivee: string): { before: number; after: number } {
-  const destination = matchDestination(depart, arrivee);
-  const minutes = destination?.minutes ?? 0;
-  const from = locate(depart);
-  // Sion Aéroport est à la fois proche de Granges et une destination.
-  const outward = from.home && from.destination !== destination;
-  return outward || !destination ? { before: 0, after: minutes } : { before: minutes, after: 0 };
+  const both = ends(depart, arrivee);
+  if (both) return { before: both[0].minutes, after: both[1].minutes };
+  const minutes = matchDestination(depart, arrivee)?.minutes ?? 0;
+  return locate(depart).destination ? { before: minutes, after: 0 } : { before: 0, after: minutes };
 }
 
 export type Leg = { sens: "aller" | "retour"; start: Date; end: Date; depart: string; arrivee: string; before: number; after: number };
@@ -153,9 +180,8 @@ export function planTrip(
     return { ok: false, code: "too_soon", fields: { date: "Ce départ est trop proche pour une réservation en ligne." } };
   if (start.getTime() > latest) return invalid({ date: tooFar });
 
-  const known = matchDestination(b.depart, b.arrivee);
-  const minutes =
-    b.type === "mise-a-disposition" && b.dureeHeures ? b.dureeHeures * 60 : (known?.minutes ?? bookingConfig.defaultMinutes);
+  const known = knownMinutes(b.depart, b.arrivee);
+  const minutes = b.type === "mise-a-disposition" && b.dureeHeures ? b.dureeHeures * 60 : (known ?? bookingConfig.defaultMinutes);
   const outbound: Leg = {
     sens: "aller",
     start,

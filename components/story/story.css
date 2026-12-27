@@ -26,13 +26,25 @@
 
 /* Téléphone couché : le titre reste sous l'en-tête et sous le visage d'Emi. */
 @media (max-width: 63.99rem) and (max-height: 32rem) and (orientation: landscape) {
-  .cover-title { font-size: 4.25rem; }
+  .cover-title { font-size: min(4.25rem, 17.5vw); }
   .cover-title br { display: none; }
   .cover-shade { background: linear-gradient(to top, var(--color-laque), rgb(10 10 10 / 0.7) 40%, rgb(10 10 10 / 0.5) 62%, transparent 82%); }
   .cover-photo { --clear: 6.5rem; height: 24rem; }
 }
 
+/* Petite fenêtre d'ordinateur : deux lignes, sous le visage d'Emi. */
+@media (min-width: 48rem) and (max-width: 63.99rem) and (min-height: 32.01rem) and (max-height: 46rem) and (orientation: landscape) {
+  .cover-title { font-size: 8.6vw; }
+  .cover-title br { display: none; }
+  .cover-photo { --clear: 6rem; height: calc(100svh - 6rem); }
+}
+
+/* Le père : même fondu, dans l'autre sens. */
+.father-photo { aspect-ratio: 1; background: none; mask-image: linear-gradient(transparent, #000 16%, #000 80%, transparent); }
+
 /* Fin de page : la photo naît du noir de la section d'avant et s'éteint sous la phrase. */
+/* Une photo sur toute la largeur ne dépasse jamais l'écran. */
+@media (min-width: 48rem) and (max-width: 63.99rem) { .father-photo { width: 100%; max-height: calc(100svh - 6rem); } }
 .closing-photo { aspect-ratio: 4 / 5; background: none; mask-image: linear-gradient(transparent, #000 20%, #000 76%, transparent 98%); }
 .closing-words {
   position: relative;
@@ -63,6 +75,15 @@
 @media (min-width: 64rem) {
   .cover { height: clamp(40rem, 100svh, 66rem); }
   .cover-title { font-size: min(8.2vw, 7.4rem); }
-  .cover-shade { background: linear-gradient(to top, rgb(10 10 10 / 0.9), rgb(10 10 10 / 0.66) 26%, rgb(10 10 10 / 0) 46%); }
-  .cover-photo { --clear: 6.75rem; height: auto; }
+  .cover-shade { background: linear-gradient(to top, var(--color-laque) 2%, rgb(10 10 10 / 0.66) 26%, rgb(10 10 10 / 0) 46%); }
+  /* La photo sort du noir par la gauche : le titre la traverse sans accroc. */
+  .cover-photo { --clear: 6.75rem; height: auto; mask-image: linear-gradient(to right, transparent, #000 32%); }
+  .father-photo {
+    aspect-ratio: 1 / 0.92;
+    mask-image: linear-gradient(transparent, #000 16%, #000 78%, transparent), linear-gradient(to left, transparent, #000 36%);
+    mask-composite: intersect;
+  }
 }
+
+/* Sur papier, la phrase sous la photo : le noir qui la portait n'est pas imprimé. */
+@media print { .closing-words { margin-top: 1rem; padding-bottom: 0; } }

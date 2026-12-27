@@ -4,9 +4,11 @@ import { formatDuration } from "@/components/booking/dates";
 import { knownRoute } from "@/components/booking/places";
 import { sample } from "@/components/routes/geometry";
 import { RIDGE_LINE } from "@/components/ui/ridge";
+import { readBoard } from "@/lib/booking/board";
+import { knownRoad } from "@/lib/booking/time";
 import type { TripMail } from "@/lib/email/types";
 import { vehicleById } from "@/lib/fleet";
-import { dayOf, distance, hoursOf, mapsHref, momentOf, people, timeOf } from "./text";
+import { dayOf, distance, hoursOf, mapsHref, momentOf, nightOf, people, timeOf } from "./text";
 
 /** Profil d'altitude de la route demandée, dans le cadre 1200 × 220 de la crête ; la crête du logo sinon. */
 function ridgeOf(trip?: TripMail) {
@@ -45,14 +47,15 @@ function Fact({ label, wide, children }: { label: string; wide?: boolean; childr
 /** Le trajet : l'heure en très grand, puis la route, puis à bord. `as` : niveau du titre dans la page. */
 export function Ride({ trip, now, as: Title, big = false }: { trip: TripMail; now: number; as: "h1" | "h2"; big?: boolean }) {
   const [out, back] = trip.trajets;
-  const route = out.arrivee ? knownRoute(out.depart, out.arrivee) : undefined;
+  const { panneau } = readBoard(trip.message);
+  const road = knownRoad(out.depart, out.arrivee);
   const chartered = trip.type === "mise-a-disposition";
   const place = out.depart.length + out.arrivee.length > 90 ? "text-[1.0625rem] font-medium leading-snug" : "text-[1.25rem] font-medium leading-snug lg:text-[1.5rem]";
   return (
     <div className="@container min-w-0">
       <Title>
         <span className={`flex flex-wrap gap-x-2.5 font-medium leading-snug ${big ? "text-[1.1875rem] lg:text-[1.5rem]" : ""}`}>
-          <span className="first-letter:uppercase inline-block">{dayOf(out.debut)}</span>{" "}
+          <span className="first-letter:uppercase inline-block">{dayOf(out.debut)}{nightOf(out.debut)}</span>{" "}
           <span className={`font-normal ${soft}`}>{distance(out.debut, now) || "déjà passé"}</span>
         </span>{" "}
         <span
@@ -82,13 +85,13 @@ export function Ride({ trip, now, as: Title, big = false }: { trip: TripMail; no
         {back && (
           <>
             <dt className={`small ${soft}`}>Retour</dt>
-            <dd className="nums font-medium leading-snug first-letter:uppercase">{momentOf(back.debut)}</dd>
+            <dd className="nums font-medium leading-snug first-letter:uppercase">{momentOf(back.debut)}{nightOf(back.debut)}</dd>
           </>
         )}
       </dl>
       {out.arrivee && !chartered && (
         <p className={`flex flex-wrap items-center gap-x-4 ${soft}`}>
-          {route && <span className="nums small">{route.km}&nbsp;km, {formatDuration(route.minutes)} sans trafic</span>}
+          {road && <span className="nums small">{road.km}&nbsp;km, {formatDuration(road.minutes)} sans trafic</span>}
           <a href={mapsHref(out.depart, out.arrivee)} target="_blank" rel="noopener noreferrer" className="small inline-flex min-h-11 items-center gap-2 underline underline-offset-4">
             <Route aria-hidden size={16} strokeWidth={1.5} /> Itinéraire
           </a>
@@ -99,6 +102,7 @@ export function Ride({ trip, now, as: Title, big = false }: { trip: TripMail; no
         <Fact label="Véhicule">{vehicleById(trip.vehicule).name.replace("Mercedes ", "")}</Fact>
         <Fact label={trip.passagers > 1 ? "Passagers" : "Passager"}>{people(trip)}</Fact>
         {trip.vol && <Fact label="Vol ou train">{trip.vol}</Fact>}
+        {panneau && <Fact label="Nom sur le panneau" wide={panneau.length > 24}>{panneau}</Fact>}
         {trip.bagages && <Fact label="Bagages" wide={trip.bagages.length > 40}>{trip.bagages}</Fact>}
       </dl>
     </div>

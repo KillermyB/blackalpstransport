@@ -2,22 +2,24 @@
 
 import { ArrowLeft, ArrowRight, Loader2, MessageCircle } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { knownRoad } from "@/lib/booking/time";
 import type { BookingResponse } from "@/lib/booking/types";
-import { vehicleById } from "@/lib/fleet";
+import { shortName, type VehicleId } from "@/lib/fleet";
 import { site, telHref, whatsappHref } from "@/lib/site";
-import { addDays, formatDate, formatDateShort, formatDuration, formatTime, fromZurich, monthOf, toZurich, type LocalDate } from "./dates";
+import { addDays, formatDate, formatDateShort, formatDuration, formatTime, fromZurich, isRealDate, monthOf, nightNote, toZurich, type LocalDate } from "./dates";
 import { DayPicker } from "./day-picker";
 import {
-  draftStorage, emptyContact, emptyDraft, firstError, groupErrors, mergeDraft, patchDraft, readDraft, schemaErrors, sentStorage, toInput, whatsappMessage,
-  type Contact, type Draft, type Errors, type FieldName,
+  draftStorage, emptyContact, emptyDraft, firstError, groupErrors, handoffStorage, mergeDraft, patchDraft, readDraft, routeText, schemaErrors, sentStorage, theVehicle, toInput,
+  vehicleOptions, whatsappMessage, type Contact, type Draft, type Errors, type FieldName, type Sent,
 } from "./draft";
-import { fieldId, PhoneLink, Stepper } from "./fields";
+import { errorId, fieldId, PhoneLink, Stepper } from "./fields";
 import { HourPicker } from "./hour-picker";
 import { Confirmation, Fallback, Handoff, Refused } from "./outcome";
-import { dayStatus, outboundRules, returnRules, scheduleErrors, slotStatus, snapTime, type Rules } from "./schedule";
-import { draftRoute, RouteRail } from "./route-rail";
+import { roadEnd } from "./places";
+import { dayStatus, outboundRules, returnRules, scheduleErrors, shownDays, slotStatus, snapTime, withFreeVehicle, type Rules } from "./schedule";
+import { RouteRail } from "./route-rail";
 import { SectionContact } from "./section-contact";
 import { SectionGroup } from "./section-group";
 import { SectionTrip } from "./section-trip";
@@ -29,24 +31,36 @@ type Submission =
   | { state: "idle" }
   | { state: "sending" }
   /** Le trajet tel qu'il est parti ; l'adresse manque si la page a été rechargée depuis */
-  | { state: "done"; reference: string; draft: Draft; emailSent: boolean; email?: string }
-  /** Message ouvert dans WhatsApp */
-  | { state: "handoff" }
+  | ({ state: "done"; email?: string } & Sent)
+  /** Message ouvert dans WhatsApp, avec ce trajet */
+  | { state: "handoff"; draft: Draft }
   | { state: "failed" }
   | { state: "refused"; message: string };
 
 const SENT = "envoyee";
 const STEP = "etape";
+/** L'écran « prêt dans WhatsApp » a sa propre adresse, comme une question. */
+const HANDOFF = "whatsapp";
+type Place = Step | typeof HANDOFF;
 const TITLE_ID = "b-titre";
-const urlOf = (step: Step) => window.location.pathname + (step === "trajet" ? "" : `?${STEP}=${step}`);
+const nameOf = (place: Place) => (place === "trajet" ? null : place);
+const urlOf = (place: Place) => window.location.pathname + (place === "trajet" ? "" : `?${STEP}=${place}`);
 
 const noSubscription = () => () => {};
-type Props = { initial: Partial<Draft>; /** L'agenda Google est relié */ linked: boolean; /** Heure du serveur, pour que son rendu et celui du navigateur concordent */ serverNow: number };
+type Props = { /** L'agenda Google est relié */ linked: boolean };
 
-/** Le brouillon vit dans le navigateur : il est lu une fois la page active. */
+/** Le brouillon et les valeurs du lien sont lus une fois la page active. */
 export function BookingForm(props: Props) {
   const active = useSyncExternalStore(noSubscription, () => true, () => false);
-  return <Flow key={active ? "actif" : "serveur"} {...props} active={active} />;
+  return active ? <Live {...props} /> : <Flow {...props} initial={{}} params={noParams} active={false} />;
+}
+const noParams = new URLSearchParams();
+const fromLink = ["depart", "arrivee", "panneau", "date", "heure", "passagers", "fauteuils", "vehicule", "type", "dureeHeures", "retourDate", "retourHeure"];
+
+function Live(props: Props) {
+  const params = useSearchParams();
+  const [initial] = useState(() => readDraft(Object.fromEntries(fromLink.map((k) => [k, params.get(k) ?? undefined])), toZurich(Date.now()).date));
+  return <Flow {...props} initial={initial} params={params} active />;
 }
 
 function startingDraft(link: Partial<Draft>, active: boolean, now: number): Draft {
@@ -83,8 +97,22 @@ function problems(draft: Draft, contact: Contact, live: Errors, linked: boolean)
   return found;
 }
 
+/** Le résumé sous le titre prend une à quatre lignes : sa hauteur est rendue au panneau du nom (booking.css). */
+function detailRoom(el: HTMLParagraphElement | null) {
+  if (!el) return;
+  const watch = new ResizeObserver(() => el.parentElement?.style.setProperty("--detail", `${el.offsetHeight}px`));
+  watch.observe(el);
+  return () => watch.disconnect();
+}
+
 /** Un jour lointain, venu d'un lien ou d'un brouillon, ouvre la liste autour de lui. */
 const cursorFor = (date: string, today: LocalDate) => (date > addDays(today, 13) ? addDays(date, -3) : "");
+
+/** Le jour demandé par le lien ou par le brouillon n'est plus à venir : il a disparu du choix, on le dit. */
+function isPast(params: URLSearchParams, today: LocalDate) {
+  const date = params.get("date") ?? draftStorage.load().date;
+  return typeof date === "string" && isRealDate(date) && date < today;
+}
 
 /** Garde l'heure choisie si elle est encore libre le nouveau jour. */
 const keepTime = (date: LocalDate, time: string, rules: Rules) => {
@@ -92,50 +120,71 @@ const keepTime = (date: LocalDate, time: string, rules: Rules) => {
   return ms !== null && slotStatus(ms, rules) === "free" ? time : "";
 };
 
-function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { active: boolean }) {
-  const params = useSearchParams();
+/** « 1 h » le samedi, c'est la nuit de vendredi à samedi. La nuit d'après, si elle est libre. */
+const nextNight = (date: string, time: string, rules: Rules) => {
+  const next = nightNote(date, time) && addDays(date, 1);
+  return next && next <= rules.last && keepTime(next, time, rules) ? next : "";
+};
+/** La liste avance si le jour n'y est pas encore. */
+const reveal = (cursor: LocalDate | "", rules: Rules, date: LocalDate) =>
+  shownDays(rules, cursor).days.some((d) => d.date === date) ? cursor : addDays(date, -13);
+
+function Flow({ initial, params, linked: linkedAtStart, active }: Props & { initial: Partial<Draft>; params: URLSearchParams; active: boolean }) {
   const sent = params.get(SENT);
   const etape = params.get(STEP);
-  const [now, setNow] = useState(() => (active ? Date.now() : serverNow));
+  const [now, setNow] = useState(() => Date.now());
   const tick = useCallback(() => setNow(Date.now()), []);
   const [early] = useState(() => (active ? typedEarly() : null));
-  const [draft, setDraft] = useState(() => {
+  /** Ce que le visiteur a dit ; `draft`, plus bas, y ajoute le véhicule libre qu'on lui propose. */
+  const [said, setDraft] = useState(() => {
     // Au retour en arrière, Next rend les valeurs du lien d'origine alors que l'adresse ne les porte plus : le brouillon, plus récent, l'emporte.
     const d = startingDraft(!active || (params.toString() && !etape) ? initial : {}, active, now);
     return early ? patchDraft(d, early.trip) : d;
   });
   const [contact, setContact] = useState<Contact>({ ...emptyContact, ...early?.contact });
   const [errors, setErrors] = useState<Errors>({});
+  /** Dernière demande envoyée depuis cet onglet */
+  const [own, setOwn] = useState(() => (active ? sentStorage.load() : null));
   const [submission, setSubmission] = useState<Submission>(() => {
-    const kept = active && sent ? sentStorage.load() : null;
-    return kept ? { state: "done", ...kept } : { state: "idle" };
+    if (own && sent) return { state: "done", ...own };
+    const left = active && etape === HANDOFF ? handoffStorage.load() : null;
+    return left ? { state: "handoff", draft: left } : { state: "idle" };
   });
   const [linked, setLinked] = useState(linkedAtStart);
   const today = toZurich(now).date;
-  const [cursor, setCursor] = useState<LocalDate | "">(() => cursorFor(draft.date, today));
-  const [returnCursor, setReturnCursor] = useState<LocalDate | "">(() => cursorFor(draft.retourDate, today));
+  const [lapsed] = useState(() => active && isPast(params, today));
+  const [cursor, setCursor] = useState<LocalDate | "">(() => cursorFor(said.date, today));
+  const [returnCursor, setReturnCursor] = useState<LocalDate | "">(() => cursorFor(said.retourDate, today));
   const [step, setStep] = useState<Step>(() =>
-    firstStep(draft.type, problems(draft, contact, scheduleErrors(draft, now, []), linkedAtStart), !!(initial.passagers || initial.vehicule), etape));
+    firstStep(said.type, problems(said, contact, scheduleErrors(said, now, []), linkedAtStart), !!initial.passagers, etape === HANDOFF ? "contact" : etape));
   /** Question la plus avancée déjà vue */
   const [reached, setReached] = useState(step);
   const [move, setMove] = useState<"next" | "back">();
   /** Question que porte l'adresse */
   const urlStep = useRef(etape);
   const leap = useRef(0);
+  /** Instant où la question s'est ouverte, et véhicule vu en quittant la sienne */
+  const openedAt = useRef(-Infinity);
+  const seen = useRef<VehicleId>(null);
+  /** La souris est restée sur « Continuer » d'une question à l'autre : le survol attend qu'elle revienne */
+  const [held, setHeld] = useState(false);
 
-  const wasSent = useRef(submission.state === "done");
   const focusNext = useRef<FieldName | "titre" | null>(early?.focus ?? null);
+  /** La question vient de changer : elle se lit depuis le haut */
+  const turned = useRef(false);
   const [focusRound, setFocusRound] = useState(0);
 
   // Les mois des jours montrés et des jours choisis.
-  const roundTrip = draft.type === "aller-retour";
-  const shownDays = [today, cursor, draft.date, ...(roundTrip ? [returnCursor, draft.retourDate] : [])].filter(Boolean);
-  const months = shownDays.flatMap((d) => [monthOf(d), monthOf(addDays(d, 16))]);
-  const { busy, refresh } = useAvailability(active && linked ? draft.vehicule : null, months);
+  const roundTrip = said.type === "aller-retour";
+  const inView = [today, cursor, said.date, ...(roundTrip ? [returnCursor, said.retourDate] : [])].filter(Boolean);
+  const months = inView.flatMap((d) => [monthOf(d), monthOf(addDays(d, 16))]);
+  const sending = submission.state === "sending";
+  const { calendars, silent, refresh } = useAvailability(active && linked ? vehicleOptions(said) : [], months, step);
+  const draft = withFreeVehicle(said, now, calendars);
 
-  const outbound = outboundRules(draft, now, busy);
-  const back = roundTrip ? returnRules(draft, now, busy) : null;
-  const live = { ...scheduleErrors(draft, now, busy), ...groupErrors(draft) };
+  const outbound = outboundRules(draft, now, calendars);
+  const back = roundTrip ? returnRules(draft, now, calendars) : null;
+  const live = { ...scheduleErrors(draft, now, calendars), ...groupErrors(draft) };
   const shown: Errors = { ...errors, ...live };
 
   const todo = problems(draft, contact, live, linked);
@@ -147,26 +196,34 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
     setFocusRound((n) => n + 1);
   };
 
-  /** Ouvre une question ; le retour du navigateur ramène à la précédente. */
-  const open = (target: Step, { record = true, focus = "titre" }: { record?: boolean; focus?: FieldName | "titre" } = {}) => {
+  /** Une entrée d'historique par écran : le retour du navigateur ramène au précédent. */
+  const record = (place: Place) => {
+    if (urlStep.current === nameOf(place)) return;
+    urlStep.current = nameOf(place);
+    window.history.pushState(null, "", urlOf(place));
+  };
+
+  /** Ouvre une question. */
+  const open = (target: Step, focus: FieldName | "titre" = "titre") => {
     window.clearTimeout(leap.current);
+    if (step === "vehicule" || (step === "contact" && !seen.current)) seen.current = draft.vehicule;
+    if (target !== step) setHeld(true);
     setMove(rank(target) < rank(step) ? "back" : "next");
     setStep(target);
     setReached((r) => (rank(target) > rank(r) ? target : r));
-    if (record && target !== step) {
-      urlStep.current = target === "trajet" ? null : target;
-      window.history.pushState(null, "", urlOf(target));
-    }
+    if (submission.state !== "idle") setSubmission({ state: "idle" });
+    record(target);
+    turned.current = target !== step;
     requestFocus(focus);
   };
 
   useEffect(() => {
     if (!active) return;
     // Une seule fois : les valeurs de l'adresse sont déjà lues, et le brouillon les garde.
-    if (!wasSent.current) {
-      const url = urlOf(step);
-      urlStep.current = step === "trajet" ? null : step;
-      window.history.replaceState(null, "", url);
+    if (submission.state !== "done") {
+      const place = submission.state === "handoff" ? HANDOFF : step;
+      urlStep.current = nameOf(place);
+      window.history.replaceState(null, "", urlOf(place));
     }
     const timer = window.setInterval(tick, 30_000);
     return () => { window.clearInterval(timer); window.clearTimeout(leap.current); };
@@ -181,9 +238,10 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
     const target = focusNext.current;
     focusNext.current = null;
     if (!target) return;
+    if (target === "titre" || turned.current) window.scrollTo({ top: 0, behavior: "instant" });
+    turned.current = false;
     if (target === "titre") {
       document.getElementById(TITLE_ID)?.focus({ preventScroll: true });
-      window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
     const el = document.getElementById(fieldId(target)) ?? document.getElementById(fieldId("retourDate"));
@@ -192,14 +250,22 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
     const goal = el?.matches("input, textarea, button") ? el : wanted.map((s) => el?.querySelector<HTMLElement>(s)).find(Boolean);
     goal?.focus({ preventScroll: true });
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    (el && goal !== el && el.offsetHeight < window.innerHeight * 0.6 ? el : goal)?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "instant" });
+    // Le champ, puis son message, que la barre du bas cacherait sur un petit téléphone.
+    for (const part of [el && goal !== el && el.offsetHeight < window.innerHeight * 0.6 ? el : goal, document.getElementById(errorId(target))])
+      part?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "instant" });
   }, [focusRound]);
+
+  useEffect(() => {
+    if (held) openedAt.current = performance.now();
+  }, [step, held]);
 
   const clear = (keys: string[]) =>
     setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => !keys.includes(k))));
 
   const change = (patch: Partial<Draft>) => {
     window.clearTimeout(leap.current);
+    // Le trajet n'est plus celui qui attend dans WhatsApp.
+    handoffStorage.clear();
     setDraft((prev) => patchDraft(prev, patch));
     clear([
       ...Object.keys(patch),
@@ -219,11 +285,11 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
   const changeContact = (patch: Partial<Contact>) => {
     setContact((prev) => ({ ...prev, ...patch }));
     clear(Object.keys(patch));
-    if (submission.state === "refused") setSubmission({ state: "idle" });
+    if (submission.state === "refused" || submission.state === "failed") setSubmission({ state: "idle" });
   };
 
   /** Amène au champ, dans sa question. */
-  const show = (f: FieldName) => (stepOf(f) === step ? requestFocus(f) : open(stepOf(f), { focus: f }));
+  const show = (f: FieldName) => (stepOf(f) === step ? requestFocus(f) : open(stepOf(f), f));
 
   const fail = (found: Errors) => {
     setErrors(found);
@@ -237,6 +303,12 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
     // Un champ piège rempli tout seul par le navigateur ne doit pas bloquer aussi le second envoi.
     setContact((prev) => ({ ...prev, ba_controle: "" }));
     setSubmission({ state: "failed" });
+  };
+
+  const handOver = () => {
+    handoffStorage.save(draft);
+    record(HANDOFF);
+    setSubmission({ state: "handoff", draft });
   };
 
   const send = async () => {
@@ -257,34 +329,40 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
       return;
     }
     if (reply.ok) {
-      const emailSent = reply.emailSent !== false;
+      const done: Sent = { reference: reply.reference, draft, emailSent: reply.emailSent !== false };
       draftStorage.clear();
-      sentStorage.save({ reference: reply.reference, draft, emailSent });
+      sentStorage.save(done);
+      setOwn(done);
       window.history.replaceState(null, "", `${window.location.pathname}?${SENT}=1`);
-      setSubmission({ state: "done", reference: reply.reference, draft, emailSent, email: contact.email.trim() });
+      setSubmission({ state: "done", ...done, email: contact.email.trim() });
       return;
     }
     setSubmission({ state: "idle" });
     switch (reply.code) {
       case "not_configured":
         setLinked(false);
-        setSubmission({ state: "handoff" });
+        handOver();
         return;
       case "error":
         failed();
         return;
       case "rate_limited":
-        setSubmission({ state: "refused", message: "Plusieurs demandes viennent d’être envoyées depuis votre connexion. Patientez quelques minutes, puis réessayez, ou appelez-nous." });
+        setSubmission({ state: "refused", message: "Trop de demandes sont parties de votre connexion. Réessayez plus tard." });
         return;
       case "unavailable":
         refresh();
+        // Véhicule seulement proposé : un autre peut être libre, et le visiteur doit le voir avant de renvoyer.
+        if (!draft.choisi && draft.vehicule && vehicleOptions(draft).length > 1) {
+          fail({ vehicule: `${theVehicle(draft.vehicule).replace("l", "L")} n’est plus libre pour ce trajet.` });
+          return;
+        }
         fail(reply.fields && firstError(reply.fields)
           ? reply.fields
           : { heure: "Ce véhicule vient d’être réservé à cette heure. Choisissez une autre heure ou un autre véhicule." });
         return;
       case "too_soon":
         tick();
-        fail({ heure: "Ce départ est trop proche pour une demande en ligne. Choisissez une autre heure ou appelez-nous." });
+        fail({ heure: "Ce départ est trop proche pour une demande en ligne. Choisissez une autre heure." });
         return;
       case "invalid": {
         const fields = (reply.fields ?? {}) as Errors;
@@ -296,7 +374,9 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (submission.state === "sending") return;
+    // Le second clic d'un double-clic tombe sur la question suivante, que personne n'a encore lue.
+    if (sending) return;
+    if (e.timeStamp - openedAt.current < 500) return requestFocus("titre");
     const bad = blocking(step, todo);
     if (bad) {
       // Touche Entrée dans un champ : on passe au suivant, sans reproche s'il est encore vide.
@@ -306,21 +386,22 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
       return;
     }
     setErrors({});
-    if (step !== "contact") {
-      open(stepAfter(step, reached, draft.type, todo));
-      return;
-    }
+    const next = step === "contact" ? step : stepAfter(step, reached, draft.type, todo);
+    // L'agenda a fait changer le véhicule proposé depuis qu'il a été vu : la question revient.
+    if (next === "contact" && step !== "vehicule" && seen.current && seen.current !== draft.vehicule) return open("vehicule");
+    if (next !== step) return open(next);
     if (linked) {
       void send();
       return;
     }
     window.open(whatsappHref(whatsappMessage(draft, contact)), "_blank", "noopener");
-    setSubmission({ state: "handoff" });
+    handOver();
   };
 
+  /** Une nouvelle demande : le trajet repart de zéro, les coordonnées déjà écrites restent dans la page. */
   const restart = () => {
     setDraft(emptyDraft);
-    setContact(emptyContact);
+    setContact((prev) => ({ ...emptyContact, nom: prev.nom, telephone: prev.telephone, email: prev.email }));
     setErrors({});
     setSubmission({ state: "idle" });
     setCursor("");
@@ -329,30 +410,65 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
     setReached("trajet");
     setMove(undefined);
     urlStep.current = null;
-    sentStorage.clear();
+    seen.current = null;
+    handoffStorage.clear();
     window.history.replaceState(null, "", window.location.pathname);
     requestFocus("titre");
   };
 
-  // Le lien « Réserver » de l'en-tête, suivi après un envoi, ouvre une nouvelle demande.
-  const followUrl = useEffectEvent(() => {
-    if (wasSent.current && !sent && submission.state === "done") restart();
-    wasSent.current = !!sent;
-  });
-  useEffect(() => followUrl(), [sent]);
+  /** Dernière question, ou celle qui la bloque si l'heure est passée entre-temps. */
+  const edit = () => open(limit);
 
-  // Retour et avance du navigateur, ou lien « Réserver » de l'en-tête.
-  const followStep = useEffectEvent(() => {
-    if (urlStep.current === etape || submission.state === "done") return;
+  // Retour et avance du navigateur, ou lien « Réserver » d'une autre partie de la page.
+  const follow = useEffectEvent(() => {
+    if (sent) {
+      // Après un retour en arrière, « Suivant » ramène à la confirmation et à sa référence.
+      if (own && submission.state !== "done") setSubmission({ state: "done", ...own });
+      return;
+    }
+    if (submission.state === "done") return restart();
+    if (urlStep.current === etape) return;
+    // Pendant l'envoi, on reste devant : changer une réponse ne changerait plus la demande.
+    if (sending) return window.history.pushState(null, "", urlOf(step));
     urlStep.current = etape;
-    const wanted = steps.find((s) => s === etape) ?? "trajet";
+    const left = etape === HANDOFF ? handoffStorage.load() : null;
+    if (left) return setSubmission({ state: "handoff", draft: left });
+    const wanted = etape === HANDOFF ? "contact" : (steps.find((s) => s === etape) ?? "trajet");
     const target = rank(wanted) > rank(limit) ? limit : wanted;
-    if (target !== step) open(target, { record: false });
+    if (nameOf(target) !== etape) {
+      urlStep.current = nameOf(target);
+      window.history.replaceState(null, "", urlOf(target));
+    }
+    if (target !== step || submission.state === "handoff") open(target);
   });
   useEffect(() => {
-    const timer = window.setTimeout(() => followStep());
+    const timer = window.setTimeout(() => follow());
     return () => window.clearTimeout(timer);
-  }, [etape]);
+  }, [etape, sent]);
+
+  const chartered = draft.type === "mise-a-disposition";
+  const titles: Record<Step, string> = {
+    trajet: chartered ? "Où venir vous chercher\u00A0?" : "Où allez-vous\u00A0?",
+    horaire: chartered ? "Quand commencer\u00A0?" : "Quand partez-vous\u00A0?",
+    retour: "Et le retour\u00A0?",
+    vehicule: "Combien de personnes\u00A0?",
+    contact: linked ? "Où vous répondre\u00A0?" : "À quel nom\u00A0?",
+  };
+
+  // L'onglet dit où en est la demande ; à l'ouverture, la première question garde le titre de la page.
+  const tab = submission.state === "done" ? "Demande envoyée" : submission.state === "handoff" ? "Demande prête à envoyer" : titles[step];
+  const opening = useRef(true);
+  useLayoutEffect(() => {
+    if (tab !== titles.trajet) opening.current = false;
+    if (!active || opening.current) return;
+    const title = `${tab} | ${site.name}`;
+    const write = () => { if (document.title !== title) document.title = title; };
+    write();
+    // Next réécrit le sien après coup, au rechargement et au retour du navigateur.
+    const watch = new MutationObserver(write);
+    watch.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
+  }, [active, tab, titles.trajet]);
 
   if (submission.state === "done" || submission.state === "handoff")
     return (
@@ -361,55 +477,70 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
           {submission.state === "done" ? (
             <Confirmation draft={submission.draft} email={submission.email} emailSent={submission.emailSent} reference={submission.reference} onRestart={restart} />
           ) : (
-            <Handoff draft={draft} contact={contact} onEdit={() => { setSubmission({ state: "idle" }); requestFocus("titre"); }} />
+            <Handoff draft={submission.draft} contact={contact} onEdit={edit} onRestart={restart} />
           )}
         </div>
       </section>
     );
 
-  const sending = submission.state === "sending";
-  const chartered = draft.type === "mise-a-disposition";
   const ready = !blocking(step, todo);
   const before = steps[steps.indexOf(step) - 1];
-  const { route } = draftRoute(draft);
-  const ride = route && `${route.km}\u00A0km, environ ${formatDuration(route.minutes)} sans trafic`;
-  const at = (date: string, time: string) => `${formatDate(date)} à\u00A0${formatTime(time)}`;
-  const brief = (date: string, time: string) => `${formatDateShort(date).replaceAll(" ", "\u00A0")} à\u00A0${formatTime(time)}`;
+  const road = knownRoad(draft.depart, draft.arrivee);
+  const ride = road && `${road.km}\u00A0km, environ ${formatDuration(road.minutes)} sans trafic`;
+  const last = roadEnd(draft);
+  const during = (date: string, time: string) => (nightNote(date, time) ? `, ${nightNote(date, time)}` : "");
+  const at = (date: string, time: string) => `${formatDate(date)} à\u00A0${formatTime(time)}${during(date, time)}`;
+  const brief = (date: string, time: string) => `${formatDateShort(date).replaceAll(" ", "\u00A0")} à\u00A0${formatTime(time)}${during(date, time)}`;
   const taken = live.heure ?? live.retourHeure;
+  /** Le retour tomberait après le dernier jour ouvert : il ne reste que le téléphone. */
+  const stuck = step === "retour" && (!back || back.first > back.last);
 
-  const questions: Record<Step, { title: string; detail?: ReactNode; body: ReactNode }> = {
+  /** Sous les heures, une seule phrase : la plus utile à ce jour-là. */
+  const note = (rules: Rules, from: LocalDate | "", date: string): ReactNode => {
+    if (lapsed && !date && rules === outbound) return "Le jour choisi est passé.";
+    if (own && date && [own.draft.date, own.draft.retourDate].includes(date))
+      return <>Vous changez votre demande {own.reference}&nbsp;? Appelez-nous au <PhoneLink className="text-neige" />.</>;
+    if (silent) return "Nous vérifions l’heure à l’envoi.";
+    if (!shownDays(rules, from).days.some((d) => d.status === "full")) return undefined;
+    return `Les jours barrés sont complets${draft.choisi && draft.vehicule ? ` pour ${theVehicle(draft.vehicule)}` : ""}.`;
+  };
+  const after = nextNight(draft.date, draft.heure, outbound);
+  const returnFrom = returnCursor || draft.date;
+  const returnAfter = back ? nextNight(draft.retourDate, draft.retourHeure, back) : "";
+
+  const questions: Record<Step, { detail?: ReactNode; body: ReactNode }> = {
     trajet: {
-      title: "Où allez-vous\u00A0?",
       body: <SectionTrip draft={draft} errors={shown} onChange={change} onPick={pick} />,
     },
     horaire: {
-      title: chartered ? "Quand commencer\u00A0?" : "Quand partez-vous\u00A0?",
-      detail: chartered ? undefined : ride,
+      // Le passage à la date est automatique : c'est ici qu'on a le temps de lire que la voiture s'arrête à Täsch.
+      detail: last?.note ?? (chartered ? undefined : ride),
       body: (
         <>
           <DayPicker
             name="date" label={roundTrip ? "Jour de l’aller" : "Jour du trajet"} rules={outbound} value={draft.date} error={shown.date}
             onValue={(date) => change({ date, heure: keepTime(date, draft.heure, outbound) })} cursor={cursor} onCursor={setCursor}
           />
-          <div className="mt-3 md:mt-4">
-            <HourPicker name="heure" label="Heure de départ" date={draft.date} value={draft.heure} onValue={(heure) => change({ heure })} rules={outbound} error={shown.heure} />
+          <div className="mt-3 md:mt-4 [@media(max-height:46rem)]:mt-3">
+            <HourPicker
+              name="heure" label="Heure de départ" date={draft.date} value={draft.heure} onValue={(heure) => change({ heure })} rules={outbound} error={shown.heure}
+              onNextNight={after ? () => { change({ date: after }); setCursor(reveal(cursor, outbound, after)); } : undefined}
+              note={note(outbound, cursor, draft.date)}
+              beside={chartered && (
+                <Stepper
+                  inline name="dureeHeures" label="Pendant" unit="heures" min={2} max={14} value={draft.dureeHeures}
+                  onValue={(dureeHeures) => change({ dureeHeures })} less="Une heure de moins" more="Une heure de plus" error={shown.dureeHeures}
+                />
+              )}
+            />
           </div>
-          {chartered && (
-            <div className="mx-auto mt-3 max-w-60">
-              <Stepper
-                name="dureeHeures" label="Pendant combien de temps" unit="heures" min={2} max={14} value={draft.dureeHeures}
-                onValue={(dureeHeures) => change({ dureeHeures })} less="Une heure de moins" more="Une heure de plus" error={shown.dureeHeures}
-              />
-            </div>
-          )}
         </>
       ),
     },
     retour: {
-      title: "Et le retour\u00A0?",
       detail: draft.date && draft.heure ? `Aller le ${at(draft.date, draft.heure)}` : undefined,
       body:
-        !back || back.first > back.last ? (
+        !back || stuck ? (
           <p id={fieldId("retourDate")} className="text-center">
             Le retour tombe au-delà des dates ouvertes en ligne. Appelez-nous au <PhoneLink />.
           </p>
@@ -418,23 +549,25 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
             <DayPicker
               name="retourDate" label="Jour du retour" rules={back} value={draft.retourDate} error={shown.retourDate}
               onValue={(retourDate) => change({ retourDate, retourHeure: keepTime(retourDate, draft.retourHeure, back) })}
-              cursor={returnCursor || draft.date} onCursor={setReturnCursor}
+              cursor={returnFrom} onCursor={setReturnCursor}
             />
-            <div className="mt-3 md:mt-4">
+            <div className="mt-3 md:mt-4 [@media(max-height:46rem)]:mt-3">
               <HourPicker
                 name="retourHeure" label="Heure du retour" value={draft.retourHeure}
                 date={draft.retourDate && dayStatus(draft.retourDate, back) !== "out" ? draft.retourDate : ""}
                 onValue={(retourHeure) => change({ retourHeure })} rules={back} error={shown.retourHeure}
+                onNextNight={returnAfter ? () => { change({ retourDate: returnAfter }); setReturnCursor(reveal(returnFrom, back, returnAfter)); } : undefined}
+                note={note(back, returnFrom, draft.retourDate)}
               />
             </div>
           </>
         ),
     },
     vehicule: {
-      title: "Combien de personnes\u00A0?",
       body: (
         <>
-          <SectionGroup draft={draft} errors={shown} onChange={change} />
+          {/* « Aucun véhicule n'est libre » dit déjà tout. */}
+          <SectionGroup draft={draft} errors={taken ? { ...shown, vehicule: undefined } : shown} onChange={change} />
           <div role="status" className="text-center">
             {taken && (
               <p className="mt-3 font-medium text-erreur-clair">
@@ -447,21 +580,21 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
       ),
     },
     contact: {
-      title: linked ? "Où vous répondre\u00A0?" : "À quel nom\u00A0?",
       detail: draft.date && draft.heure && draft.vehicule && (
         <>
-          {[draft.depart.trim(), draft.arrivee.trim()].filter(Boolean).join(" → ")}, {brief(draft.date, draft.heure)}
+          {routeText(draft)}, {brief(draft.date, draft.heure)}
           {roundTrip && draft.retourDate && draft.retourHeure && `, retour ${brief(draft.retourDate, draft.retourHeure)}`}
-          {chartered && `, ${draft.dureeHeures}\u00A0heures`}, {vehicleById(draft.vehicule).name.replace("Mercedes ", "").replace(" ", "\u00A0")} pour {draft.passagers}
+          {chartered && `, ${draft.dureeHeures}\u00A0heures`}, {shortName(draft.vehicule)} pour {draft.passagers}
         </>
       ),
       body: (
         <>
           <SectionContact draft={draft} contact={contact} errors={shown} linked={linked} onDraft={change} onChange={changeContact} />
-          <div className="mx-auto mt-6 max-w-[44rem]">
-            {submission.state === "failed" && <Fallback draft={draft} contact={contact} onRetry={() => void send()} />}
+          {/* Pas de boîte vide : à 660 pixels de haut, sa marge ferait défiler. */}
+          {(submission.state === "failed" || submission.state === "refused") && <div className="mx-auto mt-6 max-w-[44rem]">
+            {submission.state === "failed" && <Fallback draft={draft} contact={contact} onRetry={() => { requestFocus("titre"); void send(); }} />}
             {submission.state === "refused" && <Refused message={submission.message} />}
-          </div>
+          </div>}
         </>
       ),
     },
@@ -469,14 +602,13 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
   const question = questions[step];
 
   return (
-    <form noValidate onSubmit={onSubmit} aria-label="Demande de réservation" className="booking-stage flex min-h-svh flex-col bg-laque text-neige">
+    <form noValidate onSubmit={onSubmit} data-active={active || undefined} aria-label="Demande de réservation" className="booking-stage flex min-h-svh flex-col bg-laque text-neige">
       <h1 className="sr-only">Réserver un trajet</h1>
-      {/* Page rechargée au milieu : la question ouverte n'est connue qu'une fois le brouillon relu. */}
-      <div className={`wrap flex flex-1 flex-col pt-20 ${!active && etape ? "invisible" : ""}`}>
-        <RouteRail draft={draft} step={step} reached={reached} limit={limit} onStep={(s) => { setErrors({}); open(s); }} />
+      <div className="wrap flex flex-1 flex-col pt-20">
+        <RouteRail draft={draft} step={step} reached={reached} limit={limit} locked={sending} onStep={(s) => { setErrors({}); open(s); }} />
         <div key={step} data-move={move} className="booking-panel mx-auto flex w-full max-w-[60rem] flex-1 flex-col justify-center">
-          <h2 id={TITLE_ID} tabIndex={-1} className="booking-title text-center outline-none">{question.title}</h2>
-          {question.detail && <p className="nums mx-auto mt-1.5 max-w-[92ch] text-center text-balance leading-snug text-brume">{question.detail}</p>}
+          <h2 id={TITLE_ID} tabIndex={-1} className="booking-title text-center outline-none">{titles[step]}</h2>
+          {question.detail && <p ref={detailRoom} className="nums mx-auto mt-1.5 max-w-[92ch] text-center text-balance leading-snug text-brume [overflow-wrap:anywhere]">{question.detail}</p>}
           <noscript>
             <p className="mx-auto mt-4 max-w-[60ch] text-center">
               Ce formulaire a besoin de JavaScript. Sans lui, réservez au{" "}
@@ -487,15 +619,20 @@ function Flow({ initial, linked: linkedAtStart, serverNow, active }: Props & { a
         </div>
       </div>
 
-      <div className="booking-bar sticky bottom-0 z-30 bg-laque">
+      {/* Envoi en échec : ses propres boutons prennent la suite, avec « Renvoyer la demande ». */}
+      <div className={`booking-bar sticky bottom-0 z-30 bg-laque ${submission.state === "failed" && step === "contact" ? "hidden" : ""}`}>
         <div className="wrap flex justify-center gap-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 [@media(max-height:46rem)]:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           {before && (
-            <Button variant="ghost" aria-label="Question précédente" onClick={() => { setErrors({}); open(before); }} className="min-h-14 w-14 shrink-0 px-0! sm:w-auto sm:px-6!">
-              <ArrowLeft aria-hidden size={18} strokeWidth={1.5} /> <span className="max-sm:hidden">Précédent</span>
+            <Button variant="ghost" disabled={sending} onClick={() => { setErrors({}); open(before); }} className="min-h-14 w-14 shrink-0 px-0! sm:w-auto sm:px-6!">
+              <ArrowLeft aria-hidden size={18} strokeWidth={1.5} /> <span className="max-sm:sr-only">Précédent</span>
             </Button>
           )}
           {/* Avant que la page soit active, un envoi mettrait les coordonnées dans l'adresse. */}
-          <Button type={active ? "submit" : "button"} variant={ready ? "snow" : "ghost"} aria-disabled={sending} className="min-h-14 flex-1 sm:min-w-64 sm:flex-none">
+          <Button
+            type={active ? "submit" : "button"} variant={ready ? "snow" : "ghost"} aria-disabled={sending} data-held={held || undefined}
+            onPointerEnter={() => setHeld(false)} onPointerLeave={() => setHeld(false)}
+            className={`min-h-14 flex-1 sm:min-w-64 sm:flex-none ${stuck ? "hidden!" : ""}`}
+          >
             {sending ? (
               <><Loader2 aria-hidden size={18} strokeWidth={1.5} className="animate-spin motion-reduce:animate-none" /> Envoi en cours</>
             ) : step !== "contact" ? (

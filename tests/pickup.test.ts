@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readDraft } from "@/components/booking/draft";
-import { margins, pickupIssue, planPickup } from "@/lib/pickup";
+import { matchDestination } from "@/lib/booking/time";
+import { clock, dayOfDeparture, margins, pickupIssue, planPickup, roadFrom, starts } from "@/lib/pickup";
 import { destinations } from "@/lib/routes";
 
 const plan = (minutes: number, margin: number, takeoff: string, date?: string) => {
@@ -76,5 +77,68 @@ describe("heure de départ vers l'aéroport", () => {
     const { departure } = plan(110, 120, "04:20", "2027-02-01");
     const draft = readDraft({ arrivee: "Genève Aéroport", date: departure.date, heure: departure.time }, "2027-01-20");
     assert.deepEqual([draft.date, draft.heure], ["2027-02-01", "00:30"]);
+  });
+});
+
+describe("lieu de départ", () => {
+  const start = (id: string) => starts.find((s) => s.id === id)!;
+  const to = (id: string) => destinations.find((d) => d.id === id)!;
+  const minutes = (from: string, airport: string) => roadFrom(start(from), to(airport)).minutes;
+  const airports = ["sion-aeroport", "geneve-aeroport", "milan-malpensa", "zurich-aeroport"];
+
+  it("laisse les durées du site intactes depuis Granges", () => {
+    for (const a of airports) assert.equal(roadFrom(start("granges"), to(a)), to(a));
+  });
+
+  it("additionne les deux routes quand on repasse par Granges", () => {
+    assert.equal(minutes("crans-montana", "geneve-aeroport"), 25 + 110);
+    assert.equal(minutes("zermatt", "zurich-aeroport"), 70 + 180);
+  });
+
+  it("ne remonte pas jusqu'à Granges quand les routes se séparent avant", () => {
+    // Verbier et Genève se rejoignent à Martigny, Zermatt et Milan à Viège.
+    assert.ok(minutes("verbier", "geneve-aeroport") < 60 + 110 - 40);
+    assert.ok(minutes("zermatt", "milan-malpensa") < 70 + 160 - 60);
+  });
+
+  it("donne une durée jamais plus longue que par Granges, arrondie à 5 minutes, et une route continue", () => {
+    for (const s of starts)
+      for (const a of airports) {
+        const road = roadFrom(s, to(a));
+        assert.equal(road.minutes % 5, 0);
+        assert.ok(road.minutes <= (s.route?.minutes ?? 0) + to(a).minutes, `${s.name} ${a}`);
+        assert.equal(road.profile[0].alt, (s.route ?? to(a)).profile.at(s.route ? -1 : 0)!.alt);
+        assert.equal(road.profile[0].km, 0);
+        assert.equal(road.profile.at(-1)!.km, road.km);
+        for (let i = 1; i < road.profile.length; i++) assert.ok(road.profile[i].km > road.profile[i - 1].km);
+      }
+  });
+
+  it("emploie des noms que la réservation reconnaît", () => {
+    for (const s of starts) if (s.route) assert.equal(matchDestination("Granges", s.name)?.id, s.route.id);
+  });
+});
+
+describe("jour du départ, en toutes lettres", () => {
+  const text = (takeoff: string, date?: string, margin = 120) =>
+    dayOfDeparture(plan(110, margin, takeoff, date), !!date).replaceAll("\u00A0", " ");
+
+  it("dit le jour, ou la veille", () => {
+    assert.equal(text("10:30"), "le jour du vol");
+    assert.equal(text("10:30", "2027-01-05"), "le mardi 5 janvier");
+    assert.equal(text("01:00"), "la veille du vol");
+    assert.equal(text("01:00", "2027-01-05"), "la veille, lundi 4 janvier");
+  });
+
+  it("rattache une heure de la nuit à ses deux jours", () => {
+    assert.equal(text("05:15"), "dans la nuit qui précède le vol");
+    assert.equal(text("05:15", "2027-01-05"), "dans la nuit du lundi 4 au mardi 5 janvier");
+    assert.equal(text("05:15", "2027-01-01"), "dans la nuit du jeudi 31 décembre au vendredi 1er janvier");
+    assert.equal(text("08:00", "2027-01-05"), "le mardi 5 janvier");
+  });
+
+  it("dit minuit plutôt que 0 h", () => {
+    assert.equal(clock("00:00"), "minuit");
+    assert.equal(clock("00:15"), "0\u00A0h\u00A015");
   });
 });

@@ -1,16 +1,18 @@
 import { icalFile, icalStamp, icalText, icalUid } from "@/lib/booking/ical";
 import { vehicleById } from "@/lib/fleet";
 import { site } from "@/lib/site";
-import type { TripMail } from "./types";
+import type { AskedTime, TripMail } from "./types";
 
 /**
  * Le trajet confirmé, joint à l'e-mail du client. `created` est la date de la
- * demande : le fichier reste identique si la confirmation est renvoyée.
+ * demande : le fichier reste identique si la confirmation est renvoyée. `demande` :
+ * les heures d'origine des trajets déplacés, qui font l'identifiant du fichier « à confirmer ».
  */
-export function confirmedCalendar(t: TripMail, created: number): string {
+export function confirmedCalendar(t: TripMail, created: number, demande: AskedTime[] = []): string {
   const vehicle = vehicleById(t.vehicule).name;
   const events = t.trajets.flatMap((l) => {
     const start = Date.parse(l.debut);
+    const asked = Date.parse(demande.find((d) => d.sens === l.sens)?.debut ?? l.debut);
     const what = t.type === "mise-a-disposition" ? `Chauffeur depuis ${l.depart}` : `${l.depart} → ${l.arrivee}`;
     const notes = [
       `Référence\u00A0: ${t.reference}`,
@@ -21,7 +23,7 @@ export function confirmedCalendar(t: TripMail, created: number): string {
     ].join("\n");
     return [
       "BEGIN:VEVENT",
-      `UID:${icalUid(start, l.sens)}`,
+      `UID:${icalUid(asked, l.sens, t.vehicule)}`,
       "SEQUENCE:1",
       `DTSTAMP:${icalStamp(created)}`,
       `DTSTART:${icalStamp(start)}`,

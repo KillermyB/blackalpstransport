@@ -26,7 +26,7 @@ export function RoadEnd({ title, text, road: state, children }: Props) {
     <>
       <section className="road-end bg-laque text-neige">
         <div className="wrap pt-28 lg:pt-36">
-          <h1 className="road-title">{title.map((words) => <span key={words}>{words} </span>)}</h1>
+          <h1 className="road-title">{title.map((words) => <span key={words}>{`${words} `}</span>)}</h1>
         </div>
         <div aria-hidden className="road-view" data-road={state}>
           <svg viewBox="0 0 1200 320" preserveAspectRatio="none">

@@ -74,7 +74,8 @@ export class FakeCalendar {
   }
 }
 
-export function loadScript() {
+/** `now` : horloge du script, pour des essais aux dates fixes. */
+export function loadScript({ now }: { now?: string } = {}) {
   const properties = new Map<string, string>();
   const cache = new Map<string, string>();
   const calendars: FakeCalendar[] = [];
@@ -145,6 +146,7 @@ export function loadScript() {
       },
     },
   });
+  if (now) vm.runInContext(`Date.now = () => ${Date.parse(now)};`, context);
   vm.runInContext(source, context, { filename: "Code.gs" });
   const script = context as unknown as {
     installer(): void;

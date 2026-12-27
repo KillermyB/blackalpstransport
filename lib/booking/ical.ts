@@ -8,9 +8,10 @@ export const icalStamp = (ms: number) => new Date(ms).toISOString().replace(/[-:
 
 /**
  * Même identifiant dans le fichier « à confirmer » du site et dans celui de la
- * confirmation : le second remplace le premier dans l'agenda du client.
+ * confirmation : le second remplace le premier dans l'agenda du client. Le véhicule en fait
+ * partie : deux voitures demandées à la même heure restent deux rendez-vous.
  */
-export const icalUid = (start: number, sens: "aller" | "retour") => `${icalStamp(start)}-${sens}@blackalpstransport.com`;
+export const icalUid = (start: number, sens: "aller" | "retour", vehicule: string) => `${icalStamp(start)}-${sens}-${vehicule}@blackalpstransport.com`;
 
 /** Lignes de 75 octets au plus, la suite précédée d'une espace, sans couper un caractère. */
 function fold(line: string): string {

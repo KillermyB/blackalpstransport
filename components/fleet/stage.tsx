@@ -1,10 +1,10 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
-import { fleet, vehicleById, type VehicleId } from "@/lib/fleet";
+import { fleet, shortName, vehicleById, type VehicleId } from "@/lib/fleet";
 import type { PhotoName } from "@/lib/media";
 import { telHref, site } from "@/lib/site";
 import { typo, withArticle } from "./details";
@@ -19,7 +19,6 @@ const photos: Record<VehicleId, PhotoName> = {
 
 const numbers = Array.from({ length: vehicleById("sprinter").maxPassengers }, (_, i) => i + 1);
 const adaptedMax = vehicleById("pmr").maxPassengers;
-const shortName = (id: VehicleId) => vehicleById(id).name.replace("Mercedes ", "");
 
 /** Le plus petit véhicule qui convient ; le Sprinter adapté dès qu'un fauteuil est à bord. */
 const vehicleFor = (n: number, wheelchair: boolean): VehicleId =>
@@ -33,6 +32,9 @@ const ranges = fleet
 /** Quatre passagers au départ : c'est la photo de ce véhicule qui se charge en premier. */
 const START = 4;
 const first = vehicleFor(START, false);
+
+/** Ouverte avec un choix dans son adresse, la page ne montre pas d'abord l'exemple : le nombre et le véhicule attendent le script. */
+const waitScript = `/[?&](personnes|fauteuil)=/.test(location.search)&&document.currentScript.parentNode.setAttribute("data-wait","")`;
 
 type Group = { count: number; wheelchair: boolean; before?: number };
 
@@ -55,14 +57,48 @@ export function Stage() {
   const search = useSyncExternalStore(onBack, () => location.search, () => "");
   const [chosen, setChosen] = useState<Group | null>(null);
   const { count, wheelchair } = chosen ?? readGroup(search);
-  // Les trois autres photos attendent que la première soit affichée.
+  // Les trois autres photos se chargent quand on approche des commandes, avant même de choisir.
   const [warm, setWarm] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setWarm(true), 1200);
-    return () => clearTimeout(t);
-  }, []);
+  const section = useRef<HTMLElement>(null);
+  const frames = useRef<HTMLDivElement>(null);
+  /** Véhicule dont la photo est à l'écran : l'ancienne reste en place tant que la nouvelle n'est pas arrivée. */
+  const [pictured, setPictured] = useState(first);
 
   const id = vehicleFor(count, wheelchair);
+
+  // Au doigt, rien ne s'approche : on touche et c'est déjà choisi. Les photos partent donc dès que la première est là.
+  useEffect(() => {
+    const img = frames.current?.querySelector("img");
+    if (!img || !matchMedia("(hover: none)").matches) return;
+    const go = () => setWarm(true);
+    if (!img.complete) {
+      img.addEventListener("load", go, { once: true });
+      return () => img.removeEventListener("load", go);
+    }
+    const timer = setTimeout(go);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (section.current?.hasAttribute("data-wait")) section.current.setAttribute("data-wait", "photo");
+  }, []);
+
+  useEffect(() => {
+    const img = frames.current?.querySelector<HTMLImageElement>(`[data-vehicle="${id}"] img`);
+    if (!img) return;
+    let stale = false;
+    // Une photo qui ne viendra pas ne doit pas laisser celle d'un autre véhicule sous le nom.
+    const show = () => {
+      if (stale) return;
+      setPictured(id);
+      section.current?.removeAttribute("data-wait");
+    };
+    img.decode().then(show, show);
+    return () => {
+      stale = true;
+    };
+  }, [id, warm]);
+
   const vehicle = vehicleById(id);
   const range = wheelchair ? { from: 1, to: adaptedMax } : ranges.find((r) => r.id === id)!;
   const query = new URLSearchParams({ passagers: String(count), vehicule: id, ...(wheelchair ? { fauteuils: "1" } : {}) });
@@ -82,13 +118,13 @@ export function Stage() {
   };
 
   return (
-    <section className="stage relative flex flex-col overflow-hidden bg-laque text-neige">
-      <div className="stage-photos relative flex-1">
+    <section ref={section} suppressHydrationWarning className="stage relative flex flex-col overflow-hidden bg-laque text-neige">
+      <script type={typeof window === "undefined" ? "text/javascript" : "text/plain"} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: waitScript }} />
+      <div ref={frames} className="stage-photos relative flex-1">
         {fleet.map((v) => {
-          const on = v.id === id;
-          if (!on && !warm && v.id !== first) return null;
+          if (v.id !== id && !warm && v.id !== first) return null;
           return (
-            <div key={v.id} aria-hidden={!on} className="stage-photo" data-vehicle={v.id} data-on={on || undefined}>
+            <div key={v.id} aria-hidden={v.id !== id} className="stage-photo" data-vehicle={v.id} data-on={v.id === pictured || undefined}>
               <Photo
                 name={photos[v.id]}
                 sizes="100vw"
@@ -103,7 +139,7 @@ export function Stage() {
         <span aria-hidden className="stage-scrim" />
       </div>
 
-      <div className="wrap relative pb-6 sm:pb-8">
+      <div className="wrap relative pb-6 sm:pb-8" onPointerEnter={() => setWarm(true)} onFocus={() => setWarm(true)}>
         <div className="stage-name">
           <div aria-hidden className="grid">
             {fleet.map((v) => (
@@ -132,7 +168,7 @@ export function Stage() {
             {numbers.map((n) => {
               const off = wheelchair && n > adaptedMax;
               return (
-                <label key={n} className="stage-digit" data-in={(n >= range.from && n <= range.to) || undefined} data-off={off || undefined}>
+                <label key={n} className="stage-digit" data-of={vehicleFor(n, wheelchair)} data-in={(n >= range.from && n <= range.to) || undefined} data-off={off || undefined}>
                   <input
                     type="radio"
                     name="passagers"

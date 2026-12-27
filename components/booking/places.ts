@@ -1,9 +1,7 @@
+import { normalize } from "@/lib/booking/clean";
 import { matchDestination, tripMinutes } from "@/lib/booking/time";
 import type { TripType } from "@/lib/booking/types";
 import { destinations, origin } from "@/lib/routes";
-
-export const normalize = (s: string) =>
-  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 const local = [
   "Granges", "Sion", "Sierre", "Crans-Montana", "Gare de Sion", "Gare de Sierre",
@@ -14,11 +12,18 @@ const local = [
 export const placeSuggestions: string[] = [...local.slice(0, 5), ...destinations.map((d) => d.name), ...local.slice(5)]
   .filter((name, i, all) => all.findIndex((n) => normalize(n) === normalize(name)) === i);
 
-export function suggest(query: string, exclude = ""): string[] {
+/** Avant la première lettre : au départ, les environs de Granges ; à l'arrivée, les aéroports et les stations. */
+const opening = {
+  depart: placeSuggestions.slice(0, 7),
+  arrivee: ["Genève Aéroport", "Sion Aéroport", "Zermatt", "Crans-Montana", "Verbier", "Sion"],
+};
+
+export function suggest(query: string, exclude = "", name: keyof typeof opening = "depart"): string[] {
   const q = normalize(query);
   const other = normalize(exclude);
-  const pool = placeSuggestions.filter((p) => normalize(p) !== other);
-  if (!q) return pool.slice(0, 6);
+  const without = (list: string[]) => list.filter((p) => normalize(p) !== other);
+  if (!q) return without(opening[name]).slice(0, name === "depart" ? 6 : 5);
+  const pool = without(placeSuggestions);
   const score = (p: string) => {
     const n = normalize(p);
     if (n.startsWith(q)) return 0;
@@ -34,6 +39,16 @@ export function suggest(query: string, exclude = ""): string[] {
     .map((x) => x.p);
 }
 
+/**
+ * Le lieu que quelques lettres désignent sans hésitation (« zer » : Zermatt). Rien si le mot est
+ * déjà complet (« Genève » n'est pas forcément l'aéroport) ou si deux lieux commencent ainsi.
+ */
+export function complete(query: string, options: string[]): string | undefined {
+  const q = normalize(query);
+  const found = options.filter((o) => normalize(o).startsWith(q));
+  return q.length > 2 && found.length === 1 && /^\S/.test(normalize(found[0]).slice(q.length)) ? found[0] : undefined;
+}
+
 /** Aéroport ou gare : le numéro de vol ou de train devient utile. */
 export const isTransportHub = (place: string) =>
   /\b(aeroport|airport|flughafen|aerodrome|gva|zrh|mxp|malpensa|cointrin|kloten|gare|bahnhof|station|terminal|vol)\b/.test(normalize(place));
@@ -44,6 +59,10 @@ export const isTransportHub = (place: string) =>
  */
 export const knownRoute = (depart: string, arrivee: string) =>
   matchDestination(depart.trim() || origin.name, arrivee.trim() || origin.name);
+
+/** Un bout du trajet que la route n'atteint pas, d'où que l'on vienne : Zermatt s'arrête à Täsch. */
+export const roadEnd = (d: { depart: string; arrivee: string }) =>
+  [d.arrivee, d.depart].filter((p) => p.trim()).map((p) => knownRoute("", p)).find((r) => r?.onward);
 
 /** Minutes à réserver pour un trajet, dans un sens. */
 export const blockedMinutes = (t: { type: TripType; depart: string; arrivee: string; dureeHeures: number }) =>

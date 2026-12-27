@@ -3,12 +3,13 @@ import { Booking } from "@/components/last-minute/booking";
 import { LastMinuteOpening } from "@/components/last-minute/opening";
 import { Stories } from "@/components/last-minute/stories";
 import { CtaBand } from "@/components/site/cta-band";
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Last Minute, trajets de dernière minute",
+  title: "Last Minute, trajets à prix réduit en Valais",
   description:
     "Jusqu’à 50\u00A0% de réduction sur des trajets privés avec chauffeur en Valais. Offres en story Instagram, réservation par WhatsApp.",
-  alternates: { canonical: "/last-minute" },
+  alternates: { canonical: `${site.url}/last-minute` },
 };
 
 export default function LastMinutePage() {

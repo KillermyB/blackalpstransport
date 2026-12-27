@@ -12,6 +12,7 @@ type Handler = (request: Request) => Promise<Response>;
 let reservation: Handler;
 let contact: Handler;
 let availability: Handler;
+let forgetBusy: () => void;
 
 const HOST = "blackalps-git-essai.vercel.app";
 const SCRIPT_URL = "https://script.google.com/macros/s/test/exec";
@@ -51,11 +52,13 @@ before(async () => {
   reservation = (await import("@/app/api/reservation/route")).POST;
   contact = (await import("@/app/api/contact/route")).POST;
   availability = (await import("@/app/api/disponibilites/route")).GET;
+  forgetBusy = (await import("@/lib/booking/google")).forgetBusy;
   delete process.env.RESEND_API_KEY;
   for (const level of ["error", "warn"] as const) mock.method(console, level, (...args: unknown[]) => void logs.push(args.join(" ")));
 });
 beforeEach(() => {
   logs = [];
+  forgetBusy();
   configure();
   google(new Error("aucun appel prévu"));
   fetchMock.mock.resetCalls();
@@ -114,8 +117,19 @@ describe("POST /api/reservation", () => {
     const go = await expectStatus(await reservation(post(booking())), 409);
     assert.equal(go.code, "unavailable");
     assert.ok(go.fields.heure);
+    assert.match(go.message, /demande déjà envoyée\u00A0\? Appelez-nous au 079 268 02 03\.$/);
     google({ ok: false, error: "conflict", sens: "retour" });
     assert.ok((await expectStatus(await reservation(post(booking())), 409)).fields.retourHeure);
+  });
+
+  it("dit pourquoi l'agenda refuse un trajet confirmé ou une sixième demande, sans accuser un champ", async () => {
+    for (const [error, message] of [["confirmed", /déjà confirmé.*répondez à l’e-mail de confirmation/], ["too_many", /cinq demandes en attente/]] as const) {
+      google({ ok: false, error });
+      const body = await expectStatus(await reservation(post(booking())), 409);
+      assert.deepEqual([body.code, body.fields], ["invalid", undefined]);
+      assert.match(body.message, message);
+    }
+    assert.equal(logs.length, 0, "ce sont des refus normaux, pas des pannes");
   });
 
   it("502 pour une page HTML, une réponse incomplète, un délai dépassé ou un refus", async () => {
@@ -202,6 +216,43 @@ describe("POST /api/reservation", () => {
     assert.equal((await expectStatus(await reservation(post(booking(), same)), 429)).code, "rate_limited");
     await expectStatus(await reservation(post(booking())), 200);
   });
+
+  it("limite aussi le nombre de demandes sur une journée", async () => {
+    google({ ok: true, reference: "BA-7K3QX" });
+    const same = { "x-forwarded-for": "203.0.113.10" };
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    try {
+      for (let i = 0; i < 20; i++) {
+        await expectStatus(await reservation(post(booking(), same)), 200);
+        mock.timers.tick(10 * 60_000);
+      }
+      assert.equal((await expectStatus(await reservation(post(booking(), same)), 429)).code, "rate_limited");
+      mock.timers.tick(86_400_000);
+      await expectStatus(await reservation(post(booking(), same)), 200);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it("refuse un numéro tronqué et deux fois le même lieu, écrit autrement", async () => {
+    const short = await expectStatus(await reservation(post(booking({ telephone: "079 268 02" }))), 400);
+    assert.deepEqual(short.fields, { telephone: "Il manque des chiffres au numéro de téléphone." });
+    const same = await expectStatus(await reservation(post(booking({ depart: "Genève, aéroport", arrivee: "GENEVE  AEROPORT" }))), 400);
+    assert.deepEqual(same.fields, { arrivee: "Le départ et l’arrivée sont au même endroit." });
+  });
+
+  it("compte les fauteuils parmi les passagers", async () => {
+    const body = await expectStatus(await reservation(post(booking({ vehicule: "pmr", passagers: 1, fauteuils: 2 }))), 400);
+    assert.match(body.fields.passagers, /fauteuil roulant parmi les passagers/);
+  });
+
+  it("laisse passer un message complet avec un long nom de panneau, et un numéro de vol détaillé", async () => {
+    google({ ok: true, reference: "BA-7K3QX" });
+    const message = `Panneau\u00A0: ${"P".repeat(200)}\n\n${"m".repeat(1000)}`;
+    const vol = "EasyJet EZS1234 depuis Londres Gatwick";
+    await expectStatus(await reservation(post(booking({ message, vol }))), 200);
+    assert.deepEqual([sent().message, sent().vol], [message, vol]);
+  });
 });
 
 describe("POST /api/contact", () => {
@@ -223,20 +274,54 @@ describe("POST /api/contact", () => {
 
 describe("GET /api/disponibilites", () => {
   const month = () => day(20).slice(0, 7);
+  const busy = (over: object = {}) => ({ ok: true, busy: { "classe-s": [], "classe-v": [], sprinter: [], pmr: [], ...over } });
 
   it("ne renvoie que des heures, gardées brièvement en cache", async () => {
     const slot = { start: "2027-01-20T07:00:00.000Z", end: "2027-01-20T09:00:00.000Z" };
-    google({ ok: true, busy: [{ ...slot, title: "Anne Rey" }] });
+    google(busy({ "classe-v": [{ ...slot, title: "Anne Rey" }] }));
     const response = await availability(get(`mois=${month()}&vehicule=classe-v`));
     assert.match(response.headers.get("cache-control")!, /s-maxage=30/);
     assert.deepEqual(await expectStatus(response, 200), { ok: true, configured: true, busy: [slot] });
   });
 
   it("déborde d'un jour de chaque côté du mois, pour les courses et trajets à vide à cheval", async () => {
-    google({ ok: true, busy: [] });
+    google(busy());
     const { start, end } = monthRange(month())!;
     await expectStatus(await availability(get(`mois=${month()}&vehicule=classe-v`)), 200);
     assert.deepEqual([Date.parse(sent().from), Date.parse(sent().to)], [+start - 86_400_000, +end + 86_400_000]);
+  });
+
+  it("interroge Google une fois pour tous les véhicules et tous les visiteurs, pendant trente secondes", async () => {
+    mock.timers.enable({ apis: ["Date"], now: Date.now() });
+    try {
+      google(busy());
+      await Promise.all(["classe-s", "classe-v", "sprinter", "pmr"].map(async (v) => expectStatus(await availability(get(`mois=${month()}&vehicule=${v}`)), 200)));
+      assert.equal(fetchMock.mock.callCount(), 1);
+      mock.timers.tick(31_000);
+      await expectStatus(await availability(get(`mois=${month()}&vehicule=pmr`)), 200);
+      assert.equal(fetchMock.mock.callCount(), 2);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
+  it("relit l'agenda juste après une demande enregistrée", async () => {
+    google(busy());
+    await availability(get(`mois=${month()}&vehicule=pmr`));
+    google({ ok: true, reference: "BA-7K3QX" });
+    await expectStatus(await reservation(post(booking())), 200);
+    google(busy());
+    fetchMock.mock.resetCalls();
+    await expectStatus(await availability(get(`mois=${month()}&vehicule=pmr`)), 200);
+    assert.equal(fetchMock.mock.callCount(), 1);
+  });
+
+  it("n'accepte que les paramètres du formulaire : les autres contourneraient le cache", async () => {
+    google(busy());
+    const q = `mois=${month()}&vehicule=pmr`;
+    for (const extra of ["&x=1", "&relire=abc", "&relire=1234", "&relire=1&y=2"]) await expectStatus(await availability(get(q + extra)), 400);
+    assert.equal(fetchMock.mock.callCount(), 0);
+    await expectStatus(await availability(get(`${q}&relire=2`)), 200);
   });
 
   it("indique quand l'agenda n'est pas relié", async () => {
@@ -253,7 +338,7 @@ describe("GET /api/disponibilites", () => {
   });
 
   it("ne met pas une erreur en cache", async () => {
-    for (const answer of ["<html>", { ok: true, busy: [{ start: "x", end: "y" }] }, { ok: true }]) {
+    for (const answer of ["<html>", busy({ pmr: [{ start: "x", end: "y" }] }), { ok: true, busy: [] }, { ok: true }]) {
       google(answer);
       const response = await availability(get(`mois=${month()}&vehicule=pmr`));
       assert.equal(response.headers.get("cache-control"), "private, no-store");

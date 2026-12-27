@@ -4,7 +4,12 @@ import Link from "next/link";
 import { exitRow, RoadEnd } from "@/components/story/road-end";
 import { site, telHref } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Page introuvable" };
+/** `openGraph` remplace celui du site en entier : sans lui, l'adresse partagée serait celle, interne, de cette page. */
+export const metadata: Metadata = {
+  title: "Page introuvable",
+  description: "Cette page n’existe pas, ou elle a changé d’adresse.",
+  openGraph: { type: "website", locale: "fr_CH", siteName: site.name, url: "/" },
+};
 
 export default function NotFound() {
   return (
@@ -14,7 +19,7 @@ export default function NotFound() {
       text={
         <>
           <p>Cette page n’existe pas, ou elle a changé d’adresse.</p>
-          <p className="mt-3 text-granit">À Täsch aussi, les voitures s’arrêtent&nbsp;: la suite vers Zermatt se fait en train. Ici, trois chemins restent ouverts.</p>
+          <p className="mt-3 text-granit">À Täsch aussi, les voitures s’arrêtent&nbsp;: la suite vers Zermatt se fait en train.</p>
         </>
       }
     >

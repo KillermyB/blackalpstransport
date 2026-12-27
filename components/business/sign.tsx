@@ -47,7 +47,8 @@ function fit(name: HTMLElement, largest: number) {
   const tall = (line: HTMLElement) => (line.classList.contains("sign-latin") ? 1.04 : 1.25);
   const names = main.reduce((sum, line) => sum + tall(line), 0);
   const under = second.reduce((sum, line) => sum + tall(line) + 0.35, 0);
-  const space = (99 * height) / room;
+  // Un peu d'air en haut : l'accent d'une capitale ne touche pas le logo.
+  const space = (95 * height) / room;
   const size = fitLines(main, room, Math.min(largest, space / (names + SECOND * under)), READABLE);
   if (second.length) {
     const cap = Math.min(Math.max(size * SECOND, SECOND_READABLE), size * 0.7, (space - size * names) / under);
@@ -55,7 +56,6 @@ function fit(name: HTMLElement, largest: number) {
   }
 }
 
-const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 /** Certaines écritures sont plus hautes que l'alphabet latin, ou se lisent de droite à gauche. */
 const script = (text: string) =>
   /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u.test(text) ? "sign-latin"
@@ -86,7 +86,7 @@ export function Sign({ sign, largest = 19, writing, children }: { sign: SignText
   const [from, to] = writing ? [caretOnBoard(name ? sign.name : "", writing.start), caretOnBoard(name ? sign.name : "", writing.end)] : [];
   const key = `${lines.join("\n")}\n${under}`;
 
-  useBeforePaint(() => {
+  useLayoutEffect(() => {
     if (written.current) fit(written.current, largest);
   }, [key, largest]);
   useEffect(() => {

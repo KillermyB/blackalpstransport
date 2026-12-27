@@ -3,11 +3,11 @@
 import { Check, MessageCircle, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import type { RequestState, TripMail } from "@/lib/email/types";
+import type { AskedTime, RequestState, TripMail } from "@/lib/email/types";
 import { answerMessage, chatHref, momentOf } from "./text";
 
 /** Ce que le serveur a fait de la réponse ; vide quand la page vient d'être ouverte. */
-export type Outcome = { emailClient?: boolean; rappel?: string | null; agenda?: boolean | null; /** La demande avait déjà reçu une réponse : aucun nouvel e-mail */ deja?: boolean; note: string };
+export type Outcome = { emailClient?: boolean; rappel?: string | null; agenda?: boolean | null; /** La demande avait déjà reçu une réponse : aucun nouvel e-mail */ deja?: boolean; note: string; demande?: AskedTime[] };
 
 const titles: Record<Exclude<RequestState, "attente">, string> = {
   confirme: "Trajet confirmé",
@@ -44,9 +44,10 @@ export function Result({ trip, state, outcome, rappel }: { trip: TripMail; state
   const lines: ReactNode[] = [];
   const add = (ok: boolean, text: ReactNode) => lines.push(<Line key={lines.length} ok={ok}>{text}</Line>);
   const { emailClient, agenda, deja } = outcome ?? {};
+  const chat = emailClient === false ? chatHref(trip.telephone, answerMessage(trip, state, outcome?.note ?? "", outcome?.demande)) : null;
   if (deja) add(false, <>{already[state]} {trip.nom} n’a pas reçu de nouvel e-mail.</>);
   if (emailClient === true) add(true, <>E-mail envoyé à {trip.nom}, {trip.email}</>);
-  if (emailClient === false) add(false, <>L’e-mail à {trip.nom} n’est pas parti. Le message est prêt ci-dessous.</>);
+  if (emailClient === false) add(false, <>L’e-mail à {trip.nom} n’est pas parti. {chat ? "Le message est prêt ci-dessous." : `Appelez-le au ${trip.telephone}.`}</>);
   if (state === "confirme" && rappel) add(true, <span className="nums">Rappel automatique au client {momentOf(rappel)}</span>);
   if (state === "confirme" && rappel === null) add(false, <>Pas de rappel automatique pour ce trajet. Pensez à écrire au client la veille.</>);
   if (state === "annule" && rappel) add(false, <>Le rappel automatique du {momentOf(rappel)} n’a pas pu être arrêté. Prévenez le client qu’il ne compte plus.</>);
@@ -67,8 +68,8 @@ export function Result({ trip, state, outcome, rappel }: { trip: TripMail; state
             {state === "confirme" ? "Vous avez déjà confirmé ce trajet." : `Vous avez déjà répondu à ${trip.nom}. Il n’y a plus rien à faire ici.`}
           </p>
         )}
-        {emailClient === false && (
-          <ButtonLink href={chatHref(trip.telephone, answerMessage(trip, state, outcome?.note ?? ""))} variant="snow" className="mt-5 min-h-14 w-full">
+        {chat && (
+          <ButtonLink href={chat} variant="snow" className="mt-5 min-h-14 w-full">
             <MessageCircle aria-hidden size={18} strokeWidth={1.5} /> Envoyer le message par WhatsApp
           </ButtonLink>
         )}

@@ -1,123 +1,182 @@
-/* Trois véhicules, une même journée : le décalage de chaque photo suit son heure de départ.
-   --t = minutes après le premier départ. Vers la droite sur téléphone, vers le bas sur ordinateur. */
-.departures { display: grid; gap: 0.5rem; }
-.departure { margin-left: calc(var(--t) * 0.034rem); margin-right: calc(clamp(1.25rem, 4vw, 4rem) * -1); }
-.departure-shade {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 8.5rem;
-  background: linear-gradient(rgb(10 10 10 / 0.82), rgb(10 10 10 / 0.66) 55%, rgb(10 10 10 / 0));
-}
-
+/* Trois véhicules, une même journée : le retard de chaque photo suit son heure de départ.
+   --t = minutes après le premier départ. Vers la droite sur téléphone, vers le bas ailleurs. */
+.event-hero { padding-block: 7.5rem 4rem; overflow-x: clip; }
 .event-heading { font-stretch: 125%; font-weight: 340; font-size: min(9.4vw, 3.5rem); line-height: 1.02; letter-spacing: -0.032em; text-wrap: balance; }
+.event-actions { margin-top: 1.5rem; }
+.departures { display: grid; gap: 0.5rem; margin-top: 2.25rem; }
+.departure {
+  position: relative; overflow: hidden; border-radius: var(--radius-card) 0 0 var(--radius-card);
+  margin-left: calc(var(--t) * 0.034rem); margin-right: calc(clamp(1.25rem, 4vw, 4rem) * -1);
+  /* Chaque véhicule arrive à son tour, dans l'ordre de l'horaire. */
+  animation: departure-in 900ms calc(60ms + var(--t) * 2.4ms) var(--ease-route) both;
+}
+.intro .departure { animation-delay: calc(1050ms + var(--t) * 2.4ms); }
+@keyframes departure-in { from { clip-path: inset(0 0 0 100% round var(--radius-card)); } to { clip-path: inset(0 round var(--radius-card) 0 0 var(--radius-card)); } }
+.departure-photo { aspect-ratio: 5 / 4; }
+.departure-shade { position: absolute; inset: 0 0 auto; height: 8.5rem; background: linear-gradient(rgb(10 10 10 / 0.82), rgb(10 10 10 / 0.62) 50%, rgb(10 10 10 / 0)); }
 .departure-time { font-stretch: 125%; font-weight: 340; font-size: clamp(2.125rem, 3.7vw, 3.75rem); line-height: 1; letter-spacing: -0.035em; white-space: nowrap; }
 
 @media (min-width: 48rem) {
-  .departure-shade { height: 11rem; }
-  .event-grid { display: grid; grid-template-columns: 4fr 5fr 3fr; column-gap: 0.5rem; }
-  .event-title { grid-column: 1 / -1; }
-  .event-heading { font-size: min(6.35vw, 6rem); }
-  .departures { grid-column: 1 / -1; grid-template-columns: subgrid; gap: 0.5rem; margin-bottom: -3.5rem; }
-  .departure { margin: calc(var(--t) * 0.0625rem) 0 0; }
+  /* Les trois photos finissent sur la même ligne, au bas de l'écran, entières et dans le noir. */
+  .event-hero {
+    --title: min(6.35vw, 9.8svh, 6rem);
+    --photos: clamp(18rem, calc(100svh - 15.25rem - 2.04 * var(--title)), min(48vw, 48rem));
+    padding-block: 7.5rem 1.75rem;
+  }
+  .event-heading { font-size: var(--title); }
+  .departures { grid-template-columns: 4fr 5fr 3.4fr; height: var(--photos); margin-top: 1.625rem; }
+  .departure { margin: calc(var(--t) * 0.0021 * var(--photos)) 0 0; border-radius: var(--radius-card); }
+  .departure-photo { height: 100%; aspect-ratio: auto; }
+  @keyframes departure-in { from { clip-path: inset(100% 0 0 0 round var(--radius-card)); } to { clip-path: inset(0 round var(--radius-card)); } }
 }
 
+@media (min-width: 64rem) {
+  /* Les boutons au bout du titre. */
+  .event-hero {
+    --title: min(9.8svh, 8.4vw - 2.35rem, 5rem);
+    --photos: clamp(18rem, calc(100svh - 10.875rem - 2.04 * var(--title)), min(48vw, 48rem));
+  }
+  .event-layout { display: grid; }
+  .event-heading { grid-area: 1 / 1; max-width: 13.5em; }
+  .event-actions { grid-area: 1 / 1; place-self: end; }
+}
 
 /* L'horaire : les champs ont l'air du texte, un filet montre ce qui se change. */
-.composer { margin-top: 2.5rem; }
-.composer-top { display: grid; gap: 1rem; margin-bottom: 1.5rem; }
-.composer-tabs { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; justify-items: start; column-gap: 2rem; }
+#horaire { scroll-margin-top: 6.25rem; }
+.composer { --filet: rgb(15 15 15 / 0.5); }
+.composer-tabs { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 1rem; font-size: 1rem; }
 .composer-tabs label { position: relative; }
 .composer-tabs input { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none; opacity: 0; cursor: pointer; }
 .composer-tabs span {
-  display: flex; align-items: center; min-height: 3rem; border-bottom: 2px solid transparent;
+  display: flex; align-items: center; min-height: 2.75rem; border-bottom: 2px solid transparent;
   color: var(--color-granit); transition: color 150ms, border-color 150ms;
 }
-.composer-tabs input:hover + span { color: var(--color-encre); }
 .composer-tabs input:checked + span { border-color: var(--color-encre); color: var(--color-encre); font-weight: 500; }
 .composer-tabs input:focus-visible + span { outline: 2px solid; outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 22.99rem) { .composer-tabs { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 2rem; } }
+
+.composer-table { margin-top: 1.25rem; }
 .runs { border-top: 1px solid var(--color-encre); }
-.runs .run { position: relative; padding: 1rem 0 1.125rem; border-bottom: 1px solid rgb(15 15 15 / 0.15); background: var(--color-neige); }
 .run { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.25rem; row-gap: 0.25rem; }
+.runs .run { position: relative; padding: 0.875rem 0 1.125rem; border-bottom: 1px solid rgb(15 15 15 / 0.15); background: var(--color-neige); }
 .run-head { display: none; }
-/* Le premier départ après minuit annonce le lendemain. */
-.run-next { grid-column: 1 / -1; grid-row: 1; padding-block: 0.25rem 0.5rem; color: var(--color-granit); }
-.run:has(.run-next) .run-remove { top: 3.25rem; }
+/* Une nuit commence : ses deux jours sont écrits avant le premier départ. */
+.run-part { grid-column: 1 / -1; padding-block: 0.25rem 0.5rem; font-weight: 500; line-height: 1.35; }
 .run :is(input, select) {
   width: 100%; min-width: 0; min-height: 2.75rem; appearance: none; border-radius: 0; background: none; text-overflow: ellipsis;
-  text-decoration: none; border-bottom: 1px solid rgb(15 15 15 / 0.2); outline-offset: 2px; transition: border-color 150ms;
+  text-decoration: none; border-bottom: 1px solid var(--filet); outline-offset: 2px; transition: border-color 150ms;
 }
-.run :is(input, select):hover { border-color: var(--color-encre); }
 .run input::placeholder { color: var(--color-granit); opacity: 1; }
 .run select { cursor: pointer; }
+.runs .run > * { transition: opacity 150ms, border-color 150ms; }
+.run :is(option, optgroup) { font: 400 1rem var(--font-sans); letter-spacing: 0; }
 .run-time {
   grid-column: 1 / -1; display: flex; gap: 0.3em; font-stretch: 125%; font-weight: 340;
   font-size: 2.375rem; line-height: 1; letter-spacing: -0.03em;
 }
-.run .run-time select { width: auto; height: 1.35em; field-sizing: content; }
-.run-time option { font-size: 1rem; }
+/* Largeur de « 23 h » : les minutes restent alignées d'une ligne à l'autre. */
+.run .run-time select { flex: none; width: auto; height: 1.35em; field-sizing: content; }
+.run .run-time select:first-child { min-width: 2.36em; }
 .run-route {
   grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem;
   font-stretch: 120%; font-weight: 380; font-size: 1.25rem; letter-spacing: -0.012em;
 }
 .run-route svg { color: var(--color-granit); }
 .run-who, .run-vehicle { font-size: 1rem; }
-.run-vehicle { color: var(--color-granit); }
-.run-remove {
-  position: absolute; top: 1rem; right: -0.75rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
-  color: var(--color-granit); transition: color 150ms;
+.run .run-vehicle {
+  padding-right: 1.25rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230f0f0f' stroke-width='1.25'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") right center / 1rem no-repeat;
 }
-.run-remove:hover { color: var(--color-encre); }
+.run-remove {
+  position: absolute; bottom: calc(100% - 3.625rem); right: -0.75rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  color: var(--color-granit);
+}
+.runs .run-remove { transition: color 150ms; }
+.run:has(.run-part) .run-remove { bottom: calc(100% - 5.75rem); }
 .run-remove:disabled { visibility: hidden; }
 
 .composer-undo[data-shown] {
-  position: sticky; bottom: calc(5.75rem + env(safe-area-inset-bottom)); z-index: 2; display: flex; width: fit-content; max-width: 100%;
+  position: sticky; bottom: calc(1.25rem + env(safe-area-inset-bottom)); z-index: 2; display: flex; width: fit-content; max-width: 100%;
   align-items: center; gap: 0.5rem; margin-top: 1rem; padding: 0.25rem 0.25rem 0.25rem 1.125rem;
   border-radius: var(--radius-control); background: var(--color-laque); color: var(--color-neige); line-height: 1.35;
+  animation: undo-in 260ms var(--ease-route);
 }
+@keyframes undo-in { from { opacity: 0; transform: translateY(0.5rem); } }
 .composer-undo button { min-height: 2.75rem; padding-inline: 1rem; border-radius: var(--radius-control); font-weight: 500; text-decoration: underline; text-underline-offset: 5px; }
-.composer-undo button:hover { background: rgb(255 255 255 / 0.1); }
+.composer-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; margin-top: 1.25rem; }
 
-.composer-end { display: grid; gap: 1.5rem; margin-top: 2rem; }
-.composer-facts { display: grid; grid-template-columns: 3fr 2fr; gap: 1.5rem; }
-.composer-field label { display: block; font-size: 0.9375rem; color: var(--color-granit); }
+.composer-end { display: grid; grid-template-columns: minmax(0, 1fr) 9.25rem; gap: 1.5rem 1rem; margin-top: 2rem; }
+.composer-field { position: relative; }
+.composer-field label { display: flex; justify-content: space-between; flex-wrap: wrap; column-gap: 0.375rem; font-size: 0.9375rem; white-space: nowrap; }
+.composer-field label span { color: var(--color-granit); }
+.composer-field label span[data-past] { color: var(--color-erreur); font-weight: 500; }
 .composer-field input {
-  width: 100%; height: 3.25rem; appearance: none; border-radius: 0; border-bottom: 1px solid rgb(15 15 15 / 0.55); background: none;
-  font-size: 1.25rem; font-variant-numeric: tabular-nums; outline-offset: 4px; text-align: left;
+  display: flex; align-items: center; width: 100%; height: 3rem; appearance: none; border-radius: 0; border-bottom: 1px solid var(--filet); background: none;
+  font-size: 1.25rem; font-variant-numeric: tabular-nums; outline-offset: -1px; text-align: left; transition: border-color 150ms;
 }
+.composer-field input::-webkit-date-and-time-value { text-align: left; }
 .composer-field input::placeholder, .composer-field input[data-empty] { color: var(--color-granit); opacity: 1; }
-.composer-actions { display: grid; gap: 0.75rem; }
-.composer-note { max-width: 62ch; }
-.composer-text { flex-basis: 100%; margin-top: 0.75rem; padding: 1rem; background: var(--color-givre); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
-
-@media (min-width: 40rem) {
-  .composer-undo[data-shown] { bottom: 1.5rem; }
-  .composer-tabs { display: flex; }
-  .composer-actions { display: flex; }
+/* iOS laisse un champ date vide sans aucun texte. */
+@supports (-webkit-touch-callout: none) {
+  .composer-field:has([data-empty])::after { content: "Choisir"; position: absolute; left: 0; bottom: 0.625rem; font-size: 1.25rem; line-height: 1.4; color: var(--color-granit); pointer-events: none; }
 }
+@media (max-width: 23.5rem) { .composer-field input { font-size: 1.125rem; } }
+.composer-send { grid-column: 1 / -1; }
+.composer-note { max-width: 74ch; margin-top: 1.25rem; font-size: 0.9375rem; line-height: 1.5; }
+.composer-note a { padding-block: 0.75rem; }
+.composer-text { margin-top: 1.25rem; padding: 1rem; background: var(--color-givre); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+
+@media (hover: hover) and (pointer: fine) {
+  .composer-tabs input:hover + span { color: var(--color-encre); }
+  .run :is(input, select):hover, .composer-field input:hover { border-color: var(--color-encre); }
+  .run-remove:hover { color: var(--color-encre); }
+  /* La croix montre d'avance ce qu'elle retire. */
+  .run:has(.run-remove:hover) > :not(.run-remove, .run-part) { opacity: 0.35; }
+  .composer-undo button:hover { background: rgb(255 255 255 / 0.1); }
+}
+
 @media (min-width: 48rem) {
-  .run { grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 0.9fr) 2.75rem; align-items: end; column-gap: 1.75rem; }
+  .composer-tabs { justify-content: flex-start; gap: 2rem; font-size: inherit; }
+  .run { grid-template-columns: 11.75rem minmax(0, 1fr) minmax(0, 0.9fr) 2.75rem; align-items: end; column-gap: 1.75rem; }
   .run-time { grid-column: 1; grid-row: 2 / 4; align-self: center; font-size: 2.75rem; }
   .run-route { grid-column: 2 / 4; grid-row: 2; }
   .run-who { grid-column: 2; grid-row: 3; }
   .run-vehicle { grid-column: 3; grid-row: 3; }
+  .run-part { grid-row: 1; }
   .run-remove { position: static; grid-area: 2 / 4 / 4 / 5; align-self: center; }
+  .composer-end { grid-template-columns: 13rem 11rem auto; column-gap: 1.5rem; align-items: end; justify-content: start; }
+  .composer-send { grid-column: auto; }
 }
 @media (min-width: 64rem) {
-  .composer { margin-top: 4rem; }
-  .composer-top { grid-template-columns: 1fr auto; align-items: center; }
-  .run { grid-template-columns: 13.5rem minmax(0, 5.4fr) minmax(0, 3.8fr) 8.5rem 2.75rem; column-gap: clamp(1.25rem, 2.6vw, 2.5rem); }
-  .run-head { display: grid; padding-bottom: 0.75rem; color: var(--color-granit); }
-  .runs .run { padding-block: 1.125rem; border: 0; align-items: end; }
-  .runs .run:last-child { padding-bottom: 2rem; }
-  .run-time { grid-row: 2; align-self: end; font-size: 3.25rem; }
-  .run-route { grid-column: 2; font-size: 1.625rem; gap: 1.125rem; }
-  .run-route input { min-height: 3.25rem; }
-  .run-route { align-items: end; }
-  .run-route svg { margin-bottom: 1rem; }
-  .run-who { grid-column: 3; grid-row: 2; font-size: 1.0625rem; }
-  .run-vehicle { grid-column: 4; grid-row: 2; font-size: 1.0625rem; }
+  /* Titre, onglets, départs et envoi : tout l'outil tient dans l'écran. */
+  .timetable { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .composer { display: contents; }
+  .composer-note { max-width: none; }
+  .composer > * { grid-column: 1 / -1; }
+  .timetable > h2 { grid-area: 1 / 1 / auto / -1; }
+  .composer > .composer-tabs { grid-area: 1 / 1 / auto / -1; justify-self: end; gap: 1.25rem; margin-top: 0.25rem; }
+  .composer-table { margin-top: 1.25rem; }
+  .run { --heure: clamp(2.5rem, 7svh, 3.25rem); grid-template-columns: calc(4.2 * var(--heure)) minmax(0, 5.4fr) minmax(0, 3.6fr) 8.5rem 2.75rem; column-gap: clamp(1.25rem, 2.6vw, 2.5rem); }
+  .run-head { display: grid; padding-bottom: 0.5rem; font-size: 0.9375rem; color: var(--color-granit); }
+  .runs .run { row-gap: 0; padding-block: clamp(0.375rem, 1.2svh, 1rem); border: 0; }
+  .run-time { grid-row: 2; align-self: end; font-size: var(--heure); }
+  .run .run-time select { height: 1.25em; }
+  .run-route { grid-column: 2; font-size: 1.5rem; gap: 1.125rem; align-items: end; }
+  .run-route svg { margin-bottom: 0.875rem; }
+  .run-route input { min-height: 3rem; }
+  .run-who { grid-column: 3; grid-row: 2; }
+  .run-vehicle { grid-column: 4; grid-row: 2; }
+  .run :is(.run-who, .run-vehicle) { font-size: 1.0625rem; }
   .run-remove { grid-area: 2 / 5; align-self: end; }
-  .run-next { padding-block: 0.75rem 0.25rem; }
-  .composer-end { grid-template-columns: minmax(0, 6fr) auto; column-gap: 4rem; align-items: end; margin-top: 2.5rem; }
-  .composer-note { grid-column: 1 / -1; }
+  .run-part { padding-block: 0.5rem 0; }
+}
+@media (min-width: 72rem) {
+  .composer > .composer-tabs { gap: 2rem; }
+  .composer > .composer-tools { grid-area: 3 / 1; margin-top: 1.5rem; }
+  .composer > .composer-end { grid-area: 3 / 2; margin-top: 1.5rem; grid-template-columns: 11rem 10rem auto; }
+}
+
+@media (forced-colors: active) {
+  .composer-tabs span { border-color: Canvas; }
+  .composer-tabs input:checked + span { border-color: Highlight; }
 }

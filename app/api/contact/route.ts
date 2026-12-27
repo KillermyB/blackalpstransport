@@ -1,5 +1,5 @@
 import { isConfigured as isCalendarConfigured, sendContact } from "@/lib/booking/google";
-import { isRateLimited, isSameOrigin, isTrapped, json, readJson } from "@/lib/booking/http";
+import { DAY_MS, isRateLimited, isSameOrigin, isTrapped, json, readJson } from "@/lib/booking/http";
 import { issuesToFields } from "@/lib/booking/rules";
 import { contactSchema, type ContactResponse } from "@/lib/booking/types";
 import { notifyContact } from "@/lib/email/notify";
@@ -29,8 +29,8 @@ export async function POST(request: Request): Promise<Response> {
       400,
     );
 
-  if (isRateLimited(request, "contact", 5, 10 * 60_000))
-    return reply({ ok: false, code: "rate_limited", message: `Trop de messages à la suite. Réessayez dans dix minutes ou appelez le ${site.phone}.` }, 429);
+  if (isRateLimited(request, "contact", 5, 10 * 60_000) || isRateLimited(request, "contact-jour", 20, DAY_MS))
+    return reply({ ok: false, code: "rate_limited", message: `Trop de messages à la suite. Réessayez plus tard ou appelez le ${site.phone}.` }, 429);
 
   const emails = isEmailConfigured();
   if (!emails && !isCalendarConfigured())

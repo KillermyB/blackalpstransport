@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { sample } from "@/components/routes/geometry";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { altitudeAt, sample } from "@/components/routes/geometry";
 import { RIDGE_LINE } from "@/components/ui/ridge";
+import { shortName } from "@/lib/fleet";
 import type { Destination } from "@/lib/routes";
 import { formatDateShort, formatTime } from "./dates";
-import type { Draft } from "./draft";
-import { vehicleById } from "@/lib/fleet";
+import { routeText, type Draft } from "./draft";
 import { knownRoute } from "./places";
 import { rank, stepsOf, type Step } from "./steps";
 
-const N = 121;
+/** Assez de points pour que les sommets de la crête restent des angles. */
+const N = 201;
 const W = 1200;
 const H = 220;
 
@@ -36,21 +37,46 @@ function heights(path: string): number[] {
 }
 const ridge = heights(RIDGE_LINE);
 
-/** Profil d'altitude du trajet, dans le cadre de la crête du logo. */
-export function relief(route: Destination | undefined, reversed: boolean): number[] {
-  if (!route) return ridge;
-  const all = sample(route);
-  const alts = Array.from({ length: N }, (_, i) => all[Math.round((i / (N - 1)) * (all.length - 1))]);
-  if (reversed) alts.reverse();
+/** Trajet connu des deux côtés, et son sens. */
+function draftRoute(d: Pick<Draft, "depart" | "arrivee">) {
+  const route = d.depart.trim() && d.arrivee.trim() ? knownRoute(d.depart, d.arrivee) : undefined;
+  return { route, reversed: !!route && knownRoute("", d.arrivee) !== route };
+}
+
+/**
+ * Altitudes d'une route qui ne touche pas Granges, comme Crans-Montana → Genève : les deux
+ * routes connues, jointes au dernier point qu’elles ont en commun. Pour le dessin seulement :
+ * la distance et la durée viennent de lib/pickup.ts.
+ */
+function joined(from: Destination, to: Destination): number[] {
+  const fork = from.profile.findLast((p) => to.profile.some((q) => q.km === p.km && q.alt === p.alt))?.km ?? 0;
+  const down = from.km - fork;
+  const total = down + to.km - fork;
+  return Array.from({ length: N }, (_, i) => {
+    const km = (i / (N - 1)) * total;
+    return km < down ? altitudeAt(from.profile, from.km - km) : altitudeAt(to.profile, fork + km - down);
+  });
+}
+
+function altitudes(d: Pick<Draft, "depart" | "arrivee">): number[] | null {
+  const { route, reversed } = draftRoute(d);
+  if (route) {
+    const all = sample(route);
+    const alts = Array.from({ length: N }, (_, i) => all[Math.round((i / (N - 1)) * (all.length - 1))]);
+    return reversed ? alts.reverse() : alts;
+  }
+  if (!d.depart.trim() || !d.arrivee.trim()) return null;
+  const [from, to] = [knownRoute("", d.depart), knownRoute("", d.arrivee)];
+  return from && to && from !== to ? joined(from, to) : null;
+}
+
+/** Relief du trajet, dans le cadre de la crête du logo ; la crête elle-même tant que la route est inconnue. */
+export function relief(d: Pick<Draft, "depart" | "arrivee">): number[] {
+  const alts = altitudes(d);
+  if (!alts) return ridge;
   const low = Math.min(...alts);
   const span = Math.max(700, Math.max(...alts) - low);
   return alts.map((a) => 196 - ((a - low) / span) * 186);
-}
-
-/** Trajet connu des deux côtés, et son sens. */
-export function draftRoute(d: Pick<Draft, "depart" | "arrivee">) {
-  const route = d.depart.trim() && d.arrivee.trim() ? knownRoute(d.depart, d.arrivee) : undefined;
-  return { route, reversed: !!route && knownRoute("", d.arrivee) !== route };
 }
 
 type Shape = { ys: number[]; at: number };
@@ -64,16 +90,30 @@ const travelled = (s: Shape) => {
   return `M${[...done, `${(s.at * W).toFixed(1)},${heightAt(s).toFixed(1)}`].join(" L")}`;
 };
 
+/** Où était le trait, dans la page, quand la dernière question a disparu : l'écran de fin le reprend de là. */
+let left: { top: number; height: number; at: number } | null = null;
+export const railLeft = () => (left && performance.now() - left.at < 500 ? left : null);
+
 /** La crête du logo devient le relief du trajet choisi ; un point la parcourt, question après question. */
-function Relief({ draft, at }: { draft: Draft; at: number }) {
-  const { route, reversed } = draftRoute(draft);
-  const ys = useMemo(() => relief(route, reversed), [route, reversed]);
+function Relief({ draft, at, last }: { draft: Draft; at: number; last: boolean }) {
+  const { depart, arrivee } = draft;
+  const ys = useMemo(() => relief({ depart, arrivee }), [depart, arrivee]);
   // Dessin de départ ; ensuite l'animation écrit directement dans le tracé.
   const [start] = useState<Shape>({ ys, at });
   const now = useRef(start);
   const whole = useRef<SVGPathElement>(null);
   const done = useRef<SVGPathElement>(null);
   const dot = useRef<HTMLSpanElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!last) return;
+    const el = box.current!;
+    return () => {
+      const { top, height } = el.getBoundingClientRect();
+      left = { top: top + window.scrollY, height, at: performance.now() };
+    };
+  }, [last]);
 
   useEffect(() => {
     const from = now.current;
@@ -100,7 +140,7 @@ function Relief({ draft, at }: { draft: Draft; at: number }) {
   }, [ys, at]);
 
   return (
-    <div aria-hidden className="booking-relief relative">
+    <div ref={box} aria-hidden className="booking-relief relative">
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" fill="none" className="absolute inset-0 size-full overflow-visible">
         <path ref={whole} d={line(start.ys)} stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         <path ref={done} d={travelled(start)} stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
@@ -114,44 +154,53 @@ const names: Record<Step, [string, string]> = {
   trajet: ["Trajet", "Trajet"], horaire: ["Jour et heure", "Date"], retour: ["Retour", "Retour"], vehicule: ["Véhicule", "Véhicule"], contact: ["Contact", "Contact"],
 };
 
-const at = (date: string, time: string) => (date && time ? `${formatDateShort(date)}, ${formatTime(time)}` : "");
-function answer(s: Step, d: Draft): string {
+const at = (date: string, time: string) => [date && formatDateShort(date), time && formatTime(time)].filter(Boolean).join(", ");
+const car = (d: Draft) => (d.vehicule ? shortName(d.vehicule) : "");
+const lasting = (d: Draft) => (d.type === "mise-a-disposition" && d.heure ? `, pendant ${d.dureeHeures}\u00A0h` : "");
+
+/** Réponse donnée à une question. Pas encore vue, elle ne montre que ce qu'un lien a déjà rempli : « Classe S », « 8 h ». */
+function answer(s: Step, d: Draft, seen: boolean): string {
   switch (s) {
-    case "trajet": return [d.depart.trim(), d.arrivee.trim()].filter(Boolean).join(" → ");
-    case "horaire": return at(d.date, d.heure);
+    case "trajet": return routeText(d);
+    case "horaire": return at(d.date, d.heure) + lasting(d);
     case "retour": return at(d.retourDate, d.retourHeure);
-    case "vehicule": return d.vehicule ? `${vehicleById(d.vehicule).name.replace("Mercedes ", "")}, ${d.passagers} passager${d.passagers > 1 ? "s" : ""}` : "";
+    case "vehicule": return seen ? [car(d), `${d.passagers} passager${d.passagers > 1 ? "s" : ""}`].filter(Boolean).join(", ") : d.choisi ? car(d) : "";
     case "contact": return "";
   }
 }
 
-type Props = { draft: Draft; step: Step; reached: Step; limit: Step; onStep: (s: Step) => void };
+/** Complément lu seulement à voix haute. */
+const aside = (text: string) => <span className="sr-only">{`, ${text}`}</span>;
+
+type Props = { draft: Draft; step: Step; reached: Step; limit: Step; /** La demande est en train de partir */ locked?: boolean; onStep: (s: Step) => void };
 
 /** Le chemin parcouru : chaque réponse donnée remplace le nom de la question, et la rouvre. */
-export function RouteRail({ draft, step, reached, limit, onStep }: Props) {
+export function RouteRail({ draft, step, reached, limit, locked, onStep }: Props) {
   const steps = stepsOf(draft.type);
   const here = steps.indexOf(step);
   return (
     <nav aria-label="Étapes de la demande" className="mx-auto w-full max-w-[60rem]">
-      <Relief draft={draft} at={(here + 0.5) / steps.length} />
+      <Relief draft={draft} at={(here + 0.5) / steps.length} last={step === "contact"} />
       <ol className="mt-1 grid" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
         {steps.map((s) => {
           const on = s === step;
           const seen = rank(s) <= rank(reached);
-          const open = on || (seen && rank(s) <= rank(limit));
-          const said = seen && !on ? answer(s, draft) : "";
+          const open = on || (!locked && seen && rank(s) <= rank(limit));
+          const said = on ? "" : answer(s, draft, seen);
           const [long, brief] = names[s];
           return (
             <li key={s} className="flex justify-center">
               <button
                 type="button" disabled={!open} aria-current={on ? "step" : undefined} onClick={() => !on && onStep(s)}
-                className={`group/rail nums flex min-h-11 max-w-full items-center px-0.5 min-[22rem]:px-1.5 text-[0.875rem] ${on ? "cursor-default font-medium text-neige" : open ? "text-brume" : "text-neige/55"}`}
+                className={`group/rail nums flex min-h-11 max-w-full sm:pointer-fine:min-h-9 items-center px-0 min-[23rem]:px-1.5 text-[0.875rem] ${on ? "cursor-default font-medium text-neige" : open || said ? "text-brume" : "text-neige/55"}`}
               >
-                <span className={`truncate ${open && !on ? "nav-label" : ""}`}>
-                  <span className="sm:hidden">{brief}</span>
-                  <span className="max-sm:hidden">{said || long}</span>
-                  {said && <span className="sr-only">{`, ${brief.toLowerCase()}, modifier`}</span>}
-                </span>
+                {/* Le trait du survol passe sous la boîte : la coupure des longs noms est sur le mot, à l'intérieur. */}
+                <span className={open && !on ? "nav-label max-w-full" : "min-w-0"}><span className="block truncate">
+                  {/* Au téléphone, le nom de la question ; la réponse seulement si un lien l'a apportée. */}
+                  <span className="sm:hidden">{!seen && said ? <>{said}{aside(brief)}</> : <>{brief}{said && aside(said)}</>}</span>
+                  <span className="max-sm:hidden">{said ? <>{said}{aside(brief)}</> : long}</span>
+                  {said && open && aside("modifier")}
+                </span></span>
               </button>
             </li>
           );

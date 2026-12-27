@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { offerHref } from "@/components/last-minute/message";
+import { ToMessage } from "@/components/last-minute/to-message";
 import { ButtonLink } from "@/components/ui/button";
 import { Photo } from "@/components/ui/photo";
 import { site } from "@/lib/site";
@@ -33,7 +33,7 @@ export function LastMinuteOpening() {
             <ButtonLink href={site.instagram} variant="snow">
               Voir les offres sur Instagram <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
             </ButtonLink>
-            <ButtonLink href={offerHref()} variant="ghost">Écrire sur WhatsApp</ButtonLink>
+            <ToMessage>Réserver une offre vue</ToMessage>
           </div>
         </div>
       </div>

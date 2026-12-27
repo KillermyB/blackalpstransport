@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { chairWeight, chairWidth, noAnswers, noteLines, notesHref, notesMessage, readAnswers, type Answers } from "@/components/access/notes";
+import { chairWeight, chairWidth, noAnswers, noteLines, notesHref, notesMessage, readAnswers, widthDoubt, type Answers } from "@/components/access/notes";
 
 const plain = (s: string) => s.replace(/\u00A0/g, " ");
 const full: Answers = {
@@ -13,6 +13,14 @@ describe("notes pour le chauffeur", () => {
     assert.equal(plain(chairWidth("65.5")), "65,5 cm de large");
     assert.equal(chairWidth("environ 70"), "largeur environ 70");
     assert.equal(chairWidth("  "), "");
+  });
+
+  it("fait relire une largeur impossible, sans la bloquer", () => {
+    for (const v of ["", "40", "65,5 cm", "120", "environ 650", "26 pouces"]) assert.equal(widthDoubt(v), "", v);
+    assert.equal(plain(widthDoubt("650")), "650 cm semble beaucoup. Relisez la mesure.");
+    assert.equal(plain(widthDoubt("6 cm")), "6 cm semble peu. Relisez la mesure.");
+    assert.equal(chairWidth("650"), "largeur 650 (à vérifier)");
+    assert.equal(chairWidth("6"), "largeur 6 (à vérifier)");
   });
 
   it("ne note le poids que pour un fauteuil électrique", () => {

@@ -42,13 +42,14 @@ export function HeroLights() {
 
     const flash = () => {
       if (running?.playState === "running") return;
+      // De jour, deux éclats ; la nuit, les phares sont déjà pleins, ils s'éteignent deux fois. Jamais plus.
+      const [rest, call] = root.parentElement?.hasAttribute("data-nuit") ? [1, 0.2] : [0, 1];
       for (const lamp of lamps) {
-        const rest = Number(getComputedStyle(lamp).opacity);
-        // Deux éclats, jamais plus ; sans animation, une seule lumière qui reste un instant.
+        // Sans animation, un seul changement qui reste un instant.
         running = lamp.animate(
           calm.matches
-            ? { opacity: [rest, 1, 1, rest], offset: [0, 0.2, 0.8, 1] }
-            : { opacity: [rest, 1, 1, rest, rest, 1, 1, rest], offset: [0, 0.07, 0.2, 0.36, 0.44, 0.51, 0.66, 1] },
+            ? { opacity: [rest, call, call, rest], offset: [0, 0.2, 0.8, 1] }
+            : { opacity: [rest, call, call, rest, rest, call, call, rest], offset: [0, 0.07, 0.2, 0.36, 0.44, 0.51, 0.66, 1] },
           { duration: 1100, easing: "ease-out" },
         );
       }

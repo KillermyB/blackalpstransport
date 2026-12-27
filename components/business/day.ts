@@ -23,14 +23,16 @@ export function moveEnd(day: Day, to: number): Day {
   return { start: between(day.start, Math.max(FIRST, end - LONGEST), end - SHORTEST), end };
 }
 
-const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+const clock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 export const hourLabel = (min: number) => (min === LAST ? "Minuit" : formatTime(clock(min)));
-/** Heures entières à réserver : une demi-heure entamée compte. */
+/** La réservation en ligne compte en heures entières : la voiture reste alors jusqu'à `stayEnd`, écrit sur le schéma. */
 export const hoursOf = ({ start, end }: Day) => Math.ceil((end - start) / 60);
+export const stayEnd = (day: Day) => day.start + hoursOf(day) * 60;
 
 export const steps = Array.from({ length: (LAST - FIRST) / STEP + 1 }, (_, i) => FIRST + i * STEP);
 
+/** Les deux liens demandent la Classe S, comme le reste de la page. */
+const reserve = (day: Day, query: string) => `/reservation?vehicule=classe-s&heure=${clock(day.start)}&${query}`;
 /** Minuit tombe le lendemain : cette heure de retour se choisit avec son jour, dans la réservation. */
-export const returnHref = ({ start, end }: Day) =>
-  `/reservation?type=aller-retour&heure=${clock(start)}${end < LAST ? `&retourHeure=${clock(end)}` : ""}`;
-export const charterHref = (day: Day) => `/reservation?type=mise-a-disposition&heure=${clock(day.start)}&dureeHeures=${hoursOf(day)}`;
+export const returnHref = (day: Day) => reserve(day, `type=aller-retour${day.end < LAST ? `&retourHeure=${clock(day.end)}` : ""}`);
+export const charterHref = (day: Day) => reserve(day, `type=mise-a-disposition&dureeHeures=${hoursOf(day)}`);

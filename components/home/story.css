@@ -12,15 +12,24 @@
 }
 .story-line { display: block; }
 .story-text { display: grid; gap: 1.5rem; padding: 2rem var(--edge) 4rem; max-width: 40rem; }
-.story-frame { aspect-ratio: 4 / 5; }
+.story-frame { aspect-ratio: 4 / 5; border-radius: var(--radius-card); }
+
+/* Téléphone : la phrase tient en deux temps, une ligne chacun (elle fait 12,37 fois son corps). */
+@media (max-width: 47.99rem) {
+  .story-quote { font-size: calc((100vw - 2 * var(--edge)) / 12.5); }
+  .story-line { white-space: nowrap; }
+  .story-photo { padding-inline: var(--edge); }
+  .story-text { padding-block: 1.75rem 2.25rem; }
+}
 
 @media (min-width: 48rem) {
-  .story { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; padding-left: var(--edge); }
-  .story-quote { grid-column: 1 / -1; padding-inline: 0; font-size: min(7.2vw, 6.4rem); }
+  .story { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; padding-inline: var(--edge); }
+  .story-quote { grid-column: 1 / -1; padding: clamp(3.5rem, 5.5vw, 5.5rem) 0 clamp(2rem, 3vw, 3rem); font-size: min(7.2vw, 6.4rem); }
   .story-line { white-space: nowrap; }
-  .story-line + .story-line { padding-right: var(--edge); text-align: right; }
-  /* La photo descend toujours jusqu'au bas de la section, même quand le texte est plus long. */
+  .story-line + .story-line { text-align: right; }
   .story-photo { grid-column: 5 / -1; grid-row: 2; }
-  .story-frame { aspect-ratio: auto; height: 100%; min-height: min(47vw, 46rem); }
-  .story-text { grid-column: 1 / 5; grid-row: 2; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; padding: 0 0 clamp(2.5rem, 4.5vw, 4.5rem); }
+  /* La photo entière tient sous l'en-tête, même dans une fenêtre basse. */
+  .story-frame { aspect-ratio: auto; height: 100%; min-height: min(44vw, 100svh - 9rem, 46rem); }
+  .story-text { grid-column: 1 / 5; grid-row: 2; align-content: end; gap: 1.25rem; padding: 0; }
+  .story-text h2 { font-size: clamp(1.375rem, 1rem + 0.9vw, 1.875rem); }
 }

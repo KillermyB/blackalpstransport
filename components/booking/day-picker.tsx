@@ -1,13 +1,14 @@
 "use client";
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { addDays, addMonths, formatDate, formatMonth, maxDate, minDate, monthOf, weekday, type LocalDate } from "./dates";
+import { useEffect, useRef, useState } from "react";
+import { addDays, addMonths, formatDate, formatDateShort, formatDayMonth, formatMonth, monthOf, weekday, type LocalDate } from "./dates";
 import type { FieldName } from "./draft";
-import { describedBy, FieldError, fieldId, Hint } from "./fields";
-import { dayStatus, type Rules } from "./schedule";
+import { describedBy, FieldError, fieldId } from "./fields";
+import { focusCell, moveInGrid } from "./grid-keys";
+import { SHOWN_DAYS, shownDays, type Rules } from "./schedule";
 
 const short = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
-const TILES = 14;
 
 type Props = {
   name: Extract<FieldName, "date" | "retourDate">;
@@ -23,59 +24,81 @@ type Props = {
 
 /** Deux semaines sur une ligne ; les flèches et le mois mènent à toute l'année. */
 export function DayPicker({ name, label, rules, value, onValue, cursor, onCursor, error }: Props) {
-  // Les premiers jours trop proches ne servent à rien : la liste commence au premier jour réservable.
-  let first = rules.first;
-  for (let i = 0; i < 3 && dayStatus(first, rules) === "soon"; i++) first = addDays(first, 1);
-  const end = maxDate(first, addDays(rules.last, 1 - TILES));
-  const start = minDate(end, maxDate(first, cursor || first));
-  const tiles = Array.from({ length: TILES }, (_, i) => addDays(start, i));
-
-  const from = formatMonth(monthOf(tiles[0]));
-  const to = formatMonth(monthOf(tiles[TILES - 1]));
+  const { first, start, end, within, days } = shownDays(rules, cursor);
+  const from = formatMonth(monthOf(start));
+  const to = formatMonth(monthOf(days[SHOWN_DAYS - 1].date));
   /** « janvier 2027 » ou « décembre et janvier » */
   const span = from === to ? from : `${from.split(" ")[0]} et ${to.split(" ")[0]}`;
   const months: string[] = [];
   for (let m = monthOf(first); m <= monthOf(rules.last); m = addMonths(m, 1)) months.push(m);
 
-  const hint = tiles.some((d) => dayStatus(d, rules) === "full") ? "Les jours barrés sont complets pour ce véhicule." : undefined;
-  const arrow = "inline-flex size-12 shrink-0 items-center justify-center rounded-control transition-colors duration-150 hover:bg-neige/10 aria-disabled:cursor-default aria-disabled:text-neige/30 aria-disabled:hover:bg-transparent";
+  const grid = useRef<HTMLDivElement>(null);
+  /** Les jours montrés, dits à voix haute quand ils changent */
+  const [told, setTold] = useState("");
+  const show = (day: LocalDate) => {
+    const next = within(day);
+    if (next === start) return false;
+    onCursor(next);
+    const until = addDays(next, SHOWN_DAYS - 1);
+    setTold(`Du ${monthOf(next) === monthOf(until) ? Number(next.slice(8)) : formatDayMonth(next)} au ${formatDate(until).replace(/^\S+ /, "")}`);
+    return true;
+  };
+  /** Au bout de la rangée, la flèche du clavier continue dans les deux semaines voisines. */
+  const entering = useRef<"first" | "last" | null>(null);
+  useEffect(() => {
+    if (entering.current) focusCell(grid.current, entering.current);
+    entering.current = null;
+  }, [start]);
+
+  // Un seul arrêt de tabulation : le jour choisi, sinon le premier libre.
+  const stop = (days.find((d) => d.date === value && d.status === "free") ?? days.find((d) => d.status === "free"))?.date;
+  const arrow = "inline-flex size-12 shrink-0 [@media(max-height:46rem)]:size-11 items-center justify-center rounded-control transition-colors duration-150 hover:bg-neige/10 focus-visible:outline-neige aria-disabled:cursor-default aria-disabled:text-neige/30 aria-disabled:hover:bg-transparent";
 
   return (
     <div>
       <div className="mb-1 flex items-center justify-center">
-        <button type="button" aria-label="Deux semaines plus tôt" aria-disabled={start <= first} onClick={() => start > first && onCursor(maxDate(first, addDays(start, -TILES)))} className={arrow}>
+        <button type="button" aria-label="Deux semaines plus tôt" aria-disabled={start <= first} onClick={() => show(addDays(start, -SHOWN_DAYS))} className={arrow}>
           <ChevronLeft aria-hidden size={20} strokeWidth={1.5} />
         </button>
-        <label className="relative flex min-h-12 min-w-56 items-center justify-center gap-2 rounded-control px-3 transition-colors duration-150 hover:bg-neige/10 focus-within:outline-2 focus-within:outline-neige">
+        <label className="relative flex min-h-12 min-w-56 [@media(max-height:46rem)]:min-h-11 items-center justify-center gap-2 rounded-control px-3 transition-colors duration-150 hover:bg-neige/10 focus-within:outline-2 focus-within:outline-neige">
           <span className="sr-only">Mois</span>
           <span aria-hidden className="first-letter:uppercase">{span}</span>
           <ChevronDown aria-hidden size={18} strokeWidth={1.5} className="shrink-0" />
           <select
-            value={monthOf(start)} onChange={(e) => onCursor(maxDate(first, `${e.target.value}-01`))}
+            value={monthOf(start)} onChange={(e) => show(`${e.target.value}-01`)}
             className="absolute inset-0 size-full cursor-pointer appearance-none text-[1rem] text-encre opacity-0"
           >
             {months.map((m) => <option key={m} value={m}>{formatMonth(m)}</option>)}
           </select>
         </label>
-        <button type="button" aria-label="Deux semaines plus tard" aria-disabled={start >= end} onClick={() => start < end && onCursor(minDate(end, addDays(start, TILES)))} className={arrow}>
+        <button type="button" aria-label="Deux semaines plus tard" aria-disabled={start >= end} onClick={() => show(addDays(start, SHOWN_DAYS))} className={arrow}>
           <ChevronRight aria-hidden size={20} strokeWidth={1.5} />
         </button>
       </div>
-      <div id={fieldId(name)} role="group" aria-label={label} aria-describedby={describedBy(name, error, hint)} className="booking-days grid grid-cols-7 gap-1 md:grid-cols-14 md:gap-1.5">
-        {tiles.map((d) => {
-          const status = dayStatus(d, rules);
+      <p role="status" className="sr-only">{told}</p>
+      <div
+        ref={grid} id={fieldId(name)} role="group" aria-label={label} aria-describedby={describedBy(name, error)}
+        onKeyDown={(e) => {
+          const out = moveInGrid(e);
+          if (out && show(addDays(start, out * SHOWN_DAYS))) entering.current = out > 0 ? "first" : "last";
+        }}
+        className="booking-days grid grid-cols-7 gap-1 md:grid-cols-14 md:gap-1.5"
+      >
+        {days.map(({ date: d, status }) => {
           const on = d === value;
           const off = status !== "free";
           return (
             <button
               key={d}
               type="button"
+              tabIndex={d === stop ? 0 : -1}
               aria-pressed={on}
-              aria-label={formatDate(d) + (status === "full" ? ", complet" : "")}
+              // Commence par ce qui est écrit sur la case, pour la commande vocale.
+              aria-label={`${formatDateShort(d).replace("1er", "1")} ${d.slice(0, 4)}${status === "full" ? ", complet" : ""}`}
               disabled={off}
               // Une liste venue d'un jour lointain garde sa place après le choix.
               onClick={() => { onCursor(start); onValue(d); }}
-              className={`nums flex h-14 min-w-0 flex-col items-center justify-center rounded-control border leading-none transition-colors duration-150 sm:h-16 ${
+              className={`nums flex h-14 min-w-0 flex-col items-center justify-center rounded-control border leading-none transition-colors duration-150 focus-visible:outline-neige focus-visible:outline-offset-2 sm:h-16 ${
                 on
                   ? "border-neige bg-neige text-encre"
                   : off
@@ -89,10 +112,7 @@ export function DayPicker({ name, label, rules, value, onValue, cursor, onCursor
           );
         })}
       </div>
-      <div className="text-center">
-        <FieldError name={name}>{error}</FieldError>
-        {!error && <Hint name={name}>{hint}</Hint>}
-      </div>
+      <div className="text-center"><FieldError name={name}>{error}</FieldError></div>
     </div>
   );
 }

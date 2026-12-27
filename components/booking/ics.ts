@@ -1,11 +1,8 @@
 import { icalFile, icalStamp, icalText, icalUid } from "@/lib/booking/ical";
-import { matchDestination } from "@/lib/booking/time";
 import { site } from "@/lib/site";
 import { fromZurich } from "./dates";
 import { tripRows, type Draft } from "./draft";
-
-/** Durée notée quand la route est inconnue, en minutes. */
-const UNKNOWN = 60;
+import { blockedMinutes } from "./places";
 
 /**
  * Le trajet demandé, à glisser dans l'agenda du visiteur. Rien n'est réservé :
@@ -15,24 +12,28 @@ export function calendarFile(d: Draft, now: number, reference?: string): string 
   const from = d.depart.trim();
   const to = d.arrivee.trim();
   const chartered = d.type === "mise-a-disposition";
-  const minutes = chartered ? d.dureeHeures * 60 : (matchDestination(from, to)?.minutes ?? UNKNOWN);
+  /** La durée que l'agenda de l'entreprise garde. */
+  const minutes = blockedMinutes(d);
   const { trip, schedule } = tripRows(d);
   const notes = [
-    `Demande à confirmer. Le trajet est réservé seulement quand ${site.name} vous a répondu.`,
+    `Demande à confirmer. Le trajet est réservé une fois que ${site.name} vous l’a confirmé.`,
     [...(reference ? [{ label: "Référence", value: reference }] : []), ...trip, ...schedule].map((r) => `${r.label}\u00A0: ${r.value}`).join("\n"),
     `Une question\u00A0? ${site.phone}`,
   ].join("\n\n");
 
+  const back = d.type === "aller-retour" && d.retourDate && d.retourHeure ? fromZurich(d.retourDate, d.retourHeure) : null;
   const event = (leg: "aller" | "retour", date: string, time: string, a: string, b: string): string[] => {
     const start = date && time ? fromZurich(date, time) : null;
     if (start === null) return [];
+    // Route inconnue : la durée par défaut ne chevauche pas le retour demandé.
+    const end = Math.min(start + minutes * 60_000, back !== null && back > start ? back : Infinity);
     const what = chartered ? `chauffeur depuis ${a}` : `${a} → ${b}`;
     return [
       "BEGIN:VEVENT",
-      `UID:${icalUid(start, leg)}`,
+      `UID:${icalUid(start, leg, d.vehicule ?? "trajet")}`,
       `DTSTAMP:${icalStamp(now)}`,
       `DTSTART:${icalStamp(start)}`,
-      `DTEND:${icalStamp(start + minutes * 60_000)}`,
+      `DTEND:${icalStamp(end)}`,
       `SUMMARY:${icalText(`À confirmer\u00A0: ${what}, ${site.name}`)}`,
       `LOCATION:${icalText(a)}`,
       `DESCRIPTION:${icalText(notes)}`,

@@ -11,7 +11,5 @@ export const withArticle: Record<VehicleId, string> = {
   pmr: "le Sprinter adapté",
 };
 
-export const bookingHref = (id: VehicleId) => `/reservation?vehicule=${id}`;
-
 /** Annoncé par l’entreprise sur son compte Instagram en 2026. */
-export const newClasseS = "Nouveau modèle\u00A02026. À notre connaissance, la première en\u00A0Valais.";
+export const newClasseS = "Nouveau modèle\u00A02026. À\u00A0notre connaissance, la première en\u00A0Valais.";

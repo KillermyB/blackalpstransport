@@ -2,9 +2,11 @@
 
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { showsTransportNumber, type Contact, type Draft, type Errors } from "./draft";
-import { describedBy, FieldError, fieldId, inputClass, Label, TextField } from "./fields";
+import { useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { hasEnoughDigits, international } from "@/lib/booking/phone";
+import { mailRequestHref, showsTransportNumber, type Contact, type Draft, type Errors, type FieldName } from "./draft";
+import { errorId, fieldId, hintId } from "./fields";
+import { NameSign } from "./name-sign";
 
 type Props = {
   draft: Draft;
@@ -16,57 +18,104 @@ type Props = {
   onChange: (patch: Partial<Contact>) => void;
 };
 
+type CellProps = { name: FieldName; label: string; error?: string; /** Une aide portée par hintId(name) est affichée */ hint?: boolean; optional?: boolean; onValue: (v: string) => void };
+type TextProps = CellProps & { long?: false } & Omit<ComponentProps<"input">, "name" | "onChange" | "id">;
+type LongProps = CellProps & { long: true } & Omit<ComponentProps<"textarea">, "name" | "onChange" | "id">;
+
+/** Une case de la carte blanche, libellé dedans, comme « Départ » et « Arrivée ». */
+function Cell({ name, label, error, hint, optional, onValue, long, ...field }: TextProps | LongProps) {
+  const shared = {
+    id: fieldId(name), name, "aria-required": optional ? undefined : true, "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? errorId(name) : hint ? hintId(name) : undefined, className: "contact-input",
+  } as const;
+  return (
+    <label htmlFor={fieldId(name)} data-invalid={error ? true : undefined} className="contact-cell">
+      <span className="block truncate text-[0.9375rem] font-medium leading-snug text-granit">
+        {label}{optional && <span className="font-normal"> (facultatif)</span>}
+      </span>
+      {long ? (
+        <textarea rows={2} {...shared} {...(field as ComponentProps<"textarea">)} onChange={(e) => onValue(e.target.value)} />
+      ) : (
+        <input {...shared} {...(field as ComponentProps<"input">)} onChange={(e) => onValue(e.target.value)} />
+      )}
+    </label>
+  );
+}
+
+/** Les messages viennent sous la carte, en entier, chacun relié à sa case. */
+function CardErrors({ errors, names }: { errors: Errors; names: FieldName[] }): ReactNode {
+  return names.filter((n) => errors[n]).map((n) => (
+    <p key={n} id={errorId(n)} className="mt-2 text-center font-medium leading-snug text-erreur-clair">{errors[n]}</p>
+  ));
+}
+
+/** Dernière question : le nom, en grand sur le panneau du chauffeur, et le strict nécessaire pour répondre. */
 export function SectionContact({ draft: d, contact: c, errors, linked, onDraft, onChange }: Props) {
   const [more, setMore] = useState(!!d.bagages);
+  const extra = useRef<HTMLDivElement>(null);
   const travels = showsTransportNumber(d);
+  const cells = (linked ? 2 : 0) + (travels ? 1 : 0);
+  const [phoneLeft, setPhoneLeft] = useState(false);
+  const abroad = phoneLeft && !errors.telephone && hasEnoughDigits(c.telephone) && !international(c.telephone);
   return (
-    <div className={`mx-auto grid gap-x-4 gap-y-3 sm:gap-y-4 ${linked ? "max-w-[44rem] sm:grid-cols-2" : "max-w-[26rem]"}`}>
-      <div className={linked && !travels ? "sm:col-span-2" : ""}>
-        <TextField
-          name="nom" label="Nom et prénom" autoComplete="name" autoCapitalize="words" maxLength={100}
-          value={c.nom} onValue={(nom) => onChange({ nom })} error={errors.nom}
+    <div className={`contact-card mx-auto ${linked ? "max-w-[46rem]" : "max-w-[34rem]"}`} data-cells={cells}>
+      <div className="contact-sheet">
+        <NameSign
+          id={fieldId("nom")} name="nom" enterKeyHint={cells ? "next" : "send"} invalid={!!errors.nom}
+          value={c.nom} onChange={(e) => onChange({ nom: e.target.value })} aria-describedby={errors.nom ? errorId("nom") : undefined}
         />
+        {cells > 0 && (
+          <div className="contact-cells">
+            {linked && (
+              <>
+                <Cell
+                  name="telephone" label="Téléphone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" maxLength={24}
+                  value={c.telephone} onValue={(telephone) => onChange({ telephone })} error={errors.telephone} hint={abroad} onBlur={() => setPhoneLeft(true)}
+                />
+                <Cell
+                  name="email" label="E-mail" type="email" inputMode="email" autoComplete="email" enterKeyHint={travels ? "next" : "send"} maxLength={160} spellCheck={false}
+                  value={c.email} onValue={(email) => onChange({ email })} error={errors.email}
+                />
+              </>
+            )}
+            {travels && (
+              <Cell
+                name="vol" label="Vol ou train" optional type="text" placeholder="Par exemple LX&nbsp;1234" maxLength={40} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="send"
+                value={d.vol} onValue={(vol) => onDraft({ vol })} error={errors.vol}
+              />
+            )}
+          </div>
+        )}
       </div>
-      {linked && (
-        <>
-          <TextField
-            name="telephone" label="Téléphone" type="tel" inputMode="tel" autoComplete="tel" maxLength={24}
-            value={c.telephone} onValue={(telephone) => onChange({ telephone })} error={errors.telephone}
-          />
-          <TextField
-            name="email" label="E-mail" type="email" inputMode="email" autoComplete="email" maxLength={160} spellCheck={false}
-            value={c.email} onValue={(email) => onChange({ email })} error={errors.email}
-          />
-        </>
-      )}
-      {travels && (
-        <TextField
-          name="vol" label="Vol ou train" optional maxLength={20} autoComplete="off" autoCapitalize="characters"
-          value={d.vol} onValue={(vol) => onDraft({ vol })} error={errors.vol}
-        />
-      )}
+      <CardErrors errors={errors} names={["nom", "telephone", "email", "vol"]} />
+      {abroad && <p id={hintId("telephone")} className="mt-2 text-balance text-center leading-snug text-brume">Numéro étranger&nbsp;? Ajoutez l’indicatif, par exemple +33.</p>}
 
-      <details className="group sm:col-span-full" open={more || !!errors.message || !!errors.bagages} onToggle={(e) => setMore(e.currentTarget.open)}>
+      <details
+        className="group contact-rest mt-2" open={more || !!errors.message || !!errors.bagages}
+        onToggle={(e) => {
+          setMore(e.currentTarget.open);
+          const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (e.currentTarget.open && !more) extra.current?.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+        }}
+      >
         <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded-control text-brume transition-colors duration-150 hover:text-neige [&::-webkit-details-marker]:hidden">
-          Ajouter des bagages, un siège enfant, un message
+          <span className="nav-label">Ajouter des bagages ou un message</span>
           <ChevronDown aria-hidden size={18} strokeWidth={1.5} className="shrink-0 transition-transform duration-200 group-open:rotate-180" />
         </summary>
-        <div className="grid gap-4 pt-2">
-          <TextField
-            name="bagages" label="Bagages" optional maxLength={120} autoComplete="off" placeholder="Par exemple 3 valises et 2 paires de skis"
-            value={d.bagages} onValue={(bagages) => onDraft({ bagages })} error={errors.bagages}
-          />
-          <div>
-            <Label htmlFor={fieldId("message")} optional>Message</Label>
-            <textarea
-              id={fieldId("message")} name="message" rows={2} maxLength={1000}
-              placeholder="Par exemple une étape en route ou l’âge des enfants"
-              value={c.message} onChange={(e) => onChange({ message: e.target.value })}
-              aria-invalid={errors.message ? true : undefined} aria-describedby={describedBy("message", errors.message)}
-              className={`${inputClass} resize-y py-3`}
-            />
-            <FieldError name="message">{errors.message}</FieldError>
+        <div ref={extra} className="pb-1 pt-2">
+          <div className="contact-sheet">
+            <div className="contact-cells">
+              <Cell
+                name="bagages" label="Bagages" optional type="text" maxLength={120} autoComplete="off" placeholder="Par exemple 3&nbsp;valises"
+                value={d.bagages} onValue={(bagages) => onDraft({ bagages })} error={errors.bagages}
+              />
+              <Cell
+                name="message" label="Message" optional long maxLength={1000} placeholder="Par exemple une étape en route"
+                value={c.message} onValue={(message) => onChange({ message })} error={errors.message}
+              />
+            </div>
           </div>
+          <CardErrors errors={errors} names={["bagages", "message"]} />
         </div>
       </details>
 
@@ -78,11 +127,22 @@ export function SectionContact({ draft: d, contact: c, errors, linked, onDraft, 
           value={c.ba_controle} onChange={(e) => onChange({ ba_controle: e.target.value })}
         />
       </div>
-      <p className="small text-center text-brume sm:col-span-full">
-        {linked
-          ? "Nous vous répondons avec le prix et la confirmation. "
-          : "Votre WhatsApp s’ouvre avec la demande déjà rédigée. "}
-        <Link href="/privacy" target="_blank" className="inline-block py-1 text-neige underline underline-offset-4">Protection des données</Link>
+      <p className="contact-rest small mt-1 text-center text-brume">
+        {linked ? (
+          "Nous vous répondons avec le prix et la confirmation. "
+        ) : (
+          <>
+            Le message s’ouvre déjà rédigé. Pas de WhatsApp&nbsp;?{" "}
+            <a
+              href={mailRequestHref(d, c)} className="text-neige underline underline-offset-4 max-sm:inline-block max-sm:py-1"
+              // Sans nom, la demande ne dirait pas de qui elle vient.
+              onClick={(e) => { if (!c.nom.trim()) { e.preventDefault(); document.getElementById(fieldId("nom"))?.focus(); } }}
+            >
+              Envoyez-le par e-mail
+            </a>.<br />
+          </>
+        )}
+        <Link href="/privacy" target="_blank" className="text-neige underline underline-offset-4 max-sm:inline-block max-sm:py-1">Protection des données</Link>
       </p>
     </div>
   );

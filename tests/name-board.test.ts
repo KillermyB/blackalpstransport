@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mergeDraft, readDraft, showsTransportNumber } from "@/components/booking/draft";
-import { knownRoute } from "@/components/booking/places";
-import { charterHref, FIRST, hoursOf, LAST, moveEnd, moveStart, returnHref } from "@/components/business/day";
+import { charterHref, FIRST, hourLabel, hoursOf, LAST, moveEnd, moveStart, returnHref, stayEnd } from "@/components/business/day";
 import {
-  boardLines, boardMessage, caretInField, caretOnBoard, cleanName, departWithBoard, NAME_MAX, pastedLines, pickupPlaces, readSign, signHref,
+  boardLines, boardMessage, boardText, caretInField, caretOnBoard, cleanName, NAME_MAX, pastedLines, pickupPlaces, readSign, signHref,
 } from "@/components/business/name-board";
 
 const sign = (name: string, second = "") => ({ name, second });
@@ -35,15 +34,16 @@ test("un collage sur plusieurs lignes remplit les deux lignes", () => {
   assert.equal(pastedLines(""), null);
 });
 
-test("le nom de l'invité ne change pas la route reconnue", () => {
-  for (const place of pickupPlaces)
+test("le nom de l'invité arrive à part, le départ reste le lieu seul", () => {
+  for (const depart of pickupPlaces)
     for (const s of [sign("Anna Rey"), sign("Mme Montana"), sign("Anna Rey", "Zurich Assurances"), sign("x".repeat(60), "y".repeat(60))]) {
-      const depart = departWithBoard(place, s);
-      assert.equal(knownRoute(depart, "Granges"), knownRoute(place, "Granges"), depart);
-      assert.ok(showsTransportNumber({ depart, arrivee: "" }), depart);
-      assert.equal(link(`/reservation?${new URLSearchParams({ depart })}`).depart, depart, "le départ tient dans le champ");
+      const panneau = boardText(s);
+      const d = link(`/reservation?${new URLSearchParams({ depart, panneau, vehicule: "classe-s" })}`);
+      assert.deepEqual([d.depart, d.panneau, d.vehicule], [depart, panneau, "classe-s"]);
+      assert.ok(showsTransportNumber(d), depart);
     }
-  assert.equal(departWithBoard("Gare de Sion", sign(" ")), "Gare de Sion");
+  assert.equal(boardText(sign("Anna Rey", "Novartis")), "Anna Rey, Novartis");
+  assert.equal(boardText(sign(" ", "\n")), "");
 });
 
 test("le lien du panneau se relit, et le nom reste après le #", () => {
@@ -72,11 +72,19 @@ test("la journée reste entre 2 et 14 heures, l'heure changée est respectée", 
       assert.ok(d.start >= FIRST && d.end <= LAST && hoursOf(d) >= 2 && hoursOf(d) <= 14, JSON.stringify(d));
       const [stay, back] = [link(charterHref(d)), link(returnHref(d))];
       assert.deepEqual([stay.type, stay.dureeHeures], ["mise-a-disposition", hoursOf(d)]);
+      assert.deepEqual([stay.vehicule, back.vehicule], ["classe-s", "classe-s"]);
       assert.equal(back.type, "aller-retour");
       assert.equal(Number(stay.heure.slice(0, 2)) * 60 + Number(stay.heure.slice(3)), d.start);
       assert.equal(back.heure, stay.heure);
       assert.equal(back.retourHeure, d.end === LAST ? "" : `${String(Math.floor(d.end / 60)).padStart(2, "0")}:${String(d.end % 60).padStart(2, "0")}`);
     }
+});
+
+test("une demi-heure entamée : la voiture reste jusqu'à l'heure pleine, et le schéma le dit", () => {
+  assert.equal(stayEnd({ start: 8 * 60, end: 18 * 60 }), 18 * 60);
+  assert.equal(stayEnd({ start: 8 * 60, end: 17 * 60 + 30 }), 18 * 60);
+  assert.equal(hourLabel(stayEnd({ start: 21 * 60 + 30, end: LAST })), "0\u00A0h\u00A030");
+  assert.equal(hourLabel(LAST), "Minuit");
 });
 
 test("le curseur du champ tombe sur la bonne lettre du panneau, et inversement", () => {

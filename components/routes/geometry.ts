@@ -46,11 +46,7 @@ export const areaPath = (alts: number[]) => `${linePath(alts)}L${VIEW_W},${ALT_M
 export const highest = (d: Destination) => d.profile.reduce((a, b) => (b.alt > a.alt ? b : a));
 
 export const formatAlt = (m: number) => `${Math.round(m)}\u00A0m`;
-export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes}\u00A0min`;
-  const m = minutes % 60;
-  return `${Math.floor(minutes / 60)}\u00A0h${m ? `\u00A0${String(m).padStart(2, "0")}` : ""}`;
-}
+export { formatDuration } from "@/components/booking/dates";
 
 /** Équivalent texte du profil. */
 export function describe(d: Destination): string {
@@ -72,9 +68,19 @@ export type PlacedLabel = {
   role: "origin" | "stop" | "end";
 };
 export type LabelSize = { width: number; height: number; top: number };
+/** Tailles du dessin pour lesquelles les étiquettes sont placées : la largeur est la plus petite de chaque mise en page. */
+export const labelSizes = {
+  small: { width: 280, height: 240, top: 60 },
+  medium: { width: 544, height: 280, top: 60 },
+  large: { width: 832, height: 340, top: 60 },
+  /** Fenêtre basse d'ordinateur (profile.css) */
+  low: { width: 608, height: 216, top: 42 },
+} satisfies Record<string, LabelSize>;
 
 const LABEL_H = 38;
 const GAP = 10;
+/** À l'arrivée, le point que l'on déplace, son liseré et son anneau de focus passent sous le nom. */
+const END_GAP = 20;
 type Box = { l: number; r: number; b: number; t: number };
 const overlap = (a: Box, o: Box) => a.l < o.r && a.r > o.l && a.b < o.t && a.t > o.b;
 const grow = (o: Box, x: number, y: number): Box => ({ l: o.l - x, r: o.r + x, b: o.b - y, t: o.t + y });
@@ -117,7 +123,7 @@ export function placeLabels(d: Destination, { width, height, top }: LabelSize): 
       if (l < 0 || r > width) return null;
       let ground = p.alt;
       for (let px = l; px <= r; px += 4) ground = Math.max(ground, altitudeAt(d.profile, (px / width) * d.km));
-      let b = ground * perMeter + GAP;
+      let b = ground * perMeter + (end ? END_GAP : GAP);
       for (let n = 0; n < 10; n++) {
         const label: Box = { l, r, b, t: b + LABEL_H };
         const stem: Box = { l: cx - 1, r: cx + 1, b: y, t: b };

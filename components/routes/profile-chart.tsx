@@ -3,15 +3,19 @@
 import { memo, useMemo, useRef, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { destinations, type Destination } from "@/lib/routes";
 import {
-  ALT_MAX, ALT_TICKS, VIEW_W, areaPath, describe, formatAlt, formatDuration, linePath, placeLabels, sample, type PlacedLabel,
+  ALT_MAX, ALT_TICKS, VIEW_W, areaPath, describe, formatAlt, formatDuration, labelSizes, linePath, placeLabels, sample, type PlacedLabel,
 } from "./geometry";
 import { compareWithStart, stopNear, stops, type Passage } from "./trip";
 
-/** Trois mises en page d'étiquettes, choisies par la largeur du graphique (requêtes de conteneur). */
+/**
+ * Mises en page des étiquettes, choisies par la largeur du graphique (requêtes de conteneur). La dernière sert
+ * aux fenêtres basses d'ordinateur : profile.css la montre à la place des trois autres, et réduit le dessin d'autant.
+ */
 const layouts = [
-  { size: { width: 280, height: 240, top: 60 }, show: "@min-[34rem]:hidden" },
-  { size: { width: 544, height: 280, top: 60 }, show: "hidden @min-[34rem]:block @min-[52rem]:hidden" },
-  { size: { width: 832, height: 340, top: 60 }, show: "hidden @min-[52rem]:block" },
+  { size: labelSizes.small, show: "profile-tall @min-[34rem]:hidden" },
+  { size: labelSizes.medium, show: "profile-tall hidden @min-[34rem]:block @min-[52rem]:hidden" },
+  { size: labelSizes.large, show: "profile-tall hidden @min-[52rem]:block" },
+  { size: labelSizes.low, show: "profile-low" },
 ];
 /** Distance, en pixels, à laquelle le doigt attrape le point au lieu de le faire sauter. */
 const GRAB = 32;
@@ -68,7 +72,7 @@ const Massif = memo(function Massif({ id, peek }: { id: string; peek: string | n
       {silhouettes.map((s) => (
         <g key={s.id} className={`transition-opacity duration-500 ease-route ${s.id === id ? "opacity-0" : ""}`}>
           <path d={s.area} className="fill-neige/5" />
-          <path d={s.line} fill="none" strokeWidth="1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className={`transition-[stroke] duration-200 ease-route ${s.id === peek ? "stroke-neige/60" : "stroke-neige/15"}`} />
+          <path d={s.line} fill="none" strokeWidth="1" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className={`transition-[stroke] duration-200 ease-route ${s.id === peek ? "stroke-neige/90 [stroke-width:2]" : "stroke-neige/15"}`} />
         </g>
       ))}
     </svg>
@@ -160,13 +164,13 @@ export function ProfileChart({ d, alts, f, now, changed, peek, chartRef, onMove,
   return (
     <div
       ref={chartRef}
-      className="relative -mt-3 cursor-ew-resize @min-[34rem]:mt-0 touch-pan-y touch-pinch-zoom select-none pt-[60px] [-webkit-touch-callout:none]"
+      className="profile-chart relative -mt-3 cursor-ew-resize @min-[34rem]:mt-0 touch-pan-y touch-pinch-zoom select-none pt-[60px] [-webkit-touch-callout:none]"
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={cancel}
     >
-      <div className="relative h-[240px] @min-[34rem]:h-[280px] @min-[52rem]:h-[340px]">
+      <div className="profile-frame relative h-[240px] @min-[34rem]:h-[280px] @min-[52rem]:h-[340px]">
         <div role="img" aria-label={describe(d)} className="absolute inset-0">
           {ALT_TICKS.map((a) => (
             <div key={a} className="absolute inset-x-0 border-t border-neige/10" style={{ bottom: `${pct(a)}%` }}>
@@ -207,7 +211,7 @@ export function ProfileChart({ d, alts, f, now, changed, peek, chartRef, onMove,
           />
         </span>
       </div>
-      <div aria-hidden="true" className="nums flex justify-between border-t border-neige/20 pt-2 text-[0.9375rem] text-brume">
+      <div aria-hidden="true" className="profile-axis nums flex justify-between border-t border-neige/20 pt-2 text-[0.9375rem] text-brume">
         <span>0</span>
         <span>{d.km}&nbsp;km</span>
       </div>

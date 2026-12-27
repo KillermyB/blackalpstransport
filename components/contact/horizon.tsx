@@ -12,7 +12,7 @@ export function Horizon({ title, size, text, children }: { title: string[]; size
         <div className="wrap pt-32 lg:pt-40">
           <div className="@container">
             <h1 className={`font-[340] leading-[0.98] sm:whitespace-nowrap tracking-[-0.04em] -ml-[0.04em] [font-stretch:125%] ${size}`}>
-              {title.map((words) => <span key={words} className="max-sm:block">{words} </span>)}
+              {title.map((words) => <span key={words} className="max-sm:block">{`${words} `}</span>)}
             </h1>
           </div>
         </div>
@@ -32,4 +32,4 @@ export function Horizon({ title, size, text, children }: { title: string[]; size
 
 /** Une ligne de la liste des issues : le lien en grand, sa précision à droite. */
 export const exitRow =
-  "display-md flex min-h-16 w-full items-center justify-between gap-6 border-b border-encre/20 py-3 text-left transition-colors duration-200 hover:border-encre";
+  "trace-row display-md [&>svg:first-child]:translate-none! flex min-h-16 w-full items-center justify-between gap-6 border-b border-encre/20 py-3 text-left";

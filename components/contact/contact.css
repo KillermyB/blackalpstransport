@@ -1,0 +1,42 @@
+/* Granges : la photo naît du noir de l'ouverture et s'éteint dans celui de la carte. */
+.granges-photo { aspect-ratio: 4 / 5; background: none; mask-image: linear-gradient(transparent, #000 16%, #000 78%, transparent); }
+.granges-words { position: relative; margin-top: -1.5rem; padding-bottom: 1rem; }
+@media (min-width: 40rem) {
+  .granges-photo { aspect-ratio: 5 / 4; width: 100%; max-height: calc(100svh - 6rem); }
+}
+@media (min-width: 64rem) {
+  .granges { display: grid; grid-template: "scene" / minmax(0, 1fr); }
+  .granges > * { grid-area: scene; }
+  .granges-photo {
+    max-height: none;
+    aspect-ratio: auto;
+    width: 68%;
+    height: min(54vw, 50rem);
+    justify-self: end;
+    mask-image: linear-gradient(transparent, #000 18%, #000 70%, rgb(0 0 0 / 0.4) 88%, transparent), linear-gradient(to right, transparent, rgb(0 0 0 / 0.1) 8%, rgb(0 0 0 / 0.5) 20%, #000 38%);
+    mask-composite: intersect;
+  }
+  .granges-words { align-self: end; margin-top: 0; padding-bottom: min(13vw, 12rem); }
+}
+
+/* Le grand numéro : au survol, un trait de marge à marge, juste au-dessus du filet. */
+.big-number { position: relative; }
+.big-number::after {
+  content: "";
+  position: absolute;
+  left: 0.035em;
+  bottom: 0.025em;
+  width: 100cqw;
+  border-top: 0.02em solid;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 420ms var(--ease-route);
+}
+@media (hover: hover) and (pointer: fine) { .big-number:hover::after { transform: none; transform-origin: left; } }
+
+/* Une ligne à remplir : au focus, le trait s'épaissit au lieu de s'entourer d'un cadre. */
+.mail-line { --line: var(--color-encre); border-color: rgb(15 15 15 / 0.55); transition: border-color 150ms, box-shadow 150ms; }
+.mail-line:is(:hover, :focus) { border-color: var(--line); }
+.mail-line[aria-invalid="true"] { --line: var(--color-erreur); border-color: var(--line); }
+.mail-line:focus-visible { outline: none; border-radius: 0; box-shadow: 0 2px 0 var(--line); }
+@media (forced-colors: active) { .mail-line:focus-visible { outline: 2px solid Highlight; } }

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { LiveLogo } from "@/components/ui/live-logo";
 import { mailHref, mainNav, services, site, telHref, whatsappHref } from "@/lib/site";
 
-const row = "inline-flex min-h-11 min-w-11 items-center lg:pointer-fine:min-h-9";
+const row = "inline-flex min-h-11 min-w-11 items-center py-1.5 leading-[1.3] lg:pointer-fine:min-h-9";
 
 function Item({ href, children }: { href: string; children: ReactNode }) {
   const label = <span className="nav-label">{children}</span>;
@@ -28,7 +28,7 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 pt-10 sm:gap-x-12 lg:grid-cols-[minmax(0,2.1fr)_auto_auto_auto] lg:gap-x-10 xl:grid-cols-[calc((100%+3rem)*7/12-3rem)_auto_auto_max-content] xl:justify-between xl:gap-x-12 lg:pt-14">
           <div className="max-lg:col-span-2">
             <h2 className={heading}>Nous joindre</h2>
-            <a href={telHref} className="nums display-lg mt-2 inline-block py-1 sm:whitespace-nowrap">
+            <a href={telHref} className="nums display-lg mt-2 inline-flex min-h-11 items-center py-1 sm:whitespace-nowrap">
               <span className="nav-label"><span className="sr-only">Appeler le </span>{site.phone}</span>
             </a>
             <ul className="mt-2 flex flex-wrap gap-x-7">
