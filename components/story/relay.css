@@ -20,24 +20,37 @@
   left: 0;
   width: calc(663.4 * var(--u));
   height: calc(283 * var(--u));
-  overflow: visible;
 }
+.relay-mountain svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .relay-name { fill: var(--color-neige); }
 
-/* Les chiffres prennent l'inverse de ce qu'ils ont derrière eux : noirs sur le ciel, blancs sur la montagne. */
+/*
+ * Les chiffres sont l'inverse de ce qu'ils ont derrière eux : noirs sur le ciel, blancs sur la montagne.
+ * Deux jeux de chiffres superposés, sans mix-blend-mode : sur iPhone et dans Safari, une fusion à côté de la
+ * montagne en mouvement n'était pas appliquée, et les chiffres restaient blancs sur blanc.
+ */
 .relay-count {
   position: absolute;
   top: 0;
   left: 0;
   margin-left: calc(-0.03 * var(--size));
-  color: #fff;
-  mix-blend-mode: difference;
+  color: #000;
   font-size: var(--size);
   font-stretch: 125%;
   font-weight: 340;
   line-height: var(--cell);
   user-select: none;
 }
+/* Le second jeu est découpé selon la crête (logoPaths.small.ridge, en % de 663,4 × 283) et la suit. */
+.relay-night {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    -10% 50%, 0 40.71%, 12.99% 24.88%, 17.5% 26.22%, 23.5% 16.75%, 40.5% 45.23%, 57.49% 18.09%, 60.7% 21.27%,
+    75.49% 0, 100% 45.23%, 104.16% 53%, 110% 40%, 110% 110%, -10% 110%
+  );
+}
+.relay-night .relay-count { top: calc(var(--cross) - var(--count)); color: #f5f5f5; }
 .relay-pair { display: flex; }
 .relay-pair i {
   display: block;
@@ -70,6 +83,8 @@
   .js .relay-poster { --u: min(100cqw / 663.4, (100svh - 17.5rem) / 920); --lift: 0px; }
   /* Au départ, seuls les sommets dépassent au bas de l'écran. */
   .js .relay-mountain { --run: 0; --low: calc(100svh - 5.5rem - var(--lift) - 5.5rem - (var(--count) - var(--cross))); transform: translateY(calc((1 - var(--run)) * var(--low))); will-change: transform; }
+  /* La montagne monte, les chiffres découpés dedans restent en place. */
+  .js .relay-night .relay-count { transform: translateY(calc((var(--run) - 1) * var(--low))); }
   .js .relay-roll { --at: 0; transition: translate 420ms var(--ease-route); }
 
   /* Le nom s'allume de gauche à droite, une fois en 2026. */

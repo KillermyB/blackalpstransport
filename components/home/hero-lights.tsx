@@ -34,25 +34,23 @@ export function HeroLights() {
   useEffect(() => {
     const root = ref.current;
     const car = root?.querySelector(".une-car");
+    const lamps = root?.querySelector(".une-light");
     const cta = root?.parentElement?.querySelector(".une-action a");
-    if (!root || !car || !cta) return;
+    if (!root || !car || !lamps || !cta) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const lamps = [...root.querySelectorAll<HTMLElement>(".une-light")];
     let running: Animation | undefined;
 
     const flash = () => {
       if (running?.playState === "running") return;
       // De jour, deux éclats ; la nuit, les phares sont déjà pleins, ils s'éteignent deux fois. Jamais plus.
       const [rest, call] = root.parentElement?.hasAttribute("data-nuit") ? [1, 0.2] : [0, 1];
-      for (const lamp of lamps) {
-        // Sans animation, un seul changement qui reste un instant.
-        running = lamp.animate(
-          calm.matches
-            ? { opacity: [rest, call, call, rest], offset: [0, 0.2, 0.8, 1] }
-            : { opacity: [rest, call, call, rest, rest, call, call, rest], offset: [0, 0.07, 0.2, 0.36, 0.44, 0.51, 0.66, 1] },
-          { duration: 1100, easing: "ease-out" },
-        );
-      }
+      // Sans animation, un seul changement qui reste un instant.
+      running = lamps.animate(
+        calm.matches
+          ? { opacity: [rest, call, call, rest], offset: [0, 0.2, 0.8, 1] }
+          : { opacity: [rest, call, call, rest, rest, call, call, rest], offset: [0, 0.07, 0.2, 0.36, 0.44, 0.51, 0.66, 1] },
+        { duration: 1100, easing: "ease-out" },
+      );
     };
     const over = (e: Event) => (e as PointerEvent).pointerType === "mouse" && flash();
     const focus = () => cta.matches(":focus-visible") && flash();
@@ -76,8 +74,7 @@ export function HeroLights() {
   return (
     <div ref={ref} className="une-plate une-lights" aria-hidden="true">
       <span className="une-car" />
-      <span className="une-light une-light-1" />
-      <span className="une-light une-light-2" />
+      <span className="une-light" />
     </div>
   );
 }

@@ -9,6 +9,19 @@ const logo = logoPaths.small;
 /** La montagne sous la crête : sur un écran large, d'autres sommets, plus bas, la prolongent de chaque côté. */
 const mountain = `${logo.ridge}L691 150L786 92L828 104L934 178L1052 118L1180 196L1330 140L1500 210H9000V9000H-9000V200L-560 150L-420 204L-318 128L-270 138L-176 84L-66 150Z`;
 
+/** Les quatre chiffres. Deux fois dans l'affiche : noirs derrière la montagne, blancs découpés dans la montagne. */
+function Count() {
+  return (
+    <div className="relay-count nums">
+      <span className="relay-pair"><i><b>2</b></i><i><b>0</b></i></span>
+      <span className="relay-pair">
+        <i><span className="relay-roll relay-tens">{tens.map((n) => <b key={n}>{n}</b>)}</span></i>
+        <i><span className="relay-roll relay-units">{units.map((n, i) => <b key={i}>{n}</b>)}</span></i>
+      </span>
+    </div>
+  );
+}
+
 /**
  * Le passage de relais : un compteur de voiture roule de 2014 à 2026 pendant que la montagne du logo monte
  * devant lui et l'inverse, du jour à la nuit. À l'arrivée, le nom s'allume : la crête et lui forment le logo.
@@ -17,13 +30,13 @@ const mountain = `${logo.ridge}L691 150L786 92L828 104L934 178L1052 118L1180 196
 export function Relay() {
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const peaks = useRef<SVGSVGElement>(null);
-  const tensRoll = useRef<HTMLSpanElement>(null);
-  const unitsRoll = useRef<HTMLSpanElement>(null);
+  const peaks = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Lus une fois : quand on quitte la page, une dernière image peut encore être peinte alors que les refs sont vides.
-    const [outer, inner, crest, tensAt, unitsAt] = [track.current!, stage.current!, peaks.current!, tensRoll.current!, unitsRoll.current!];
+    const [outer, inner, crest] = [track.current!, stage.current!, peaks.current!];
+    const rolls = (name: string) => [...inner.querySelectorAll<HTMLElement>(name)];
+    const [tensAt, unitsAt] = [rolls(".relay-tens"), rolls(".relay-units")];
     let frame = 0;
     let shown = 0;
     // Chaque valeur est posée sur le seul élément qui s'en sert : le reste de l'affiche n'est pas recalculé.
@@ -36,8 +49,8 @@ export function Relay() {
       if (year === shown) return;
       shown = year;
       const roll = rollOf(year);
-      tensAt.style.setProperty("--at", String(roll.tens));
-      unitsAt.style.setProperty("--at", String(roll.units));
+      for (const el of tensAt) el.style.setProperty("--at", String(roll.tens));
+      for (const el of unitsAt) el.style.setProperty("--at", String(roll.units));
       inner.toggleAttribute("data-done", year === LAST);
     };
     const ask = () => { frame ||= requestAnimationFrame(paint); };
@@ -65,16 +78,13 @@ export function Relay() {
           <div className="wrap">
             <div className="relay-scene">
               <div className="relay-poster">
-                <svg ref={peaks} aria-hidden viewBox="0 0 663.4 283" className="relay-mountain">
-                  <path d={mountain} fill="var(--color-laque)" />
-                  <g className="relay-name"><path d={logo.name} /><path d={logo.transport} /></g>
-                </svg>
-                <div aria-hidden className="relay-count nums">
-                  <span className="relay-pair"><i><b>2</b></i><i><b>0</b></i></span>
-                  <span className="relay-pair">
-                    <i><span ref={tensRoll} className="relay-roll relay-tens">{tens.map((n) => <b key={n}>{n}</b>)}</span></i>
-                    <i><span ref={unitsRoll} className="relay-roll relay-units">{units.map((n, i) => <b key={i}>{n}</b>)}</span></i>
-                  </span>
+                <div aria-hidden><Count /></div>
+                <div ref={peaks} aria-hidden className="relay-mountain">
+                  <svg viewBox="0 0 663.4 283">
+                    <path d={mountain} fill="var(--color-laque)" />
+                    <g className="relay-name"><path d={logo.name} /><path d={logo.transport} /></g>
+                  </svg>
+                  <div className="relay-night"><Count /></div>
                 </div>
                 <ol className="relay-dates">
                   <li className="relay-2014">

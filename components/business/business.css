@@ -40,8 +40,9 @@
 }
 /* Les phares font un appel à l'arrivée, et se rallument quand on vise un bouton : ils éclaircissent le verre, le noir reste noir. */
 .biz-light {
-  position: absolute; left: 59%; top: 61.8%; width: 15%; aspect-ratio: 2.6; translate: -50% -50%; rotate: 7deg; opacity: 0;
-  background: radial-gradient(closest-side, #e6e6e6, #7a7a7a 40%, #000); mix-blend-mode: color-dodge; transition: opacity 420ms var(--ease-route);
+  position: absolute; left: 50.88%; top: 58.99%; width: 16.12%; height: 5.99%; opacity: 0;
+  /* Une image transparente du verre allumé, sans mix-blend-mode : Safari l'affichait en rectangle noir. */
+  background: url("./phares-aviation.webp") 0 0 / 100% 100% no-repeat; transition: opacity 420ms var(--ease-route);
   animation: biz-flash 1100ms 700ms ease-out;
 }
 .intro .biz-light { animation-delay: 1700ms; }
