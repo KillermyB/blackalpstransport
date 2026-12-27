@@ -39,6 +39,12 @@
 .board-row:active .board-go > svg { translate: 0.25rem 0; }
 .board-time { font-size: 1.0625rem; white-space: nowrap; }
 .board-km { display: none; color: var(--color-brume); }
+/* Avec les prix : le prix sous la durée, tous deux à droite. */
+.board-priced .board-row { gap: 0.125rem 0.75rem; }
+/* « Milan Malpensa » reste sur une ligne à côté du prix. */
+.board-priced .board-name { grid-row: 1 / span 2; font-size: clamp(1.125rem, 5.7vw, 1.625rem); }
+.board-priced .board-time { text-align: right; }
+.board-price { grid-column: 2; font-size: 0.9375rem; text-align: right; white-space: nowrap; }
 .board-go {
   position: absolute;
   top: 0.75rem;
@@ -112,10 +118,17 @@
   .board-name { font-size: 1.625rem; white-space: nowrap; }
   .board-time { font-size: 1.375rem; }
   .board-km { display: block; font-size: 1.0625rem; white-space: nowrap; }
+  /* Le prix et « Réserver » tiennent côte à côte. */
+  .board-priced .board-row { grid-template-columns: minmax(0, 1fr) 6rem 14.5rem; gap: 1.25rem; }
+  .board-priced .board-name { grid-row: auto; font-size: 1.625rem; }
+  .board-priced :is(.board-time, .board-price) { text-align: left; }
+  .board-price { grid-column: auto; font-size: 1.1875rem; }
   .board-go { top: 0.875rem; bottom: 1.25rem; }
 }
 @media (min-width: 64rem) {
   .board-row { grid-template-columns: minmax(0, 1fr) clamp(8rem, 14.5vw, 13rem) clamp(12rem, 25vw, 22rem); padding-block: clamp(0.75rem, 1.6svh, 1.125rem) 1.25rem; }
+  .board-priced .board-row { grid-template-columns: minmax(0, 1fr) clamp(8rem, 14.5vw, 13rem) clamp(15rem, 25vw, 22rem); }
+  .board-priced .board-name { font-size: clamp(1.875rem, min(3vw, 5.2svh), 3rem); }
   .board-name { font-size: clamp(1.875rem, min(3vw, 5.2svh), 3rem); line-height: 1.1; }
   .board-time { font-size: clamp(1.5rem, 2vw, 2rem); }
 }

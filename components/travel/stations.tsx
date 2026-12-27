@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { formatAlt, formatDuration } from "@/components/routes/geometry";
+import { home, priceOf } from "@/lib/prices";
 import { destinations } from "@/lib/routes";
 import { reliefs, type Relief } from "./relief";
 import cransMontana from "./relief/crans-montana.svg";
@@ -14,7 +15,7 @@ import "./stations.css";
 const curves: [id: keyof typeof reliefs, file: StaticImageData][] = [
   ["crans-montana", cransMontana], ["verbier", verbier], ["saas-fee", saasFee], ["zermatt", zermatt],
 ];
-const stations = curves.map(([id, file]) => ({ ...destinations.find((d) => d.id === id)!, file, relief: reliefs[id] as Relief }));
+const stations = curves.map(([id, file]) => ({ ...destinations.find((d) => d.id === id)!, file, relief: reliefs[id] as Relief, price: priceOf(home, id) }));
 
 /** Quatre cartes à la même échelle : les courbes de niveau autour de la station, et la route qui y monte. */
 export function Stations() {
@@ -54,7 +55,7 @@ export function Stations() {
                       {s.name}<span className="sr-only">&nbsp;: réserver</span>
                     </Link>
                   </h3>
-                  <p className="nums">{formatDuration(s.minutes)}{s.onward ? `, ${s.onward}` : ""}</p>
+                  <p className="nums">{formatDuration(s.minutes)}{s.onward ? `, ${s.onward}` : ""}{s.price && <span className="block">{s.price}</span>}</p>
                   <ArrowRight aria-hidden size={22} strokeWidth={1.5} className="station-arrow" />
                 </div>
               </li>

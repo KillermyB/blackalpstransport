@@ -35,6 +35,7 @@ Le site vit pour l’instant sur une adresse `vercel.app`, cachée à Google. Ma
 | Véhicules et capacités | `lib/fleet.ts` |
 | Photos | `lib/media.ts` |
 | Destinations, durées, altitudes | `lib/routes.ts` |
+| Prix « Dès … CHF » des trajets courants | `lib/prices.ts` (liste vide : aucun prix affiché) |
 | Titre et description dans Google | bloc `metadata` de `app/<page>/page.tsx` |
 | Image affichée quand on partage un lien | `app/<page>/opengraph-image.tsx`, mise en page dans `lib/share-image.tsx` |
 | Fiche de l’entreprise lue par Google | `components/site/json-ld.tsx` |
