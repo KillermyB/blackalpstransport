@@ -1,74 +1,64 @@
-/* Ouverture : la Classe S de face, qui sort de la nuit, et tout le reste en symétrie autour d'elle.
-   La photo est calée sur le titre : l'étoile (à 40,8 % de sa hauteur) reste juste dessous, et la voiture
-   grandit tant que le pare-chocs (à 67,5 %) laisse leur place aux boutons. Les phares, à 3 % des bords, restent entiers. */
-.biz-hero {
-  --tall: max(100svh, 38rem);
-  --pad: clamp(5.75rem, 19svh, 12rem);
-  --start: clamp(1.1875rem, 5vw, 2.25rem);
-  --main: min(11.6vw, 11svh);
-  --foot: 11rem;
-  --title-end: calc(var(--pad) + 1.2 * var(--start) + 2.02 * var(--main));
-  --w: min(100vw, 56rem, (var(--tall) - var(--title-end) - 1.25rem - var(--foot)) / 0.3675);
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  min-height: var(--tall);
-  flex-direction: column;
-  overflow: hidden;
-}
-.biz-hero-photo {
-  position: absolute;
-  top: calc(var(--title-end) + 1.25rem - 0.408 * 1.3764 * var(--w));
-  left: calc(50% - var(--w) / 2);
-  z-index: -1;
-  width: var(--w);
-  aspect-ratio: 1052 / 1448;
-  /* La silhouette de la voiture, floutée, et une lueur sur le sol devant elle : pas de rectangle de goudron. */
-  mask-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 397 552' preserveAspectRatio='none'%3E%3Cfilter id='a' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='7'/%3E%3C/filter%3E%3Cfilter id='b' x='-50%25' y='-100%25' width='200%25' height='300%25'%3E%3CfeGaussianBlur stdDeviation='26'/%3E%3C/filter%3E%3Cellipse cx='198' cy='372' rx='150' ry='36' opacity='.7' filter='url(%23b)'/%3E%3Cpath d='M12 8 42-20H352L385 8V40L360 62 374 130 386 190 393 250 387 318 370 348 300 372 198 379 96 372 27 348 9 318 4 250 10 190 22 130 38 62 12 40Z' filter='url(%23a)'/%3E%3C/svg%3E"),
-    linear-gradient(to right, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 17%);
-  mask-size: 100% 100%;
-  mask-composite: intersect;
-}
-.biz-hero-photo > :first-child { background: transparent; }
-.biz-hero-shade { position: absolute; inset: 0; background: linear-gradient(rgb(10 10 10 / 0.5), rgb(10 10 10 / 0.28) 34%, transparent 42%); }
-/* Les phares s'allument quand on vise un bouton : ils éclaircissent ce qui brille déjà, le noir reste noir. */
-.biz-light {
-  position: absolute; left: 11.5%; top: 45.5%; width: 21%; aspect-ratio: 1.5; translate: -50% -50%; rotate: 32deg; opacity: 0;
-  background: radial-gradient(closest-side, #e6e6e6, #7a7a7a 40%, #000); mix-blend-mode: color-dodge; transition: opacity 420ms var(--ease-route);
-}
-.biz-light + .biz-light { left: 88%; rotate: -32deg; }
-.biz-hero:has(.biz-hero-actions a:focus-visible) .biz-light { opacity: 0.7; }
-@media (hover: hover) { .biz-hero:has(.biz-hero-actions a:hover) .biz-light { opacity: 0.7; } }
-/* À l'arrivée : les phares d'abord, puis la voiture. */
-.biz-hero-night {
-  position: absolute; inset: 0; opacity: 0;
-  background:
-    radial-gradient(24% 8% at 23% 45.5%, transparent 35%, var(--color-laque)) 0 0 / 50.5% 100% no-repeat,
-    radial-gradient(24% 8% at 76.5% 45.5%, transparent 35%, var(--color-laque)) 100% 0 / 50.5% 100% no-repeat;
-  animation: biz-night 1500ms 250ms cubic-bezier(0.45, 0, 0.2, 1) backwards;
-}
-.intro .biz-hero-night { animation-delay: 1250ms; }
-@keyframes biz-night { from { opacity: 1; } }
-.biz-title { padding-top: var(--pad); text-align: center; font-stretch: 125%; font-weight: 340; }
-.biz-title-start { display: block; font-size: var(--start); line-height: 1.2; letter-spacing: -0.015em; }
-.biz-title-main { display: block; margin-top: 0.06em; font-size: var(--main); line-height: 0.98; letter-spacing: -0.04em; }
-.biz-hero-actions { display: grid; gap: 0.75rem; margin-top: auto; padding-bottom: 2.5rem; }
-
-@media (min-width: 40rem) {
-  .biz-hero { --foot: 7rem; }
-  .biz-hero-actions { display: flex; justify-content: center; padding-bottom: clamp(1.75rem, 5svh, 3rem); }
-}
+/* Ouverture : la Classe S devant le terminal, la photo entière d'un bord à l'autre, sans découpe. La voiture occupe
+   la photo de 46 à 74 % de sa hauteur : le titre s'écrit au-dessus d'elle, sur la façade, et rien ne la recouvre.
+   Téléphone et écran debout : le titre d'abord, puis la photo sur toute la largeur. */
+.biz-hero { position: relative; isolation: isolate; display: flex; min-height: max(100svh, 34rem); flex-direction: column; overflow: hidden; }
+.biz-text { padding-top: clamp(6.5rem, 15svh, 11rem); }
+.biz-title { font-stretch: 125%; font-weight: 340; }
+.biz-title-start { display: block; font-size: clamp(1.1875rem, 5.2vw, 2.5rem); line-height: 1.2; letter-spacing: -0.015em; }
+.biz-title-main { display: block; margin-top: 0.1em; font-size: 11.6vw; line-height: 1; letter-spacing: -0.04em; }
+.biz-hero-actions { display: grid; gap: 0.75rem; margin-top: 1.75rem; }
+.biz-hero-photo { position: relative; flex: 1 0 auto; min-height: 92vw; margin-top: 2.25rem; }
+.biz-plate { position: absolute; inset: 0; }
+.biz-plate > :first-child { height: 100%; }
+@media (min-width: 40rem) { .biz-hero-actions { display: flex; } }
 @media (min-width: 40rem) and (min-aspect-ratio: 1/1) {
-  .biz-hero { --pad: clamp(5.5rem, 12svh, 9rem); --start: clamp(1.25rem, 2.3vw, 2.5rem); --main: min(9vw, max(14.4svh, 4.5rem), 9rem); }
+  .biz-hero {
+    --pad: max(6.5rem, 12.5svh);
+    --main: min(7.35vw, 6.5rem, max(14svh, 4.5rem));
+    --photo: max(100vw, 100svh);
+    --floor: clamp(0.75rem, 4svh, 3.5rem);
+    /* Sous le titre, il reste toujours la place de la voiture entière. */
+    min-height: max(100svh, var(--pad) + 2.75rem + var(--main) + 0.355 * var(--photo));
+  }
+  .biz-text { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 2rem; padding-top: var(--pad); }
+  .biz-title { display: contents; }
+  .biz-title-start { font-size: clamp(1.25rem, 2.5vw, 2.25rem); }
+  .biz-title-main { grid-row: 2; grid-column: 1 / -1; margin: 0.04em 0 0 -0.05em; font-size: var(--main); white-space: nowrap; }
+  .biz-title-main > span { display: inline; }
+  .biz-hero-actions { grid-row: 1; grid-column: 2; margin: 0; }
+  .biz-hero-photo { position: absolute; inset: 0; z-index: -1; min-height: 0; margin: 0; }
+  /* Le bas de la voiture (74 % de la photo) se pose un peu au-dessus du bas de l'écran. */
+  .biz-plate { inset: auto auto calc(-0.26 * 4 / 3 * var(--photo) + var(--floor)) calc(50% - var(--photo) / 2); width: var(--photo); height: calc(4 / 3 * var(--photo)); }
+  .biz-hero-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(10 10 10 / 0.82), rgb(10 10 10 / 0.62) calc(var(--pad) + 3rem + var(--main)), transparent calc(var(--pad) + 9rem + var(--main))); }
 }
+/* Assez de large : les boutons se posent sur le sol, sous la portière arrière, devant la roue avant. */
+@media (min-width: 70rem) and (min-aspect-ratio: 1/1) {
+  .biz-hero { --pad: max(5.75rem, 12.5svh); }
+  .biz-text { display: block; }
+  .biz-title { display: block; }
+  .biz-hero-actions { position: absolute; bottom: clamp(1.25rem, 3.5svh, 3rem); }
+}
+/* Les phares font un appel à l'arrivée, et se rallument quand on vise un bouton : ils éclaircissent le verre, le noir reste noir. */
+.biz-light {
+  position: absolute; left: 59%; top: 61.8%; width: 15%; aspect-ratio: 2.6; translate: -50% -50%; rotate: 7deg; opacity: 0;
+  background: radial-gradient(closest-side, #e6e6e6, #7a7a7a 40%, #000); mix-blend-mode: color-dodge; transition: opacity 420ms var(--ease-route);
+  animation: biz-flash 1100ms 700ms ease-out;
+}
+.intro .biz-light { animation-delay: 1700ms; }
+@keyframes biz-flash { 18%, 34% { opacity: 0.9; } 46% { opacity: 0.1; } 58%, 72% { opacity: 0.9; } }
+.biz-hero:has(.biz-hero-actions a:focus-visible) .biz-light { opacity: 0.8; }
+@media (hover: hover) { .biz-hero:has(.biz-hero-actions a:hover) .biz-light { opacity: 0.8; } }
+/* Écran debout : la photo est recadrée, les repères des phares ne tombent plus juste. */
+@media (max-width: 39.99rem), (max-aspect-ratio: 1/1) { .biz-light { display: none; } }
 
-.day-title { display: block; font-stretch: 125%; font-weight: 340; letter-spacing: -0.035em; font-size: min(9vw, 5.5rem); line-height: 1.02; }
-.day-title-end { display: block; }
-@media (min-width: 64rem) {
-  .day-title { font-size: min(6.2vw, 5.5rem); }
-  .day-title-end { padding-left: 16.6%; }
-}
+/* Le titre est le choix : une ligne allumée, l'autre en retrait. */
+.day-title { display: grid; justify-items: start; gap: 0.1em; font-stretch: 125%; font-weight: 340; letter-spacing: -0.035em; font-size: min(7.6vw, 5.5rem); line-height: 1.06; }
+.day-title button { display: flex; align-items: baseline; gap: 0.32em; padding-block: 0.06em; color: #858585; text-align: left; transition: color 260ms var(--ease-route); }
+.day-title button::before { content: ""; flex: none; width: 0.4em; height: 0.4em; translate: 0 -0.12em; border: max(1.5px, 0.03em) solid currentColor; border-radius: 50%; transition: background-color 260ms var(--ease-route); }
+.day-title [aria-pressed="true"] { color: var(--color-neige); }
+.day-title [aria-pressed="true"]::before { background: currentColor; }
+@media (hover: hover) { .day-title button:hover { color: var(--color-neige); } }
+@media (min-width: 64rem) { .day-title { font-size: min(5.9vw, 5.25rem); } }
 
 /* La journée du visiteur, de 5 h à minuit. --a et --b sont le départ et le retour, en part de cette échelle ;
    tout ce qui suit est posé entre les deux. */
@@ -112,37 +102,40 @@
 .day-grip:active::-webkit-slider-thumb { scale: 1.15; cursor: grabbing; }
 .day-grip:active::-moz-range-thumb { scale: 1.15; cursor: grabbing; }
 
-/* Plein : la voiture est avec vous. Pointillé : elle est repartie. */
-.day-formulas { display: grid; gap: 3rem; }
-.day-formula { display: contents; }
-.day-row { position: relative; height: 5rem; margin-bottom: -1.75rem; user-select: none; }
+/* Une seule barre. Pointillé : la voiture repart entre l'aller et le retour. Plein : elle reste, et le blanc recouvre tout. */
+.day-row { position: relative; height: 5.5rem; user-select: none; }
 .day-bar {
-  --fill: var(--color-neige);
-  position: absolute; inset: 0 calc(100% - var(--b)) 0 var(--a); display: flex; overflow: hidden; border-radius: var(--radius-control);
-  font-size: 1rem; line-height: 1.25; transition: opacity 260ms var(--ease-route);
+  position: absolute; inset: 0 calc(100% - var(--b)) 0 var(--a); display: flex;
+  font-size: 1rem; line-height: 1.25;
 }
-/* La réservation compte en heures entières : la barre va jusqu'où la voiture reste vraiment. */
-.day-formula[data-formula="stay"] .day-bar { right: calc(100% - var(--stay)); }
 .day-bar > span { display: flex; align-items: center; min-width: 0; container-type: size; }
 /* Une heure de route, pour l'exemple : l'échelle en compte dix-neuf. */
-.day-ride { flex: none; width: min(calc(60 / var(--long) * 100%), 34%); justify-content: center; border-radius: var(--radius-control); background: var(--fill); color: var(--color-laque); font-size: 0.875rem; }
-.day-away, .day-with { flex: 1; font-stretch: 120%; font-weight: 380; letter-spacing: -0.01em; }
-.day-with { background: var(--fill); color: var(--color-laque); }
-.day-with > span { padding-inline: 1rem; text-wrap: balance; }
-.day-away { position: relative; }
+.day-ride { flex: none; width: min(calc(60 / var(--long) * 100%), 34%); justify-content: center; border-radius: var(--radius-control); background: var(--color-neige); color: var(--color-laque); font-size: 0.875rem; }
+.day-away, .day-with { font-stretch: 120%; font-weight: 380; letter-spacing: -0.01em; }
+.day-away { position: relative; flex: 1; }
 .day-away::before { content: ""; position: absolute; inset: 50% 0 auto; border-top: 1px dashed rgb(255 255 255 / 0.45); }
 .day-away > span { position: relative; margin-inline: auto; padding-inline: 0.75rem; background: var(--color-laque); text-align: center; text-wrap: balance; }
+/* La réservation compte en heures entières : la barre pleine va jusqu'où la voiture reste vraiment. */
+.day-bar > .day-with {
+  position: absolute; inset: 0 auto 0 0; width: calc((var(--stay-n) - var(--a-n)) / (var(--b-n) - var(--a-n)) * 100%); border-radius: var(--radius-control);
+  background: var(--color-neige); color: var(--color-laque); clip-path: inset(0 100% 0 0 round var(--radius-control)); transition: clip-path 420ms var(--ease-route);
+}
+.day[data-mode="stay"] .day-with { clip-path: inset(0 round var(--radius-control)); }
+/* Recouverts, l'aller et le retour s'effacent : leurs coins dépasseraient sous le blanc. */
+.day-ride { transition: opacity 0s; }
+.day[data-mode="stay"] .day-ride { opacity: 0; transition-delay: 420ms; }
+.day-with > span { padding-inline: 1rem; text-wrap: balance; }
 @container (min-width: 4rem) { .day-ride > span { font-size: 1rem; } }
 /* Bloc étroit : le mot se lit de bas en haut. */
 @container (max-width: 3rem) { .day-ride > span { writing-mode: vertical-rl; rotate: 180deg; } }
 @container (max-width: 0.95rem) { .day-ride > span { display: none; } }
 @container (max-width: 6.5rem) { .day-away > span, .day-long { display: none; } }
 @container (max-width: 4.5rem) { .day-with > span { display: none; } }
+.day-text { display: grid; gap: 1.5rem; justify-items: start; margin-top: 2rem; }
+@media (min-width: 40rem) { .day-text { grid-template-columns: 1fr auto; align-items: center; } }
 @media (min-width: 64rem) {
-  .day-formulas { grid-template-columns: 1fr 1fr; gap: 0.5rem 4rem; }
-  .day-row { grid-column: 1 / -1; height: 5.5rem; margin: 0; }
-  .day-formula[data-formula="stay"] .day-row { grid-row: 2; }
-  .day-text { grid-row: 3; padding-top: 1.75rem; }
+  .day-row { height: 6.5rem; }
+  .day-text { margin-top: 2.5rem; }
   .day-bar { font-size: clamp(1.375rem, 1.15rem + 0.9vw, 1.875rem); }
   :is(.day-away, .day-with) > span { padding-inline: 1.5rem; }
   /* Une seule ligne tant que la barre le permet. */
@@ -153,22 +146,17 @@
   }
 }
 @media (max-width: 23.99rem) { .day-tick:nth-last-child(2) { display: none; } }
-/* Survols, à la souris seulement : au doigt ils resteraient collés. Le bouton visé efface l'autre formule. */
+/* À la souris seulement : au doigt, ces survols resteraient collés. */
 @media (hover: hover) {
   .day-hours select:hover { box-shadow: 0 2px 0 currentColor; }
   .day-grip::-webkit-slider-thumb:hover { scale: 1.15; }
   .day-grip::-moz-range-thumb:hover { scale: 1.15; }
-  .day-formulas:has(a:hover) .day-formula:not(:has(a:hover)) .day-bar { opacity: 0.3; }
 }
-.day-formulas:has(a:focus-visible) .day-formula:not(:has(a:focus-visible)) .day-bar { opacity: 0.3; }
 
-/* Accueil : la question, puis le panneau et la voiture côte à côte, les champs et les boutons : le tout tient dans un écran. */
-.guests { padding-block: clamp(4.5rem, 8vw, 7.5rem); }
+/* Accueil des invités : à gauche on écrit, à droite le panneau se remplit, aussi haut que la colonne. */
+.guests { padding-block: clamp(4.5rem, 8vw, 7rem); }
 .guests-text > p { margin-top: 1.25rem; }
-.guests-photo { margin-top: 2rem; aspect-ratio: 3 / 2; }
-.guests-ask { margin-top: 2.5rem; }
-.guests-ask > p { margin-top: 0.5rem; }
-.sign-card { position: relative; overflow: clip; margin-top: 1.25rem; border-radius: var(--radius-card); background: var(--color-laque); color: var(--color-neige); aspect-ratio: 16 / 10; }
+.sign-card { position: relative; overflow: clip; margin-top: 2rem; border-radius: var(--radius-card); background: var(--color-laque); color: var(--color-neige); aspect-ratio: 16 / 10; }
 .sign { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; padding: 6% 6.5% 5%; }
 .sign-logo { width: 24%; height: auto; }
 .sign-room { container-type: size; display: grid; align-items: end; }
@@ -255,41 +243,31 @@
 .sheet-sign .sign-room { align-items: center; }
 
 @media (min-width: 40rem) {
-  .guests-photo { aspect-ratio: 2; }
   .sign-card { aspect-ratio: 2; }
   .sign-fields { grid-template-columns: 1fr 1fr; }
   .sign-field-place { grid-column: 1 / -1; max-width: 22rem; }
   .sign-actions { grid-column: 1 / -1; display: flex; }
 }
 @media (min-width: 64rem) {
-  /* La seconde colonne commence à la même verticale que celle du dernier appel (7 colonnes sur 12). */
-  .guests { display: grid; grid-template-columns: calc(700% / 12 + 0.75rem) 1fr; column-gap: 1rem; }
-  .guests-text, .guests-ask, .sign-fields { grid-column: 1 / -1; align-items: end; }
-  .guests-text { display: grid; grid-template-columns: subgrid; }
-  .guests-text > p { margin-top: 0; }
-  .guests-ask { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 2rem; margin-top: clamp(3rem, 5vw, 4.5rem); }
+  .guests { display: grid; grid-template-columns: 5fr 7fr; grid-template-rows: auto 1fr; column-gap: clamp(2.5rem, 5vw, 5rem); }
+  .guests-text { grid-area: 1 / 1; }
   .sign-form { display: contents; }
-  .sign-card, .guests-photo { grid-row: 3; height: clamp(19rem, 47svh, 30rem); margin-top: 1.25rem; aspect-ratio: auto; }
-  .sign-card { grid-column: 1; }
-  .guests-photo { grid-column: 2; }
-  .sign-fields { grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem 2.5rem; margin-top: 1.125rem; }
+  /* Fenêtre basse : le panneau y tient en entier, le nom reste visible pendant qu'on l'écrit. */
+  .sign-card { grid-area: 1 / 2 / span 2; min-height: 24rem; max-height: calc(100svh - 7rem); margin: 0; aspect-ratio: auto; }
+  .sign-fields { grid-area: 2 / 1; grid-template-columns: 1fr; gap: 1.125rem; align-content: end; margin-top: clamp(1.75rem, 3vw, 3rem); }
   .sign-field-place { grid-column: auto; max-width: none; }
+  .sign-field :is(input, select) { height: 2.75rem; }
+  .sign-field svg { bottom: 0.75rem; }
+  .sign-actions { margin-top: 0.75rem; }
 }
 
-/* Habitacle : la photo sort du noir, sans bord, le texte en face. */
-.cabin-frame {
-  aspect-ratio: 4 / 4.4; background: transparent;
-  mask-image: linear-gradient(transparent, #000 16%, #000 76%, transparent);
-}
-.cabin-text { padding: 0 clamp(1.25rem, 4vw, 4rem) 2rem; }
-@media (min-width: 40rem) { .cabin-frame { aspect-ratio: 4 / 3; width: 100%; max-height: calc(100svh - 6rem); } }
+/* Habitacle : la photo a la même marge et les mêmes arrondis que les autres, sans fondu autour. */
+.cabin-frame { aspect-ratio: 1; }
+.cabin-text { margin-top: 2rem; }
+@media (min-width: 40rem) { .cabin-frame { aspect-ratio: 3 / 2; } }
 @media (min-width: 64rem) {
-  .cabin { --edge: max(clamp(1.25rem, 4vw, 4rem), calc((100vw - 88rem) / 2 + clamp(1.25rem, 4vw, 4rem))); display: grid; grid-template-columns: calc(var(--edge) + (100vw - 2 * var(--edge)) * 7 / 12 + 1.75rem) 1fr; align-items: center; }
-  .cabin-frame {
-    aspect-ratio: 1.12; max-height: 60rem; width: 100%;
-    mask-image: linear-gradient(to right, #000 58%, transparent 97%), linear-gradient(transparent, #000 16%, #000 84%, transparent);
-    mask-composite: intersect;
-  }
-  .cabin-text { padding: 0 var(--edge) 0 0; }
-  .cabin-text h2 { font-size: min(4.7vw, 4.75rem); }
+  .cabin { display: grid; grid-template-columns: 7fr 5fr; align-items: end; column-gap: clamp(2.5rem, 5vw, 5rem); }
+  .cabin-frame { aspect-ratio: 1.2; max-height: 46rem; }
+  .cabin-text { margin: 0; }
+  .cabin-text h2 { font-size: min(4.4vw, 4.25rem); }
 }
