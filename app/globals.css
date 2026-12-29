@@ -149,30 +149,40 @@
 @starting-style { .site-menu[open] { clip-path: inset(0 0 100% 0); } }
 html:has(.site-menu[open]) { overflow: hidden; }
 
-/* Ouverture : les lames montent, puis le rideau se lève. Une fois par visite ; la classe
-   `intro` est posée par le script de app/layout.tsx. Le rideau ne bloque jamais les clics. */
+/* Ouverture : les lames montent, puis le rideau se coupe le long de la route du logo et s'ouvre des deux côtés.
+   Une fois par visite ; la classe `intro` est posée par le script de components/site/shell.tsx. Le rideau ne bloque jamais les clics. */
 .loader { display: none; }
 .intro .loader {
+  --u: calc(min(56vw, 17rem) / 314.7);
   position: fixed;
   inset: 0;
   z-index: 70;
-  --c: max(0.13vw, 0.9px);
-  display: grid;
-  place-items: center;
+  display: block;
+  overflow: clip;
   background: var(--color-laque);
   color: var(--color-neige);
   pointer-events: none;
-  animation: loader-out 650ms 850ms cubic-bezier(0.7, 0, 0.2, 1) both;
+  animation: loader-gone 750ms 850ms both;
 }
+.loader > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--color-laque);
+  animation: loader-open 720ms 860ms cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+/* La coupe suit l'axe de la route, en unités du logo (`stacked`) posé au centre de l'écran. */
+.loader > :first-child { --to: -56%; clip-path: polygon(0 0, 50% 0, calc(50% + 0.0 * var(--u)) calc(50% + -165.3 * var(--u)), calc(50% + 6.5 * var(--u)) calc(50% + -101.4 * var(--u)), calc(50% + 7.8 * var(--u)) calc(50% + -84.2 * var(--u)), calc(50% + 7.3 * var(--u)) calc(50% + -67.1 * var(--u)), calc(50% + 3.5 * var(--u)) calc(50% + -50.0 * var(--u)), calc(50% + -4.0 * var(--u)) calc(50% + -32.8 * var(--u)), calc(50% + -13.5 * var(--u)) calc(50% + -15.7 * var(--u)), calc(50% + -21.3 * var(--u)) calc(50% + 1.5 * var(--u)), calc(50% + -26.3 * var(--u)) calc(50% + 18.6 * var(--u)), calc(50% + -28.8 * var(--u)) calc(50% + 35.7 * var(--u)), calc(50% + -29.8 * var(--u)) calc(50% + 52.9 * var(--u)), calc(50% + -30.0 * var(--u)) calc(50% + 69.7 * var(--u)), calc(50% + -30.0 * var(--u)) 100%, 0 100%); }
+.loader > :last-child { --to: 56%; clip-path: polygon(100% 0, 50% 0, calc(50% + 0.0 * var(--u)) calc(50% + -165.3 * var(--u)), calc(50% + 6.5 * var(--u)) calc(50% + -101.4 * var(--u)), calc(50% + 7.8 * var(--u)) calc(50% + -84.2 * var(--u)), calc(50% + 7.3 * var(--u)) calc(50% + -67.1 * var(--u)), calc(50% + 3.5 * var(--u)) calc(50% + -50.0 * var(--u)), calc(50% + -4.0 * var(--u)) calc(50% + -32.8 * var(--u)), calc(50% + -13.5 * var(--u)) calc(50% + -15.7 * var(--u)), calc(50% + -21.3 * var(--u)) calc(50% + 1.5 * var(--u)), calc(50% + -26.3 * var(--u)) calc(50% + 18.6 * var(--u)), calc(50% + -28.8 * var(--u)) calc(50% + 35.7 * var(--u)), calc(50% + -29.8 * var(--u)) calc(50% + 52.9 * var(--u)), calc(50% + -30.0 * var(--u)) calc(50% + 69.7 * var(--u)), calc(50% + -30.0 * var(--u)) 100%, 100% 100%); }
+.loader svg { width: calc(314.7 * var(--u)); height: auto; }
 .loader .logo-symbol { animation: loader-draw 700ms 50ms cubic-bezier(0.45, 0, 0.2, 1) both; }
 .loader .logo-name { animation: loader-name 450ms 300ms var(--ease-route) both; }
 @keyframes loader-draw { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
 @keyframes loader-name { from { opacity: 0; transform: translateY(10px); } }
-/* Le bas du rideau a le profil de la crête du site (components/ui/ridge.tsx). */
-@keyframes loader-out {
-  from { clip-path: polygon(0 0, 100% 0, 100.0% calc(100% + 128 * var(--c)), 75.5% calc(100% + 0 * var(--c)), 60.7% calc(100% + 60 * var(--c)), 57.5% calc(100% + 51 * var(--c)), 40.5% calc(100% + 128 * var(--c)), 23.5% calc(100% + 47 * var(--c)), 17.5% calc(100% + 74 * var(--c)), 13.0% calc(100% + 70 * var(--c)), 0.0% calc(100% + 115 * var(--c))); }
-  to { clip-path: polygon(0 0, 100% 0, 100.0% calc(0% + 0 * var(--c)), 75.5% calc(0% + -128 * var(--c)), 60.7% calc(0% + -68 * var(--c)), 57.5% calc(0% + -77 * var(--c)), 40.5% calc(0% + 0 * var(--c)), 23.5% calc(0% + -81 * var(--c)), 17.5% calc(0% + -54 * var(--c)), 13.0% calc(0% + -58 * var(--c)), 0.0% calc(0% + -13 * var(--c))); visibility: hidden; }
-}
+@keyframes loader-open { to { transform: translateX(var(--to)); } }
+/* Le fond d'un seul tenant cache la jointure, puis laisse la place dès que le rideau bouge. */
+@keyframes loader-gone { from { background-color: var(--color-laque); } 1%, to { background-color: transparent; } to { visibility: hidden; } }
 
 /* Trois durées pour tout ce qui répond : 150 ms (couleur, appui), 260 ms (flèche, petit pas), 420 ms (trait, biais). */
 

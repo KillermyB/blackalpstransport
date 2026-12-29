@@ -12,7 +12,7 @@
 }
 .story-line { display: block; }
 .story-text { display: grid; gap: 1.5rem; padding: 2rem var(--edge) 4rem; max-width: 40rem; }
-.story-frame { aspect-ratio: 4 / 5; border-radius: var(--radius-card); }
+.story-frame { aspect-ratio: 4 / 5; }
 
 /* Téléphone : la phrase tient en deux temps, une ligne chacun (elle fait 12,37 fois son corps). */
 @media (max-width: 47.99rem) {
