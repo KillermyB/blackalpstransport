@@ -6,7 +6,7 @@
 
 /* Écran large : le volume à gauche, ses lames posées sur les premières lettres ; tout le reste à droite, sur la même hauteur. */
 @media (min-width: 64rem) {
-  .foot { --steel: clamp(19rem, min(36vw, 100svh - 15rem), 32rem); grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr); gap: 1.75rem 3rem; padding-top: 3rem; }
+  .foot { --steel: clamp(19rem, min(36vw, 100svh - 15rem), 32rem); grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 7fr); gap: 1.25rem 3rem; padding-top: 3rem; }
   .foot-steel.versant { order: 0; grid-row: 1 / 3; align-self: end; height: var(--steel); max-width: none; margin: 0 0 calc(var(--steel) * -0.14) calc(var(--steel) * -0.16); }
-  .foot-links { grid-template-columns: repeat(3, auto); justify-content: space-between; align-content: start; column-gap: 2rem; padding-bottom: 1.75rem; }
+  .foot-links { grid-template-columns: repeat(3, auto); justify-content: space-between; align-content: start; column-gap: 2rem; padding-bottom: 1.25rem; }
 }

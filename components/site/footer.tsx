@@ -28,13 +28,13 @@ const heading = "text-brume";
 export function Footer({ lang }: { lang: Lang }) {
   const t = pick(lang);
   return (
-    <footer className="site-footer bg-laque pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-neige sm:pb-8">
+    <footer className="site-footer bg-laque pb-[calc(6.5rem+env(safe-area-inset-bottom))] text-neige sm:pb-8 lg:pb-5">
       <div className="wrap">
         <div className="foot">
           <Versant className="foot-steel" />
           <div className="foot-reach">
-            <h2 className={heading}>{t("Nous joindre", "Contact us")}</h2>
-            <a href={telHref} className="nums display-lg mt-2 inline-flex min-h-11 items-center py-1 sm:whitespace-nowrap">
+            <h2 className={`${heading} lg:sr-only`}>{t("Nous joindre", "Contact us")}</h2>
+            <a href={telHref} className="nums display-lg max-lg:mt-2 inline-flex min-h-11 items-center py-1 sm:whitespace-nowrap">
               <span className="nav-label"><span className="sr-only">{t("Appeler le", "Call")} </span>{phoneIn(lang)}</span>
             </a>
             <ul className="mt-2 flex flex-wrap gap-x-7">
@@ -66,7 +66,7 @@ export function Footer({ lang }: { lang: Lang }) {
           <svg viewBox={logoPaths.wordmark.viewBox} className="h-auto w-full" fill="currentColor" aria-hidden="true"><path d={logoPaths.wordmark.name} /></svg>
         </Link>
 
-        <div className="mt-6 flex flex-wrap items-baseline gap-x-7 gap-y-1 text-[0.9375rem] text-brume lg:mt-8">
+        <div className="mt-6 flex flex-wrap items-baseline gap-x-7 gap-y-1 text-[0.9375rem] text-brume lg:mt-5">
           <p>© {site.legalName}</p>
           <ul className="flex flex-wrap gap-x-7 lg:ml-auto">
             <li><LangLink full className={row} /></li>
