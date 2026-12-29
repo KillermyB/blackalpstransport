@@ -10,18 +10,17 @@ Pour un trajet réservé par téléphone ou WhatsApp, envoie toi-même le lien d
 
 ## Le faire paraître sur le site
 
-Transfère l’avis à la personne qui s’occupe du code, ou à Claude : elle l’ajoute dans `lib/reviews.ts`. Les trois premiers de la liste sont sur l’accueil, tous sont sur la page Avis. Les exemples disparaissent dès le premier vrai avis.
+Transfère l’avis à la personne qui s’occupe du code, ou à Claude : elle l’ajoute dans `lib/reviews.ts`. Le premier de la liste est sur l’accueil, tous sont sur la page Avis. Celui d’Arthur vient de ta fiche Google.
+
+Le grand chiffre de l’accueil, « +300 clients satisfaits », est un exemple, et le site le dit. Donne le vrai, que tu peux justifier : il va dans `happyClients`, dans le même fichier.
 
 Rien ne paraît sans toi. C’est ce qui empêche n’importe qui d’écrire sur ton site.
 
-## Proposer aussi Google
+## Google
 
-Un avis sur Google se voit avant même d’arriver sur le site. Il faut une fiche d’établissement :
+Un avis sur Google se voit avant même d’arriver sur le site. Après l’envoi de son avis, chaque client voit donc un bouton qui copie son texte et ouvre ta fiche Google.
 
-1. Dans la fiche Google de l’entreprise, choisis **Demander des avis** et copie le lien.
-2. Donne-le à la personne qui s’occupe du code : il va dans `googleReview`, dans `lib/site.ts`.
-
-Après l’envoi de son avis, chaque client voit alors un bouton qui copie son texte et ouvre Google.
+Le site affiche aussi ta note Google, avec un lien vers tous les avis : 5,0 et 10 avis le 29 décembre 2026. Elle ne se met pas à jour toute seule : quand elle change, corrige `googleListing` dans `lib/reviews.ts`.
 
 ## Les règles à respecter
 

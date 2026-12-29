@@ -2,29 +2,25 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { composeReview, missing, referenceIn } from "@/components/reviews/message";
 import { reviewSchema } from "@/lib/booking/types";
-import { reviews, reviewsIn, type Review } from "@/lib/reviews";
+import { googleScore, reviews, reviewsIn, type Review } from "@/lib/reviews";
 
 const real: Review[] = [
   { note: 3, texte: "Correct, un peu en retard.", langue: "fr", prenom: "Anne", trajet: ["Genève Aéroport", "Geneva Airport"] },
   { note: 5, texte: "Lovely driver.", langue: "en", prenom: "Jane" },
 ];
 
-test("sans avis, des exemples qui se voient : ni note, ni prénom inventé", () => {
-  for (const lang of ["fr", "en"] as const) {
-    const { sample, items } = reviewsIn(lang, []);
-    assert.ok(sample && items.length === 3);
-    for (const r of items) {
-      assert.equal(r.note, undefined);
-      assert.match(r.prenom, /^(Prénom|First name)$/);
-      assert.match(r.texte, /^(Ici|Here),/);
-    }
-  }
+test("tous les avis paraissent tels quels, avec leur trajet ou leur source", () => {
+  const [anne, jane] = real;
+  assert.deepEqual(reviewsIn("en", [...real, { ...jane, google: true }]), [
+    { note: 3, texte: anne.texte, langue: "fr", prenom: "Anne", detail: "Geneva Airport" },
+    jane,
+    { ...jane, detail: "Google review" },
+  ]);
 });
 
-test("dès le premier vrai avis, plus aucun exemple, et tous les avis tels quels", () => {
-  const { sample, items } = reviewsIn("en", real);
-  assert.equal(sample, false);
-  assert.deepEqual(items, [{ ...real[0], trajet: "Geneva Airport" }, real[1]]);
+test("la note de la fiche Google s'écrit dans la langue de la page", () => {
+  assert.equal(googleScore("fr"), "5,0 sur Google, 10 avis");
+  assert.equal(googleScore("en"), "5.0 on Google, 10 reviews");
 });
 
 test("les avis enregistrés sont complets, avec un prénom seul", () => {

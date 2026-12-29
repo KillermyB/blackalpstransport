@@ -2,7 +2,7 @@ import { localeOf, pick, type Lang } from "@/lib/i18n";
 import type { ShownReview } from "@/lib/reviews";
 import { Stars } from "./stars";
 
-/** Un avis : les étoiles, les mots du client, puis son prénom et son trajet. */
+/** Un avis : les étoiles, les mots du client, puis son prénom, et son trajet ou la source. */
 export function Quote({ lang, review, size }: { lang: Lang; review: ShownReview; size: string }) {
   // Les guillemets sont ceux de la langue de l'avis, pas de la page.
   const [open, close] = pick(review.langue)(["«\u00A0", "\u00A0»"], ["“", "”"]);
@@ -14,13 +14,8 @@ export function Quote({ lang, review, size }: { lang: Lang; review: ShownReview;
       </blockquote>
       <figcaption className="mt-4">
         <span className="font-medium">{review.prenom}</span>
-        {review.trajet && <span className="text-granit">, {review.trajet}</span>}
+        {review.detail && <span className="text-granit">, {review.detail}</span>}
       </figcaption>
     </figure>
   );
 }
-
-/** Dit clairement que ce ne sont pas de vrais avis. */
-export const SampleNote = ({ lang }: { lang: Lang }) => (
-  <p className="text-granit">{pick(lang)("Exemples, en attendant les premiers avis.", "Examples, until the first reviews arrive.")}</p>
-);

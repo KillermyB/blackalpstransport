@@ -1,9 +1,9 @@
 import { pick, type Lang } from "@/lib/i18n";
 
 /**
- * Les avis affichés sur l'accueil (les trois premiers) et sur la page Avis (tous), le plus récent en tête.
- * Seulement de vrais avis, reçus par le formulaire, recopiés mot pour mot et avec leur note, même basse :
- * ne montrer que les bons tromperait le lecteur.
+ * Les avis affichés sur l'accueil (le premier) et sur la page Avis (tous), le plus récent en tête.
+ * Seulement de vrais avis, reçus par le formulaire ou publiés sur Google, recopiés mot pour mot et avec leur note,
+ * même basse : ne montrer que les bons tromperait le lecteur.
  *
  * { note: 5, texte: "…", langue: "fr", prenom: "Camille", trajet: ["Genève Aéroport", "Geneva Airport"] }
  */
@@ -14,24 +14,37 @@ export type Review = {
   langue: Lang;
   prenom: string;
   trajet?: [fr: string, en: string];
+  /** Lu sur la fiche Google : la page le dit à la place du trajet */
+  google?: true;
 };
-export const reviews: Review[] = [];
-
-/** `note` absente : c'est un exemple, ses étoiles restent vides. */
-export type ShownReview = { note?: Review["note"]; texte: string; langue: Lang; prenom: string; trajet?: string };
-
-/**
- * La maquette, tant que la liste est vide : la place des avis, sans rien faire dire à personne.
- * Aucun exemple ne doit rester le jour du passage sur blackalpstransport.com (docs/BASCULE-DU-DOMAINE.md).
- */
-const samples: { texte: [string, string]; trajet: [string, string] }[] = [
-  { texte: ["Ici, les mots d’un client après son transfert à l’aéroport.", "Here, a client’s own words after an airport transfer."], trajet: ["Genève Aéroport", "Geneva Airport"] },
-  { texte: ["Ici, l’avis d’une famille de retour de la montagne.", "Here, a family’s review after a trip to the mountains."], trajet: ["Zermatt", "Zermatt"] },
-  { texte: ["Ici, celui d’une entreprise qui nous a confié ses invités.", "Here, one from a company that trusted us with its guests."], trajet: ["Journée d’affaires", "Business day"] },
+export const reviews: Review[] = [
+  // Fiche Google, publié fin novembre ou début décembre 2026, lu le 29.12.2026.
+  { note: 5, texte: "Un grand merci pour le transport rapide et confortable Valais - Genève.\nSympathique et professionnel\u00A0!", langue: "fr", prenom: "Arthur", google: true },
 ];
 
-export function reviewsIn(lang: Lang, list: Review[] = reviews): { sample: boolean; items: ShownReview[] } {
-  const t = pick(lang);
-  if (list.length) return { sample: false, items: list.map(({ trajet, ...r }) => ({ ...r, ...(trajet && { trajet: t(...trajet) }) })) };
-  return { sample: true, items: samples.map((s) => ({ texte: t(...s.texte), langue: lang, prenom: t("Prénom", "First name"), trajet: t(...s.trajet) })) };
-}
+/** La fiche Google de l'entreprise, lue le 29.12.2026. À remettre à jour de temps en temps. */
+export const googleListing = {
+  note: 5,
+  count: 10,
+  href: "https://search.google.com/local/reviews?placeid=ChIJJUtyMkhZYYkRuP2zoEDkqBA",
+};
+
+/** « 5,0 sur Google, 10 avis » */
+export const googleScore = (lang: Lang) => {
+  const note = googleListing.note.toFixed(1);
+  return pick(lang)(`${note.replace(".", ",")} sur Google, ${googleListing.count} avis`, `${note} on Google, ${googleListing.count} reviews`);
+};
+
+/**
+ * « +300 clients satisfaits » sur l'accueil. Un chiffre d'exemple, annoncé comme tel sous le chiffre, tant que
+ * l'entreprise n'a pas donné le sien, qu'elle peut justifier : `sample` passe alors à false.
+ */
+export const happyClients = { count: 300, sample: true };
+
+export type ShownReview = Omit<Review, "trajet" | "google"> & { detail?: string };
+
+export const reviewsIn = (lang: Lang, list: Review[] = reviews): ShownReview[] =>
+  list.map(({ trajet, google, ...r }) => {
+    const detail = google ? pick(lang)("avis Google", "Google review") : trajet && pick(lang)(...trajet);
+    return { ...r, ...(detail && { detail }) };
+  });

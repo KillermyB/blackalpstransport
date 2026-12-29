@@ -1,10 +1,10 @@
-/* Accueil : un avis en grand, les deux autres à côté. */
-.avis-trio { display: grid; gap: 3rem; margin-top: clamp(2rem, 3.5vw, 3.25rem); }
-.avis-others { display: grid; gap: 2.5rem; }
-@media (min-width: 40rem) and (max-width: 63.99rem) { .avis-others { grid-template-columns: 1fr 1fr; gap: 2rem; } }
-@media (min-width: 64rem) {
-  .avis-trio { grid-template-columns: 7fr 4fr; column-gap: calc(100% / 12); align-items: start; }
-  .avis-trio[data-alone] { grid-template-columns: 9fr 3fr; }
+/* Accueil : le chiffre à gauche, un avis à droite, posés sur la même ligne de fin. */
+.avis-home { display: grid; gap: 2.5rem; }
+.avis-count { display: block; margin-left: -0.05em; font-stretch: 125%; font-weight: 300; font-size: clamp(5.5rem, 27vw, 9rem); line-height: 0.95; letter-spacing: -0.05em; }
+.avis-count + .display-md { margin-top: 0.75rem; }
+@media (min-width: 48rem) {
+  .avis-home { grid-template-columns: 7fr 5fr; column-gap: 1.5rem; align-items: end; }
+  .avis-count { font-size: min(17vw, 16rem); }
 }
 
 /* Page Avis : le plafond de la Classe V naît du noir ; le titre est posé sur les sièges, le formulaire à côté. */

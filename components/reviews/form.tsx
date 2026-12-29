@@ -144,16 +144,12 @@ export function ReviewForm({ linked: linkedAtStart }: { linked: boolean }) {
           <div ref={resultRef} tabIndex={-1} role="status" className="self-end outline-none lg:col-span-5 lg:col-start-8">
             <h2 className="display-lg">{t("Merci, votre avis est arrivé", "Thank you, we have your review")}</h2>
             <p className="lead mt-4 max-w-[40ch] text-neige/80">
-              {site.googleReview
-                ? t("Vous pouvez aussi le publier sur Google, où d’autres voyageurs le liront.", "You can also post it on Google, where other travellers will read it.")
-                : t("Nous lisons chaque avis. Le vôtre peut ensuite paraître sur cette page.", "We read every review. Yours may then appear on this page.")}
+              {t("Vous pouvez aussi le publier sur Google, où d’autres voyageurs le liront.", "You can also post it on Google, where other travellers will read it.")}
             </p>
-            {site.googleReview && (
-              // Le texte est copié : il ne reste qu'à le coller chez Google.
-              <ButtonLink href={site.googleReview} variant="snow" className="mt-7" onClick={() => void navigator.clipboard?.writeText(values.avis.trim()).catch(() => {})}>
-                {t("Copier mon avis et ouvrir Google", "Copy my review and open Google")} <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
-              </ButtonLink>
-            )}
+            {/* Le texte est copié : il ne reste qu'à le coller chez Google. */}
+            <ButtonLink href={site.googleReview} variant="snow" className="mt-7" onClick={() => void navigator.clipboard?.writeText(values.avis.trim()).catch(() => {})}>
+              {t("Copier mon avis et ouvrir Google", "Copy my review and open Google")} <ArrowUpRight aria-hidden size={18} strokeWidth={1.5} />
+            </ButtonLink>
           </div>
         ) : (
           <form
