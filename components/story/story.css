@@ -45,7 +45,7 @@
 /* Fin de page : la photo naît du noir de la section d'avant et s'éteint sous la phrase. */
 /* Une photo sur toute la largeur ne dépasse jamais l'écran. */
 @media (min-width: 48rem) and (max-width: 63.99rem) { .father-photo { width: 100%; max-height: calc(100svh - 6rem); } }
-.closing-photo { aspect-ratio: 4 / 5; background: none; mask-image: linear-gradient(transparent, #000 20%, #000 76%, transparent 98%); }
+.closing-photo { --cover: var(--color-laque); --road-radius: 0; --road-from: entry 30%; --road-to: entry 78%; aspect-ratio: 4 / 5; background: none; mask-image: linear-gradient(transparent, #000 20%, #000 76%, transparent 98%); }
 .closing-words {
   position: relative;
   margin-top: -5rem;

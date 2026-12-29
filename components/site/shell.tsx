@@ -54,7 +54,8 @@ export function Shell({ lang, children }: { lang: Lang; children: ReactNode }) {
     <html lang={localeOf[lang]} className={archivo.variable} suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: boot }} />
-        <div className="loader" aria-hidden="true"><Logo size="large" className="h-auto w-[min(68vw,24rem)]" /></div>
+        {/* Deux fois le même rideau, chacun coupé d'un côté de la route : il s'ouvre au milieu (globals.css). */}
+        <div className="loader" aria-hidden="true"><div><Logo size="stacked" /></div><div><Logo size="stacked" /></div></div>
         <a href="#contenu" className="skip-link fixed left-4 top-4 z-[60] -translate-y-24 rounded-control bg-neige px-4 py-3 font-medium text-laque focus:translate-y-0">
           {pick(lang)("Aller au contenu", "Skip to content")}
         </a>

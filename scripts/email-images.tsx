@@ -38,11 +38,12 @@ const words: Record<string, { text: string; size: number }> = {
 };
 
 function Logo({ width, x, y }: { width: number; x: number; y: number }) {
-  const logo = width > 200 ? logoPaths.large : logoPaths.small;
+  const logo = logoPaths.wide;
   const [, , lw, lh] = logo.viewBox.split(" ").map(Number);
   return (
     <svg width={width * SCALE} height={(width * SCALE * lh) / lw} viewBox={logo.viewBox} fill="none" style={{ position: "absolute", left: x * SCALE, top: y * SCALE }}>
-      <path d={logo.ridge} stroke={NEIGE} strokeWidth={logo.stroke} strokeMiterlimit={8} />
+      <path d={logo.left} fill={NEIGE} />
+      <path d={logo.right} fill={NEIGE} />
       <path d={logo.name} fill={NEIGE} />
       <path d={logo.transport} fill={NEIGE} />
     </svg>
@@ -99,7 +100,7 @@ async function main() {
         H,
         `${path([[0, first[1]], ...points, [W, last[1]]])} L${W},${H} L0,${H} Z`,
         <>
-          <Logo width={132} x={X} y={28} />
+          <Logo width={176} x={X} y={28} />
           <div style={{ position: "absolute", left: (X - word.size * 0.05) * SCALE, top: (baseline - word.size * 0.9) * SCALE, display: "flex", fontSize: word.size * SCALE, lineHeight: 1, letterSpacing: "-0.035em", whiteSpace: "nowrap" }}>{word.text}</div>
         </>,
         `<path d="${path(points)}" fill="none" stroke="${ROUTE}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${last[0]}" cy="${last[1]}" r="7" fill="${ROUTE}"/>`,
@@ -112,9 +113,9 @@ async function main() {
     const line = RIDGE_LINE.replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, x, y) => `${(Number(x) / 2).toFixed(1)},${(top + Number(y) * scaleY).toFixed(1)}`);
     return draw(name, height, `${line} L${W},${height} L0,${height} Z`, logo, `<path d="${line}" fill="none" stroke="${NEIGE}" stroke-width="2" stroke-linejoin="round"/>`);
   };
-  await crest("crete", H, 178, 0.5, <Logo width={300} x={X} y={36} />);
+  await crest("crete", H, 178, 0.5, <Logo width={400} x={X} y={44} />);
   // En-tête bas des e-mails de l'entreprise, qui doivent tenir sur un écran.
-  await crest("bandeau", 104, 58, 0.2, <Logo width={104} x={X} y={18} />);
+  await crest("bandeau", 104, 58, 0.2, <Logo width={150} x={X} y={16} />);
 }
 
 main().catch((error) => {

@@ -159,7 +159,7 @@
 .guests-text > p { margin-top: 1.25rem; }
 .sign-card { position: relative; overflow: clip; margin-top: 2rem; border-radius: var(--radius-card); background: var(--color-laque); color: var(--color-neige); aspect-ratio: 16 / 10; }
 .sign { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; padding: 6% 6.5% 5%; }
-.sign-logo { width: 24%; height: auto; }
+.sign-logo { width: 32%; height: auto; }
 .sign-room { container-type: size; display: grid; align-items: end; }
 .sign-name {
   /* Valeurs de « Votre invité », en attendant la mesure du nom saisi. */
@@ -223,7 +223,7 @@
 /* Téléphone couché : la même marge des deux côtés, assez large pour l'encoche. */
 .show { --notch: max(env(safe-area-inset-left), env(safe-area-inset-right)); }
 .show-board .sign { padding: max(1.5rem, 5%) max(1.5rem, 5%, var(--notch) + 0.5rem) max(1.5rem, 4%); }
-.show-board .sign-logo { width: clamp(6.5rem, 17%, 15rem); }
+.show-board .sign-logo { width: clamp(8.5rem, 23%, 20rem); }
 .show-board .sign-room { align-items: center; }
 .show-actions { position: absolute; top: 0.75rem; right: max(0.75rem, var(--notch)); display: flex; gap: 0.25rem; }
 .show-actions button {
@@ -240,7 +240,7 @@
 /* Le même panneau, noir sur blanc, sur une feuille A4 couchée. */
 .sheet-sign { width: 100%; aspect-ratio: 297 / 208; background: #fff; color: #000; }
 .sheet-sign .sign { padding: 6% 6%; }
-.sheet-sign .sign-logo { width: 22%; }
+.sheet-sign .sign-logo { width: 30%; }
 .sheet-sign .sign-room { align-items: center; }
 
 @media (min-width: 40rem) {

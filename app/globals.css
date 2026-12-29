@@ -149,30 +149,40 @@
 @starting-style { .site-menu[open] { clip-path: inset(0 0 100% 0); } }
 html:has(.site-menu[open]) { overflow: hidden; }
 
-/* Ouverture : le logo se trace, puis le rideau se lève. Une fois par visite ; la classe
-   `intro` est posée par le script de app/layout.tsx. Le rideau ne bloque jamais les clics. */
+/* Ouverture : les lames montent, puis le rideau se coupe le long de la route du logo et s'ouvre des deux côtés.
+   Une fois par visite ; la classe `intro` est posée par le script de components/site/shell.tsx. Le rideau ne bloque jamais les clics. */
 .loader { display: none; }
 .intro .loader {
+  --u: calc(min(56vw, 17rem) / 314.7);
   position: fixed;
   inset: 0;
   z-index: 70;
-  --c: max(0.13vw, 0.9px);
-  display: grid;
-  place-items: center;
+  display: block;
+  overflow: clip;
   background: var(--color-laque);
   color: var(--color-neige);
   pointer-events: none;
-  animation: loader-out 650ms 850ms cubic-bezier(0.7, 0, 0.2, 1) both;
+  animation: loader-gone 750ms 850ms both;
 }
-.loader .logo-ridge { stroke-dasharray: 1; animation: loader-draw 700ms 50ms cubic-bezier(0.45, 0, 0.2, 1) both; }
+.loader > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--color-laque);
+  animation: loader-open 720ms 860ms cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+/* La coupe suit l'axe de la route, en unités du logo (`stacked`) posé au centre de l'écran. */
+.loader > :first-child { --to: -56%; clip-path: polygon(0 0, 50% 0, calc(50% + 0.0 * var(--u)) calc(50% + -165.3 * var(--u)), calc(50% + 6.5 * var(--u)) calc(50% + -101.4 * var(--u)), calc(50% + 7.8 * var(--u)) calc(50% + -84.2 * var(--u)), calc(50% + 7.3 * var(--u)) calc(50% + -67.1 * var(--u)), calc(50% + 3.5 * var(--u)) calc(50% + -50.0 * var(--u)), calc(50% + -4.0 * var(--u)) calc(50% + -32.8 * var(--u)), calc(50% + -13.5 * var(--u)) calc(50% + -15.7 * var(--u)), calc(50% + -21.3 * var(--u)) calc(50% + 1.5 * var(--u)), calc(50% + -26.3 * var(--u)) calc(50% + 18.6 * var(--u)), calc(50% + -28.8 * var(--u)) calc(50% + 35.7 * var(--u)), calc(50% + -29.8 * var(--u)) calc(50% + 52.9 * var(--u)), calc(50% + -30.0 * var(--u)) calc(50% + 69.7 * var(--u)), calc(50% + -30.0 * var(--u)) 100%, 0 100%); }
+.loader > :last-child { --to: 56%; clip-path: polygon(100% 0, 50% 0, calc(50% + 0.0 * var(--u)) calc(50% + -165.3 * var(--u)), calc(50% + 6.5 * var(--u)) calc(50% + -101.4 * var(--u)), calc(50% + 7.8 * var(--u)) calc(50% + -84.2 * var(--u)), calc(50% + 7.3 * var(--u)) calc(50% + -67.1 * var(--u)), calc(50% + 3.5 * var(--u)) calc(50% + -50.0 * var(--u)), calc(50% + -4.0 * var(--u)) calc(50% + -32.8 * var(--u)), calc(50% + -13.5 * var(--u)) calc(50% + -15.7 * var(--u)), calc(50% + -21.3 * var(--u)) calc(50% + 1.5 * var(--u)), calc(50% + -26.3 * var(--u)) calc(50% + 18.6 * var(--u)), calc(50% + -28.8 * var(--u)) calc(50% + 35.7 * var(--u)), calc(50% + -29.8 * var(--u)) calc(50% + 52.9 * var(--u)), calc(50% + -30.0 * var(--u)) calc(50% + 69.7 * var(--u)), calc(50% + -30.0 * var(--u)) 100%, 100% 100%); }
+.loader svg { width: calc(314.7 * var(--u)); height: auto; }
+.loader .logo-symbol { animation: loader-draw 700ms 50ms cubic-bezier(0.45, 0, 0.2, 1) both; }
 .loader .logo-name { animation: loader-name 450ms 300ms var(--ease-route) both; }
-@keyframes loader-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes loader-draw { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
 @keyframes loader-name { from { opacity: 0; transform: translateY(10px); } }
-/* Le bas du rideau a le profil de la crête du logo. */
-@keyframes loader-out {
-  from { clip-path: polygon(0 0, 100% 0, 100.0% calc(100% + 128 * var(--c)), 75.5% calc(100% + 0 * var(--c)), 60.7% calc(100% + 60 * var(--c)), 57.5% calc(100% + 51 * var(--c)), 40.5% calc(100% + 128 * var(--c)), 23.5% calc(100% + 47 * var(--c)), 17.5% calc(100% + 74 * var(--c)), 13.0% calc(100% + 70 * var(--c)), 0.0% calc(100% + 115 * var(--c))); }
-  to { clip-path: polygon(0 0, 100% 0, 100.0% calc(0% + 0 * var(--c)), 75.5% calc(0% + -128 * var(--c)), 60.7% calc(0% + -68 * var(--c)), 57.5% calc(0% + -77 * var(--c)), 40.5% calc(0% + 0 * var(--c)), 23.5% calc(0% + -81 * var(--c)), 17.5% calc(0% + -54 * var(--c)), 13.0% calc(0% + -58 * var(--c)), 0.0% calc(0% + -13 * var(--c))); visibility: hidden; }
-}
+@keyframes loader-open { to { transform: translateX(var(--to)); } }
+/* Le fond d'un seul tenant cache la jointure, puis laisse la place dès que le rideau bouge. */
+@keyframes loader-gone { from { background-color: var(--color-laque); } 1%, to { background-color: transparent; } to { visibility: hidden; } }
 
 /* Trois durées pour tout ce qui répond : 150 ms (couleur, appui), 260 ms (flèche, petit pas), 420 ms (trait, biais). */
 
@@ -257,63 +267,37 @@ html:not(.js) .site-header { background: var(--color-laque); }
 /* Page agrandie à 400 % ou téléphone couché : un en-tête fixe prendrait le tiers de l'écran. */
 @media (max-height: 22rem) { .site-header { position: absolute; } }
 
-/* Logo au survol : la lumière arrive avec le point et s'éteint sur place (components/ui/live-logo.tsx). */
-.live-logo-light { opacity: 0; transition: opacity 420ms var(--ease-route); }
-[data-on] > .live-logo-light { opacity: 1; transition-duration: 120ms; }
-@media (forced-colors: active) {
-  .live-logo-light { stroke: Highlight; fill: Highlight; }
-  .live-logo-light > path { stroke: inherit; }
-  .live-logo-light > circle { fill: inherit; }
+/* Logo de l'en-tête (components/ui/live-logo.tsx) : la route se trace entre les lames au fil de la page.
+   Au survol, les lames s'écartent un peu et la route se trace d'un coup. */
+.live-logo :is(.logo-left, .logo-right) { transition: translate 420ms var(--ease-route); }
+.logo-road { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.logo-road-hover { transition: stroke-dashoffset 420ms var(--ease-route); }
+.live-logo:focus-visible .logo-left { translate: -3px 0; }
+.live-logo:focus-visible .logo-right { translate: 3px 0; }
+.live-logo:is(:focus-visible, :active) .logo-road-hover { stroke-dashoffset: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .live-logo:hover .logo-left { translate: -3px 0; }
+  .live-logo:hover .logo-right { translate: 3px 0; }
+  .live-logo:hover .logo-road-hover { stroke-dashoffset: 0; transition-duration: 700ms; }
 }
-
-/* La crête de l'en-tête s'éclaire au fil de la page. Un cache et son contenu glissent en sens
-   inverse : rien que des translations liées au défilement, sans JavaScript ni repeinte. Sans
-   prise en charge, ou si les animations sont réduites, la crête reste blanche. */
-.logo-route { display: none; }
 @media screen and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) {
-    .logo-route {
-      display: block;
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      transition: opacity 420ms var(--ease-route);
-    }
-    .logo-route, .logo-route > svg {
-      transform: translateX(-100%);
-      animation: logo-route linear both;
+    .logo-road:not(.logo-road-hover) {
+      animation: logo-road linear both;
       animation-timeline: scroll(root);
     }
-    .logo-route > svg { --from: 100%; }
-    [data-on] + .logo-route { opacity: 0; transition-duration: 120ms; }
-  }
-}
-@keyframes logo-route { from { transform: translateX(var(--from, -100%)); } to { transform: none; } }
-
-/* Fin de page : la petite crête de l'en-tête passe le relais à la grande, qui se trace avec les
-   derniers pixels du défilement et touche son bord droit au dernier. Sans prise en charge, ou si
-   les animations sont réduites, les deux restent simplement affichées. `max()` : sur une page
-   presque sans défilement, le logo ne disparaît pas dès le haut. */
-@media screen and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: scroll()) {
+    /* Fin de page : le logo de l'en-tête s'efface devant celui en acier. `max()` : sur une page presque
+       sans défilement, il ne disparaît pas dès le haut. On le cherche à la souris ou au clavier : il revient. */
     .header-logo {
       animation: header-logo-out linear both;
       animation-timeline: scroll(root);
       animation-range: max(20%, 100% - 24rem) max(60%, 100% - 14rem);
     }
-    /* On le cherche à la souris ou au clavier : il revient. */
     .header-logo:is(:hover, :focus-visible) { animation: none; }
-    .footer-ridge {
-      stroke-dasharray: 1;
-      animation: footer-ridge linear both;
-      animation-timeline: scroll(root);
-      animation-range: calc(100% - 13rem) calc(100% - 1rem);
-    }
-    @media (min-width: 40rem) { .footer-ridge { animation-range-start: calc(100% - 24rem); } }
   }
 }
+@keyframes logo-road { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes header-logo-out { to { opacity: 0; } }
-@keyframes footer-ridge { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* Contraste forcé (Windows) : le trait de la page ouverte et du survol garde sa forme, les boutons leur réponse. */
 @media (forced-colors: active) {
@@ -342,7 +326,7 @@ html:not(.js) .site-header { background: var(--color-laque); }
   .skip-link, .mobile-bar, .site-footer, .loader { display: none !important; }
   /* L'en-tête devient celui d'une lettre : le logo et le téléphone, en haut de la première page. */
   .site-header { position: static !important; }
-  .site-header :is(nav, dialog, button, .btn, .logo-route), .site-header > span { display: none !important; }
+  .site-header :is(nav, dialog, button, .btn, .logo-road), .site-header > span { display: none !important; }
   html:not(:has(.print-sheet)) *::before, html:not(:has(.print-sheet)) *::after, html:not(:has(.print-sheet)) * { color: #000 !important; background-color: transparent !important; }
   .js [data-reveal] { opacity: 1; transform: none; }
   h1, h2, h3 { break-after: avoid; }

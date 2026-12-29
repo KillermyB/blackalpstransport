@@ -136,7 +136,7 @@ export function Header() {
         }`}
       />
       <div className="wrap flex h-20 items-center justify-between gap-6">
-        <LiveLogo progress className="h-[58px] w-auto" linkClassName="header-logo shrink-0" />
+        <LiveLogo className="h-[42px] w-auto" linkClassName="header-logo shrink-0" />
 
         <nav aria-label={t("Navigation principale", "Main navigation")} className="hidden items-center gap-1 lg:flex">
           <details
@@ -220,7 +220,7 @@ export function Header() {
           <div className="sticky top-0 z-10 bg-laque">
             <div className="wrap flex h-20 items-center justify-between short:h-17">
               <Link href="/" aria-label={t("Black Alps Transport, accueil", "Black Alps Transport, home")} className="tap">
-                <Logo className="h-[58px] w-auto" />
+                <Logo className="h-[42px] w-auto" />
               </Link>
               <button
                 type="button"

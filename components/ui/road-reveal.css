@@ -1,0 +1,25 @@
+/* La route du logo, en découpe : le bord gauche et le bord droit d'un cache qui s'ouvre au milieu. */
+/* À poser sur <Photo>. `--cover` : la couleur de la section, qui sert de cache. L'arrondi est sur l'image :
+   sur le cadre, un liseré de la photo dépasserait du cache dans les coins. */
+.road-reveal { border-radius: 0; background: none; }
+.road-reveal > img { border-radius: var(--road-radius, var(--radius-card)); }
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* La photo se voit d'abord par la route, entre les deux lames, puis elles s'écartent avec le défilement. */
+    .road-reveal { view-timeline: --road block; }
+    .road-reveal::before, .road-reveal::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      z-index: 1;
+      background: var(--cover, var(--color-givre));
+      pointer-events: none;
+      animation: road-open linear both;
+      animation-timeline: --road;
+      animation-range: var(--road-from, entry 35%) var(--road-to, entry 98%);
+    }
+    .road-reveal::before { --to: -56%; clip-path: polygon(0 0, 54.0% 0.0%, 53.8% 10.7%, 53.8% 19.6%, 53.8% 27.3%, 53.4% 33.9%, 52.6% 40.1%, 51.0% 46.0%, 48.3% 52.2%, 44.8% 58.9%, 41.4% 64.9%, 38.5% 70.7%, 35.9% 76.6%, 34.0% 83.2%, 32.7% 90.9%, 32.3% 100.0%, 0 100%); }
+    .road-reveal::after { --to: 74%; clip-path: polygon(100% 0, 54.0% 0.0%, 55.8% 11.3%, 57.7% 21.1%, 59.5% 29.8%, 60.7% 37.6%, 61.1% 44.9%, 60.3% 51.9%, 58.0% 58.9%, 55.8% 64.8%, 54.4% 70.1%, 53.8% 75.4%, 53.6% 80.7%, 53.7% 86.4%, 53.9% 92.7%, 54.0% 100.0%, 100% 100%); }
+  }
+}
+@keyframes road-open { to { transform: translateX(var(--to)); } }
