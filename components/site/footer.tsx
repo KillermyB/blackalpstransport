@@ -24,7 +24,7 @@ function Item({ href, children }: { href: string; children: ReactNode }) {
 
 const heading = "text-brume";
 
-/** Le logo en acier se dresse sur le nom, écrit de marge à marge ; à sa droite, de quoi joindre l'entreprise et les liens. */
+/** Le logo en acier se dresse au milieu du nom, écrit de marge à marge : à sa gauche, de quoi joindre l'entreprise ; à sa droite, les pages. */
 export function Footer({ lang }: { lang: Lang }) {
   const t = pick(lang);
   return (
@@ -33,14 +33,18 @@ export function Footer({ lang }: { lang: Lang }) {
         <div className="foot">
           <Versant className="foot-steel" />
           <div className="foot-reach">
-            <h2 className={`${heading} lg:sr-only`}>{t("Nous joindre", "Contact us")}</h2>
-            <a href={telHref} className="nums display-lg max-lg:mt-2 inline-flex min-h-11 items-center py-1 sm:whitespace-nowrap">
+            <h2 className={heading}>{t("Nous joindre", "Contact us")}</h2>
+            <a href={telHref} className="nums foot-phone mt-2 inline-flex min-h-11 items-center whitespace-nowrap">
               <span className="nav-label"><span className="sr-only">{t("Appeler le", "Call")} </span>{phoneIn(lang)}</span>
             </a>
-            <ul className="mt-2 flex flex-wrap gap-x-7">
+            <ul className="mt-1">
               <Item href={whatsappHref()}>WhatsApp</Item>
               <Item href={mailHref}>{site.email}</Item>
               <Item href={site.maps}>{site.address.street}, {site.address.zip}&nbsp;{site.address.city}</Item>
+            </ul>
+            <ul className="flex gap-x-7">
+              <Item href={site.instagram}>Instagram</Item>
+              <Item href={site.facebook}>Facebook</Item>
             </ul>
           </div>
           <div className="foot-links">
@@ -52,13 +56,6 @@ export function Footer({ lang }: { lang: Lang }) {
               <h2 className={heading}>{t("Entreprise", "Company")}</h2>
               <ul className="mt-2">{mainNavIn(lang).map((n) => <Item key={n.href} href={n.href}>{n.label}</Item>)}</ul>
             </nav>
-            <div className="max-lg:col-span-2">
-              <h2 className={heading}>{t("Nous suivre", "Follow us")}</h2>
-              <ul className="mt-2 max-lg:flex max-lg:gap-x-7">
-                <Item href={site.instagram}>Instagram</Item>
-                <Item href={site.facebook}>Facebook</Item>
-              </ul>
-            </div>
           </div>
         </div>
 
