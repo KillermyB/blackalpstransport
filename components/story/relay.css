@@ -41,7 +41,7 @@
   line-height: var(--cell);
   user-select: none;
 }
-/* Le second jeu est découpé selon la crête (logoPaths.small.ridge, en % de 663,4 × 283) et la suit. */
+/* Le second jeu est découpé selon la crête (crest.ridge, en % de 663,4 × 283) et la suit. */
 .relay-night {
   position: absolute;
   inset: 0;

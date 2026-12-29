@@ -2,11 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { useLang } from "@/components/site/lang";
-import { logoPaths } from "@/components/ui/logo";
+import { crest as logo } from "./crest";
 import { LAST, rollOf, runOf, tens, units, yearAt } from "./relay-count";
 import "./relay.css";
 
-const logo = logoPaths.small;
 /** La montagne sous la crête : sur un écran large, d'autres sommets, plus bas, la prolongent de chaque côté. */
 const mountain = `${logo.ridge}L691 150L786 92L828 104L934 178L1052 118L1180 196L1330 140L1500 210H9000V9000H-9000V200L-560 150L-420 204L-318 128L-270 138L-176 84L-66 150Z`;
 
@@ -24,8 +23,8 @@ function Count() {
 }
 
 /**
- * Le passage de relais : un compteur de voiture roule de 2014 à 2026 pendant que la montagne du logo monte
- * devant lui et l'inverse, du jour à la nuit. À l'arrivée, le nom s'allume : la crête et lui forment le logo.
+ * Le passage de relais : un compteur de voiture roule de 2014 à 2026 pendant que la montagne monte
+ * devant lui et l'inverse, du jour à la nuit. À l'arrivée, le nom s'allume : posé sur la montagne.
  * Le défilement de la page mène tout. Sans JavaScript ou sans animation, le dessin est déjà à l'arrivée.
  */
 export function Relay() {

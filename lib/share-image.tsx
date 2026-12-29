@@ -58,7 +58,7 @@ export async function shareImage({ title, photo: name, x = 0.5, y = 0.55 }: { ti
     readFile(join(process.cwd(), "app/fonts/archivo-og.ttf")),
     crop(name, x, y),
   ]);
-  const logo = logoPaths.small;
+  const logo = logoPaths.wide;
   const [, , lw, lh] = logo.viewBox.split(" ").map(Number);
   const image = new ImageResponse(
     (
@@ -70,8 +70,9 @@ export async function shareImage({ title, photo: name, x = 0.5, y = 0.55 }: { ti
           <path d={`${RIDGE_LINE} L1200,320 L0,320 Z`} transform={RIDGE} fill="#0a0a0a" />
           <path d={RIDGE_LINE} transform={RIDGE} stroke="#ffffff" strokeWidth="4.5" strokeLinejoin="round" />
         </svg>
-        <svg width={250} height={(250 * lh) / lw} viewBox={logo.viewBox} fill="none" style={{ position: "absolute", left: 53, top: 44 }}>
-          <path d={logo.ridge} stroke="#ffffff" strokeWidth={logo.stroke} strokeMiterlimit={8} />
+        <svg width={300} height={(300 * lh) / lw} viewBox={logo.viewBox} fill="none" style={{ position: "absolute", left: 52, top: 48 }}>
+          <path d={logo.left} fill="#ffffff" />
+          <path d={logo.right} fill="#ffffff" />
           <path d={logo.name} fill="#ffffff" />
           <path d={logo.transport} fill="#ffffff" />
         </svg>

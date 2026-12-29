@@ -1,6 +1,7 @@
 import Link from "@/components/ui/link";
 import type { ReactNode } from "react";
-import { LiveLogo } from "@/components/ui/live-logo";
+import { logoPaths } from "@/components/ui/logo";
+import { Versant } from "@/components/versant/versant";
 import { pick, type Lang } from "@/lib/i18n";
 import { mailHref, mainNavIn, phoneIn, servicesIn, site, telHref, whatsappHref } from "@/lib/site";
 import { LangLink } from "./lang-link";
@@ -22,7 +23,7 @@ function Item({ href, children }: { href: string; children: ReactNode }) {
 
 const heading = "text-brume";
 
-/** De quoi joindre et trouver l'entreprise d'abord, puis le logo de marge à marge : on parcourt sa crête à la souris. */
+/** De quoi joindre et trouver l'entreprise d'abord, puis le logo en acier, qui pivote avec la page et la souris, et le nom de marge à marge. */
 export function Footer({ lang }: { lang: Lang }) {
   const t = pick(lang);
   return (
@@ -57,7 +58,10 @@ export function Footer({ lang }: { lang: Lang }) {
           </div>
         </div>
 
-        <LiveLogo size="large" wordmark className="h-auto w-full" linkClassName="mt-14 w-full! lg:mt-20" />
+        <Versant className="mt-10 lg:mt-6" />
+        <Link href="/" aria-label={t("Black Alps Transport, accueil", "Black Alps Transport, home")} className="block">
+          <svg viewBox={logoPaths.wordmark.viewBox} className="h-auto w-full" fill="currentColor" aria-hidden="true"><path d={logoPaths.wordmark.name} /></svg>
+        </Link>
 
         <div className="mt-6 flex flex-wrap items-baseline gap-x-7 gap-y-1 text-[0.9375rem] text-brume lg:mt-8">
           <p>© {site.legalName}</p>
