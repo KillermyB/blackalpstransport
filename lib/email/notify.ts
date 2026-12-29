@@ -1,12 +1,13 @@
 import "server-only";
 import { fingerprint } from "@/lib/booking/details";
 import { isConfigured as isCalendarConfigured, sendContact } from "@/lib/booking/google";
+import { composeReview } from "@/components/reviews/message";
 import { site } from "@/lib/site";
 import { requestLink } from "./link";
-import { companyAddress, sendEmail, type SendResult } from "./resend";
-import { demandeRecue, messageRecu, nouveauMessage, nouvelleDemande } from "./templates";
+import { companyAddress, isEmailConfigured, sendEmail, type SendResult } from "./resend";
+import { demandeRecue, messageRecu, nouveauMessage, nouvelAvis, nouvelleDemande } from "./templates";
 import { sealToken } from "./token";
-import type { ContactMail, TripMail } from "./types";
+import type { ContactMail, ReviewMail, TripMail } from "./types";
 
 /** Un e-mail déjà parti lors d'un premier essai est un e-mail parti. */
 const isSent = (r: SendResult) => r.ok || r.error === "already_sent";
@@ -114,4 +115,15 @@ export async function notifyContact(contact: ContactMail): Promise<Notified> {
       ),
     );
   return { company, client };
+}
+
+/** Avis d'un client, à l'entreprise seulement. Sans Resend, ou s'il refuse, il passe par la boîte Gmail. */
+export async function notifyReview(review: ReviewMail): Promise<boolean> {
+  if (isEmailConfigured()) {
+    const key = `avis/${fingerprint(review).slice(0, 40)}`;
+    if (isSent(await sendEmail({ to: companyAddress(), replyTo: review.email, email: nouvelAvis(review) }, { key, label: "avis du site" }))) return true;
+  }
+  if (!isCalendarConfigured()) return false;
+  const { nom, email, langue } = review;
+  return (await sendContact({ nom, email, telephone: "", message: composeReview(review, langue) })).ok;
 }

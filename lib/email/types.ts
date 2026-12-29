@@ -35,6 +35,8 @@ export type TripMail = {
 
 export type ContactMail = { nom: string; email: string; telephone: string; message: string; langue?: Lang };
 
+export type ReviewMail = { note: number; avis: string; nom: string; email: string; trajet: string; reference: string; langue?: Lang };
+
 export type Email = { subject: string; html: string; text: string };
 
 /** Corps de POST /api/demande. Le jeton vient du lien reçu par l'entreprise, après le # de l'adresse. */

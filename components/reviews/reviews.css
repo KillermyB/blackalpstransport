@@ -1,0 +1,45 @@
+/* Accueil : le chiffre à gauche, un avis à droite, posés sur la même ligne de fin. */
+.avis-home { display: grid; gap: 2.5rem; }
+.avis-count { display: block; margin-left: -0.05em; font-stretch: 125%; font-weight: 300; font-size: clamp(5.5rem, 27vw, 9rem); line-height: 0.95; letter-spacing: -0.05em; }
+.avis-count + .display-md { margin-top: 0.75rem; }
+@media (min-width: 48rem) {
+  .avis-home { grid-template-columns: 7fr 5fr; column-gap: 1.5rem; align-items: end; }
+  .avis-count { font-size: min(17vw, 16rem); }
+}
+
+/* Page Avis : le plafond de la Classe V naît du noir ; le titre est posé sur les sièges, le formulaire à côté. */
+.avis-open { position: relative; isolation: isolate; overflow: clip; }
+.avis-sky { position: absolute; inset: 0 0 auto; z-index: -1; height: 74vw; overflow: hidden; mask-image: linear-gradient(#000 45%, transparent 98%); }
+.avis-sky-photo { position: absolute; inset: 0 0 auto; aspect-ratio: 1086 / 1448; }
+.avis-sky-photo > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.avis-sky-dusk { position: absolute; inset: 0; background: rgb(10 10 10 / 0.4); }
+.avis-sky g { opacity: 0; transition: opacity 420ms var(--ease-route); }
+.avis-sky g[data-lit] { opacity: 1; }
+.avis-head { padding-top: calc(5rem + 34vw); }
+.avis-head > * { text-shadow: 0 0 6px var(--color-laque), 0 0 18px var(--color-laque); }
+@media (min-width: 40rem) and (max-width: 63.99rem) { .avis-sky { height: 56vw; } .avis-head { padding-top: calc(5rem + 22vw); } }
+@media (min-width: 64rem) {
+  .avis-sky { right: 50%; bottom: 0; height: auto; mask-image: linear-gradient(#000 55%, transparent 96%), linear-gradient(to right, #000 50%, rgb(0 0 0 / 0.45) 78%, transparent 98%); mask-composite: intersect; }
+  .avis-head { display: flex; flex-direction: column; justify-content: flex-end; padding-top: 18rem; }
+}
+
+/* La note : cinq vrais boutons radio sous cinq étoiles. Elles se remplissent jusqu'à celle que l'on vise. */
+.avis-note { display: flex; margin-left: -0.5rem; }
+.avis-note label { position: relative; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: var(--radius-control); cursor: pointer; }
+.avis-note input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.avis-note svg { width: 2.5rem; height: 2.5rem; fill: transparent; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; transition: fill 150ms var(--ease-route), scale 150ms var(--ease-route); }
+.avis-note label:is([data-on], :has(~ [data-on])) svg { fill: currentColor; }
+.avis-note label:active svg { scale: 0.92; }
+.avis-note label:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) {
+  .avis-note:has(label:hover) svg { fill: transparent; }
+  .avis-note label:is(:hover, :has(~ label:hover)) svg { fill: currentColor; }
+}
+@media (forced-colors: active) { .avis-note label:is([data-on], :has(~ [data-on])) svg { fill: Highlight; } }
+
+/* Une ligne à remplir, sur fond noir. */
+.avis-line { --line: var(--color-neige); border-color: rgb(255 255 255 / 0.4); transition: border-color 150ms, box-shadow 150ms; }
+.avis-line:is(:hover, :focus) { border-color: var(--line); }
+.avis-line[aria-invalid="true"] { --line: var(--color-erreur-clair); border-color: var(--line); }
+.avis-line:focus-visible { outline: none; border-radius: 0; box-shadow: 0 2px 0 var(--line); }
+@media (forced-colors: active) { .avis-line:focus-visible { outline: 2px solid Highlight; } }

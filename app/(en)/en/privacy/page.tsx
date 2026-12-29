@@ -44,7 +44,10 @@ const sections: LegalSection[] = [
             your message.
           </li>
           <li>For a contact request: your name, email, phone number and message.</li>
-          <li>In both cases, the language of the page, so that we reply in that language.</li>
+          <li>
+            For a review: your rating, your words, your name, your email and, if you give them, the ride and its reference.
+          </li>
+          <li>In every case, the language of the page, so that we reply in that language.</li>
         </ul>
         <p>We also receive what you tell us by phone, by email, on WhatsApp or on Instagram.</p>
         <p>If you book for someone else, let that person know that you are sending us their data.</p>
@@ -72,6 +75,10 @@ const sections: LegalSection[] = [
           you on the day. We also use it to keep our accounts and meet our legal obligations.
         </p>
         <p>
+          A review helps us improve our rides. It may appear on this site with its rating, your first name and the ride,
+          never with your last name or your email. Ask us to remove it whenever you like.
+        </p>
+        <p>
           We do not sell your data and we do not use it for advertising. The calendar on the site only shows busy periods,
           with no information about other customers.
         </p>
@@ -91,8 +98,8 @@ const sections: LegalSection[] = [
           </li>
           <li>
             Resend (Plus Five Five, Inc., United States), an email delivery service. Automatic messages may be sent by
-            this service: the copy of your request, our reply, the reminder before you leave, and the notice the company
-            receives.
+            this service: the copy of your request, our reply, the reminder before you leave, the email the day
+            after that asks for your review, and the notice the company receives.
           </li>
           <li>
             Vercel, which hosts this site. The content of the forms goes through its servers in Frankfurt, Germany, to

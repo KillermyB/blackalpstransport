@@ -5,6 +5,7 @@ import { Partners } from "@/components/home/partners";
 import { Services } from "@/components/home/services";
 import { Story } from "@/components/home/story";
 import { LastMinuteTeaser } from "@/components/last-minute/teaser";
+import { ReviewsTeaser } from "@/components/reviews/teaser";
 import { ProfileExplorer } from "@/components/routes/profile-explorer";
 import { CtaBand } from "@/components/site/cta-band";
 import { pick, type Lang } from "@/lib/i18n";
@@ -21,6 +22,7 @@ export function HomePage({ lang }: { lang: Lang }) {
     <>
       <Hero lang={lang} />
       <Services lang={lang} />
+      <ReviewsTeaser lang={lang} />
       <Fleet lang={lang} />
       <ProfileExplorer />
       <LastMinuteTeaser lang={lang} />

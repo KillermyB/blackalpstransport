@@ -1,12 +1,12 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { isConfigured as isCalendarConfigured, readEvent, writeEvent, type EventState } from "@/lib/booking/google";
-import { eveningBefore } from "@/lib/booking/time";
+import { eveningBefore, morningAfter } from "@/lib/booking/time";
 import { site } from "@/lib/site";
 import { confirmedCalendar } from "./calendar";
 import { requestLink } from "./link";
 import { cancelEmail, companyAddress, sendEmail } from "./resend";
-import { confirmationEntreprise, rappelVeille, trajetAnnule, trajetConfirme, trajetIndisponible } from "./templates";
+import { confirmationEntreprise, demandeAvis, rappelVeille, trajetAnnule, trajetConfirme, trajetIndisponible } from "./templates";
 import { sealToken, type Reminder, type Token } from "./token";
 import type { AskedTime, Email, RequestAction, RequestResponse, RequestState, TripMail } from "./types";
 
@@ -101,7 +101,7 @@ export async function readRequest(token: Token): Promise<Success> {
   }
   const trip = token.etat === "confirme" ? token.trip : atCalendarTimes(token.trip, event).trip;
   if (etat !== "confirme") return { ok: true, etat, trip };
-  if (token.etat === "confirme") return { ok: true, etat, trip, annulable: true, rappel: token.rappels[0]?.envoi ?? null };
+  if (token.etat === "confirme") return { ok: true, etat, trip, annulable: true, rappel: nextReminder(token.rappels) };
   return { ok: true, etat, trip, annulable: !!kept?.jeton, ...(kept?.jeton && { jeton: kept.jeton }), ...(kept?.rappel !== undefined && { rappel: kept.rappel }) };
 }
 
@@ -115,15 +115,21 @@ const already = (trip: TripMail, a: Answer): Success => ({
   ...(a.rappel !== undefined && { rappel: a.rappel }),
 });
 
-/** Un rappel par trajet, la veille à 18:00, quand Resend accepte de le garder jusque-là. */
+/** Le premier rappel de la veille ; l'entreprise n'a pas à s'occuper de la demande d'avis. */
+const nextReminder = (list: Reminder[]) => list.find((r) => r.sens !== "avis")?.envoi ?? null;
+
+/** Un rappel par trajet, la veille à 18:00, quand Resend accepte de le garder jusque-là ; et le lendemain du dernier, une demande d'avis, à chaque client. */
 async function scheduleReminders(key: string, trip: TripMail, note: string, now: number): Promise<Reminder[]> {
+  const mails = [
+    ...trip.trajets.map(({ sens, debut }) => ({ sens, at: eveningBefore(new Date(debut)), email: () => rappelVeille(trip, { sens, note }), label: "rappel de la veille" })),
+    { sens: "avis" as const, at: morningAfter(new Date(Math.max(...trip.trajets.map((l) => Date.parse(l.fin))))), email: () => demandeAvis(trip), label: "demande d’avis" },
+  ];
   const planned = await Promise.all(
-    trip.trajets.map(async ({ sens, debut }): Promise<Reminder | null> => {
-      const at = eveningBefore(new Date(debut));
+    mails.map(async ({ sens, at, email, label }): Promise<Reminder | null> => {
       if (!at || at.getTime() < now + MIN_AHEAD_MS || at.getTime() > now + MAX_AHEAD_MS) return null;
       const sent = await sendEmail(
-        { ...toClient(trip, rappelVeille(trip, { sens, note })), scheduledAt: at },
-        { key: `${key}/rappel-${sens}`, label: "rappel de la veille", budgetMs: 12_000 },
+        { ...toClient(trip, email()), scheduledAt: at },
+        { key: `${key}/rappel-${sens}`, label, budgetMs: 12_000 },
       );
       return sent.ok ? { sens, id: sent.id, envoi: at.toISOString() } : null;
     }),
@@ -148,7 +154,7 @@ async function confirm(request: Request, { cree, print }: Token, trip: TripMail,
     ...(earlier && earlier.key !== key ? earlier.rappels.map((r) => cancelEmail(r.id)) : []),
   ]);
   keep(scheduled, trip.reference, { key, rappels });
-  const rappel = rappels[0]?.envoi ?? null;
+  const rappel = nextReminder(rappels);
   const jeton = sealToken({ etat: "confirme", rappels, cree, print, trip }) ?? undefined;
   remember(key, { etat: "confirme", jeton, rappel });
   if (jeton)

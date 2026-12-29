@@ -27,6 +27,10 @@ Tu peux faire la bascule avant, mais pas résilier l’ancien site.
 
 Tant qu’un tarif manque, le site écrit « Dès xxx CHF ». Avant l’étape 3, ouvre la page Voyage et loisirs et l’accueil : s’il reste un « xxx », donne le tarif, ou le trajet à retirer, à la personne qui s’occupe du code, ou à Claude (`lib/prices.ts`).
 
+## Le nombre de clients
+
+Sur l’accueil, « +300 clients satisfaits » est le chiffre de la maquette : personne ne l’a encore confirmé. Avant l’étape 3, donne le vrai à la personne qui s’occupe du code, ou à Claude (`happyClients` dans `lib/reviews.ts`), ou demande-lui de le retirer. Vérifie aussi la note Google (`googleListing`). Voir [AVIS-CLIENTS.md](AVIS-CLIENTS.md).
+
 ## 2. Garder une copie des lignes actuelles
 
 1. Connecte-toi chez le gestionnaire du domaine et ouvre la rubrique **DNS** ou **Zone DNS**.

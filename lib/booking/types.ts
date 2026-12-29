@@ -106,6 +106,19 @@ export const contactSchema = z.object({
   ba_controle: trap,
   langue,
 });
+/** Corps de POST /api/avis ; même forme de réponse que le contact. La note n'a aucun effet sur la suite : tous les avis arrivent pareil. */
+export const reviewSchema = z.object({
+  note: z.int("Choisissez une note.").check(z.minimum(1, "Choisissez une note."), z.maximum(5, "Choisissez une note.")),
+  avis: text(1000, 5, "Écrivez quelques mots sur votre trajet."),
+  nom: text(100, 2, "Indiquez votre nom."),
+  email,
+  trajet: z._default(text(120), ""),
+  /** Du lien reçu après le trajet : l'entreprise retrouve la réservation */
+  reference: z._default(z.string().check(z.regex(/^(BA-[A-Z0-9]{4,10})?$/)), ""),
+  ba_controle: trap,
+  langue,
+});
+export type ReviewInput = z.input<typeof reviewSchema>;
 export type ContactInput = z.input<typeof contactSchema>;
 export type ContactResponse =
   | { ok: true }

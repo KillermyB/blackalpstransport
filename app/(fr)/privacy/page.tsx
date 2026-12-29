@@ -44,7 +44,11 @@ const sections: LegalSection[] = [
             à écrire sur le panneau d’accueil et votre message.
           </li>
           <li>Pour une prise de contact&nbsp;: votre nom, votre e-mail, votre téléphone et votre message.</li>
-          <li>Dans les deux cas, la langue de la page, pour vous répondre dans cette langue.</li>
+          <li>
+            Pour un avis&nbsp;: votre note, votre texte, votre nom, votre e-mail et, si vous les donnez, le trajet et sa
+            référence.
+          </li>
+          <li>Dans tous les cas, la langue de la page, pour vous répondre dans cette langue.</li>
         </ul>
         <p>Nous recevons aussi ce que vous nous dites au téléphone, par e-mail, sur WhatsApp ou sur Instagram.</p>
         <p>
@@ -75,6 +79,10 @@ const sections: LegalSection[] = [
           respecter nos obligations légales.
         </p>
         <p>
+          Un avis sert à améliorer nos trajets. Il peut paraître sur ce site avec sa note, votre prénom et le trajet, jamais
+          avec votre nom de famille ni votre e-mail. Demandez-nous de le retirer quand vous voulez.
+        </p>
+        <p>
           Nous ne vendons pas vos données et nous ne les utilisons pas pour de la publicité. Le calendrier du site
           n’affiche que des plages occupées, sans aucune information sur les autres clients.
         </p>
@@ -94,8 +102,8 @@ const sections: LegalSection[] = [
           </li>
           <li>
             Resend (Plus Five Five, Inc., États-Unis), un service d’envoi d’e-mails. Les messages automatiques peuvent être envoyés
-            par ce service&nbsp;: la copie de votre demande, notre réponse, le rappel avant le départ, et l’avis que reçoit
-            l’entreprise.
+            par ce service&nbsp;: la copie de votre demande, notre réponse, le rappel avant le départ, l’e-mail du
+            lendemain qui demande votre avis, et l’annonce que reçoit l’entreprise.
           </li>
           <li>
             Vercel, qui héberge ce site. Le contenu des formulaires passe par ses serveurs de Francfort, en Allemagne,

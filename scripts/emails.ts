@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { zurichToUtc } from "@/lib/booking/time";
 import { escapeHtml, mailSiteUrl } from "@/lib/email/layout";
 import {
-  confirmationEntreprise, demandeRecue, messageRecu, nouveauMessage, nouvelleDemande, rappelVeille, trajetAnnule, trajetConfirme, trajetIndisponible,
+  confirmationEntreprise, demandeAvis, demandeRecue, messageRecu, nouveauMessage, nouvelAvis, nouvelleDemande, rappelVeille, trajetAnnule, trajetConfirme, trajetIndisponible,
 } from "@/lib/email/templates";
 import type { ContactMail, Email, MailLeg, TripMail } from "@/lib/email/types";
 
@@ -85,9 +85,11 @@ const mails: { id: string; group: string; name: string; mail: Email }[] = [
   { id: "4-rappel-veille", group: "Au client", name: "Rappel de la veille", mail: rappelVeille(zermatt, { sens: "aller", note: "Votre chauffeur s’appelle Dominique." }) },
   { id: "5-trajet-annule", group: "Au client", name: "Trajet annulé", mail: trajetAnnule(chartered, { note: "" }) },
   { id: "6-message-recu", group: "Au client", name: "Message reçu", mail: messageRecu(contact) },
+  { id: "10-demande-avis", group: "Au client", name: "Demande d’avis, le lendemain", mail: demandeAvis(zermatt) },
   { id: "7-nouvelle-demande", group: "À l’entreprise", name: "Nouvelle demande", mail: nouvelleDemande(zermatt, { lien, agenda: true }) },
   { id: "8-confirmation-entreprise", group: "À l’entreprise", name: "Confirmation", mail: confirmationEntreprise(geneve, { lien, rappel: at("2027-07-15", "18:00") }) },
   { id: "9-nouveau-message", group: "À l’entreprise", name: "Nouveau message", mail: nouveauMessage(contact) },
+  { id: "11-nouvel-avis", group: "À l’entreprise", name: "Nouvel avis", mail: nouvelAvis({ ...person, note: 4, avis: "Ici, les mots du client, tels qu’il les a écrits.", trajet: "Zermatt", reference: zermatt.reference }) },
   { id: "2c-heure-changee", group: "Autres cas", name: "Trajet confirmé, heure changée", mail: trajetConfirme(zermatt, { note, demande: [{ sens: "aller", debut: at("2027-01-02", "09:00") }] }) },
   { id: "7b-demande-corrigee", group: "Autres cas", name: "Demande corrigée, avec un panneau", mail: nouvelleDemande(board, { lien, agenda: true, corrected: true }) },
   { id: "7c-numero-etranger", group: "Autres cas", name: "Nouvelle demande, numéro sans indicatif", mail: nouvelleDemande({ ...chartered, telephone: "06 00 00 00 00" }, { lien, agenda: false }) },

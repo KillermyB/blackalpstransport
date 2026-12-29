@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { mailSiteUrl, unlink } from "@/lib/email/layout";
 import {
-  confirmationEntreprise, demandeRecue, messageRecu, nouveauMessage, nouvelleDemande, rappelVeille, trajetAnnule, trajetConfirme, trajetIndisponible,
+  confirmationEntreprise, demandeAvis, demandeRecue, messageRecu, nouveauMessage, nouvelAvis, nouvelleDemande, rappelVeille, trajetAnnule, trajetConfirme, trajetIndisponible,
 } from "@/lib/email/templates";
 import type { ContactMail, Email, TripMail } from "@/lib/email/types";
 import { destinations } from "@/lib/routes";
@@ -52,6 +52,19 @@ const all = (t: TripMail, note = "", c = contact()) => Object.entries({ ...toCli
 const plain = (s: string) => s.replace(/\u00A0/g, " ");
 
 describe("e-mails", () => {
+  it("demande un avis sans trier, sans cadeau, et sans rien de cliquable venu du formulaire", () => {
+    const evil = `"><img src=x onerror=alert(1)> evil.com`;
+    const m = demandeAvis(trip({ nom: evil, message: "MESSAGE-LIBRE" }));
+    assert.ok(!/<img src=x|MESSAGE-LIBRE/.test(m.html) && !/evil\.com/.test(m.text));
+    assert.match(m.html, /href="https:\/\/www\.blackalpstransport\.com\/avis\?trajet=BA-7K3QX"/);
+    assert.match(m.text, /quel qu’il soit/);
+    assert.doesNotMatch(m.subject + m.text, /réduction|offert|cadeau|bon d’achat|étoiles|positif/i);
+  });
+  it("transmet un avis échappé, avec sa note", () => {
+    const m = nouvelAvis({ note: 1, avis: `<script>x</script>\nDéçue`, nom: "Anne\r\nBcc: x@y.ch", email: "anne@example.com", trajet: "", reference: "" });
+    assert.ok(!m.html.includes("<script>x") && !/[\r\n]/.test(m.subject));
+    assert.ok(m.text.includes("1 sur 5") && !/Trajet\u00A0:|undefined/.test(m.text));
+  });
   it("échappe tout ce qui vient d'un formulaire ou de l'entreprise", () => {
     const evil = `"><img src=x onerror=alert(1)><b>'&`;
     const t = trip({ nom: evil, bagages: evil, vol: evil, message: evil, reference: evil, telephone: evil, email: evil });

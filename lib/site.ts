@@ -12,6 +12,8 @@ export const site = {
   instagram: "https://www.instagram.com/blackalps.official/",
   instagramHandle: "@blackalps.official",
   facebook: "https://www.facebook.com/people/Black-Alps-Transport/61580020017237/",
+  /** Ouvre « laisser un avis » sur la fiche Google de l'entreprise. */
+  googleReview: "https://search.google.com/local/writereview?placeid=ChIJJUtyMkhZYYkRuP2zoEDkqBA",
 } as const;
 
 /** Le numéro tel qu'il s'écrit dans la page : avec l'indicatif pour qui appelle de l'étranger. */
@@ -57,6 +59,7 @@ export const mainNav = [
   { href: "/flotte", label: "Flotte", en: { label: "Fleet" } },
   { href: "/last-minute", label: "Last Minute", en: { label: "Last Minute" } },
   { href: "/notre-histoire", label: "Notre histoire", en: { label: "Our story" } },
+  { href: "/avis", label: "Avis", en: { label: "Reviews" } },
   { href: "/contact", label: "Contact", en: { label: "Contact" } },
 ] as const;
 

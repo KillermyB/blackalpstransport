@@ -224,6 +224,13 @@ export function eveningBefore(instant: Date): Date | null {
   return zurichToUtc(day, "18:00");
 }
 
+/** 10:00 en Suisse, le lendemain du jour suisse où tombe cet instant. */
+export function morningAfter(instant: Date): Date | null {
+  const p = Object.fromEntries(parts.formatToParts(instant).map((x) => [x.type, Number(x.value)]));
+  const day = new Date(Date.UTC(p.year, p.month - 1, p.day + 1)).toISOString().slice(0, 10);
+  return zurichToUtc(day, "10:00");
+}
+
 /** Sans 0/O, 1/I/L ni U : la référence se dicte au téléphone sans erreur. */
 export const ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 

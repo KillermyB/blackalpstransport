@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, describe, it, mock } from "node:test";
-import { eveningBefore, zurichToUtc } from "@/lib/booking/time";
+import { eveningBefore, morningAfter, zurichToUtc } from "@/lib/booking/time";
 import type { TripMail } from "@/lib/email/types";
 import { loadScript } from "./helpers/apps-script";
 import { FakeResend } from "./helpers/resend";
@@ -12,6 +12,7 @@ type Handler = (request: Request) => Promise<Response>;
 let reservation: Handler;
 let contact: Handler;
 let demande: Handler;
+let avis: Handler;
 let tokens: typeof import("@/lib/email/token");
 let mailer: typeof import("@/lib/email/resend");
 
@@ -58,6 +59,7 @@ before(async () => {
   reservation = (await import("@/app/api/reservation/route")).POST;
   contact = (await import("@/app/api/contact/route")).POST;
   demande = (await import("@/app/api/demande/route")).POST;
+  avis = (await import("@/app/api/avis/route")).POST;
   tokens = await import("@/lib/email/token");
   mailer = await import("@/lib/email/resend");
   for (const level of ["error", "warn"] as const) mock.method(console, level, (...args: unknown[]) => void logs.push(args.join(" ")));
@@ -329,12 +331,33 @@ describe("réponse de l'entreprise", () => {
     assert.equal((await act(far.jeton, "confirmer")).rappel, null);
   });
 
+  it("demande son avis à chaque client, une fois, le lendemain du dernier trajet", async () => {
+    const { jeton, reference } = await book(roundTrip());
+    const res = await act(jeton, "confirmer");
+    const asks = resend.to(client).filter((m) => /Comment s’est passé/.test(m.subject));
+    assert.deepEqual(asks.map((m) => m.scheduled_at), [zurichToUtc(day(23), "10:00")!.toISOString()]);
+    assert.ok(asks[0].text.includes(`https://${HOST}/avis?trajet=${reference}`));
+    assert.equal(res.rappel, zurichToUtc(day(19), "18:00")!.toISOString(), "l'entreprise ne voit que le rappel");
+    assert.equal((await act(res.jeton, "lire")).rappel, res.rappel);
+
+    // Rappel trop proche pour partir, demande d'avis programmée : l'entreprise lit qu'il n'y a pas de rappel.
+    mock.timers.enable({ apis: ["Date"], now: zurichToUtc(day(24), "19:00")! });
+    try {
+      const soon = await book({ date: day(1), email: `demain${client}` });
+      const late = await act(soon.jeton, "confirmer");
+      assert.deepEqual([late.rappel, (await act(late.jeton, "lire")).rappel], [null, null]);
+      assert.equal(resend.to(`demain${client}`).filter((m) => m.scheduled_at).length, 1);
+    } finally {
+      mock.timers.reset();
+    }
+  });
+
   it("deux clics n'envoient qu'une fois, même avec un autre mot ou une autre réponse", async () => {
     const { jeton } = await book();
     const both = await Promise.all([act(jeton, "confirmer", 200, "CHF 420"), act(jeton, "confirmer", 200, "CHF 420")]);
     for (const r of both) assert.equal(r.etat, "confirme");
     const count = resend.mails.length;
-    assert.equal(count, 5);
+    assert.equal(count, 6);
     for (const [action, note] of [["confirmer", "CHF 420"], ["confirmer", "CHF 500"], ["refuser", ""]]) {
       const again = await act(jeton, action, 200, note);
       assert.deepEqual([again.etat, again.deja, again.emailClient], ["confirme", true, undefined]);
@@ -383,7 +406,7 @@ describe("réponse de l'entreprise", () => {
     const second = await book({ message: "Deux sièges" });
     assert.equal((await act(second.jeton, "confirmer")).etat, "confirme");
     const reminders = resend.mails.filter((m) => m.scheduled_at);
-    assert.deepEqual(reminders.map((m) => m.canceled === true), [true, false], "un seul rappel arrivera");
+    assert.deepEqual(reminders.map((m) => m.canceled === true), [true, true, false, false], "un seul rappel et une seule demande d'avis arriveront");
   });
 
   it("ne confirme pas un trajet déjà passé", async () => {
@@ -405,7 +428,7 @@ describe("réponse de l'entreprise", () => {
     const { jeton } = await book(roundTrip());
     const confirmed = await act(jeton, "confirmer");
     const reminders = resend.mails.filter((m) => m.scheduled_at);
-    assert.equal(reminders.length, 2);
+    assert.equal(reminders.length, 3, "deux rappels et la demande d'avis");
     const res = await act(confirmed.jeton, "annuler", 200, "Panne");
     assert.deepEqual([res.etat, res.emailClient, res.rappel, res.agenda], ["annule", true, null, null]);
     assert.ok(reminders.every((m) => m.canceled));
@@ -480,6 +503,41 @@ describe("réponse de l'entreprise", () => {
   });
 });
 
+it("le lendemain à 10:00, heure suisse", () => {
+  const next = (iso: string) => morningAfter(new Date(iso))!.toISOString();
+  assert.equal(next("2027-01-20T07:00:00Z"), "2027-01-21T09:00:00.000Z");
+  assert.equal(next("2027-03-27T18:00:00Z"), "2027-03-28T08:00:00.000Z");
+  assert.equal(next("2026-12-31T23:30:00Z"), "2027-01-02T09:00:00.000Z", "00:30 le 1er janvier en Suisse");
+});
+
+describe("avis d'un client", () => {
+  const review = (over: object = {}) => ({ note: 2, avis: "Un peu de retard.\nChauffeur aimable.", nom: "Anne Rey", email: client, trajet: "Zermatt", reference: "BA-7K3QX", ...over });
+  it("arrive à l'entreprise tel quel, quelle que soit la note, sans doublon ni e-mail au client", async () => {
+    for (const note of [1, 1, 5]) assert.deepEqual(await expectStatus(await avis(post(review({ note }))), 200), { ok: true });
+    assert.deepEqual(resend.mails.map((m) => [m.to[0], m.reply_to, m.subject]), [1, 5].map((n) => [COMPANY, client, `Avis du site · ${n} sur 5 · Anne Rey`]));
+    for (const part of ["Un peu de retard.\nChauffeur aimable.", "Zermatt", "BA-7K3QX"]) assert.ok(resend.mails[0].text.includes(part), part);
+    assert.ok(!resend.mails[0].text.includes("Langue"));
+  });
+  it("refuse une note fausse, un texte vide, un robot et une autre origine", async () => {
+    const { fields } = await expectStatus(await avis(post(review({ note: 0, avis: "" }))), 400);
+    assert.deepEqual(fields, { note: "Choisissez une note.", avis: "Écrivez quelques mots sur votre trajet." });
+    for (const over of [{ note: 6 }, { note: 4.5 }, { note: "5" }, { reference: "<b>" }]) await expectStatus(await avis(post(review(over))), 400);
+    await expectStatus(await avis(post(review({ ba_controle: "x" }))), 400);
+    await expectStatus(await avis(post(review(), { origin: "https://pirate.example" })), 403);
+    assert.equal(resend.mails.length, 0);
+  });
+  it("dit quand il n'est pas parti, et limite les envois répétés", async () => {
+    resend.refused.add(COMPANY);
+    assert.equal((await expectStatus(await avis(post(review())), 502)).code, "error");
+    delete process.env.RESEND_API_KEY;
+    assert.equal((await expectStatus(await avis(post(review())), 503)).code, "not_configured");
+    const same = { "x-forwarded-for": "203.0.113.77" };
+    let last = 0;
+    for (let i = 0; i < 4; i++) last = (await avis(post(review(), same))).status;
+    assert.equal(last, 429);
+  });
+});
+
 describe("contact avec Resend", () => {
   const message = (over: object = {}) => ({ nom: "Anne Rey", email: client, telephone: "079\u2011000 00 00", message: "Bonjour à vous", ...over });
   it("prévient l'entreprise, puis le client, sans doublon", async () => {
@@ -520,6 +578,13 @@ describe("agenda et Resend", () => {
     process.env.GOOGLE_SCRIPT_SECRET = gas.properties.get("SECRET");
   });
   after(() => void server.close());
+
+  it("si Resend refuse un avis, il passe par la boîte Gmail", async () => {
+    resend.refused.add(COMPANY);
+    await expectStatus(await avis(post({ note: 4, avis: "Très bon trajet.", nom: "Anne Rey", email: client })), 200);
+    assert.equal(gas.mails.length, 1);
+    assert.match(JSON.stringify(gas.mails[0]), /4 sur 5[\s\S]*Très bon trajet\./);
+  });
 
   it("l'agenda décide, Resend écrit, le script n'envoie rien", async () => {
     const first = await book();

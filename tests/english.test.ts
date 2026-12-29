@@ -7,7 +7,7 @@ import { complete, isTransportHub, knownRoute, placeSuggestions, roadEnd, sugges
 import { answerMessage, questionMessage } from "@/components/demande/text";
 import { knownRoad } from "@/lib/booking/time";
 import { confirmedCalendar } from "@/lib/email/calendar";
-import { confirmationEntreprise, demandeRecue, messageRecu, nouveauMessage, nouvelleDemande, rappelVeille, trajetAnnule, trajetConfirme, trajetIndisponible } from "@/lib/email/templates";
+import { confirmationEntreprise, demandeAvis, demandeRecue, messageRecu, nouveauMessage, nouvelleDemande, rappelVeille, trajetAnnule, trajetConfirme, trajetIndisponible } from "@/lib/email/templates";
 import type { TripMail } from "@/lib/email/types";
 import { vehicleById } from "@/lib/fleet";
 import { localize, routeOf, routes } from "@/lib/i18n";
@@ -92,7 +92,7 @@ describe("e-mails", () => {
     for (const t of [trip, chartered]) {
       const mails = {
         demandeRecue: demandeRecue(t), trajetConfirme: trajetConfirme(t, { note: "", demande: asked }), trajetIndisponible: trajetIndisponible(t, { note: "" }),
-        rappelAller: rappelVeille(t, { sens: "aller", note: "" }), rappelRetour: rappelVeille(t, { sens: "retour", note: "" }), trajetAnnule: trajetAnnule(t, { note: "" }), messageRecu: messageRecu(contact),
+        rappelAller: rappelVeille(t, { sens: "aller", note: "" }), rappelRetour: rappelVeille(t, { sens: "retour", note: "" }), trajetAnnule: trajetAnnule(t, { note: "" }), demandeAvis: demandeAvis(t), messageRecu: messageRecu(contact),
       };
       for (const [name, m] of Object.entries(mails)) {
         const seen = `${m.subject}\n${m.text}\n${m.html.replace(/<style>[\s\S]*?<\/style>|<[^>]*>/g, " ").replace(/&nbsp;/g, " ")}`.replace(/Route du Canal Neuf|Sàrl|https?:\S+/g, "");
