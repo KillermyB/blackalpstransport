@@ -27,6 +27,10 @@ Tu peux faire la bascule avant, mais pas résilier l’ancien site.
 
 Tant qu’un tarif manque, le site écrit « Dès xxx CHF ». Avant l’étape 3, ouvre la page Voyage et loisirs et l’accueil : s’il reste un « xxx », donne le tarif, ou le trajet à retirer, à la personne qui s’occupe du code, ou à Claude (`lib/prices.ts`).
 
+## Les avis de la maquette
+
+Tant qu’aucun vrai avis n’est enregistré, l’accueil et la page Avis montrent des exemples, annoncés comme tels. Avant l’étape 3, donne les premiers vrais avis à la personne qui s’occupe du code, ou à Claude (`lib/reviews.ts`), ou demande-lui de cacher ces deux blocs. Voir [AVIS-CLIENTS.md](AVIS-CLIENTS.md).
+
 ## 2. Garder une copie des lignes actuelles
 
 1. Connecte-toi chez le gestionnaire du domaine et ouvre la rubrique **DNS** ou **Zone DNS**.

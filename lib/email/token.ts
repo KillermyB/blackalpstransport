@@ -47,10 +47,11 @@ const trip = z.strictObject({
   message: text(1300),
   langue: z.enum(langs).optional(),
 });
-const reminder = z.strictObject({ sens, id: z.string().regex(/^[\w-]{1,100}$/), envoi: instant });
+/** « avis » : l'e-mail du lendemain, programmé et annulé avec les rappels. */
+const reminder = z.strictObject({ sens: z.enum(["aller", "retour", "avis"]), id: z.string().regex(/^[\w-]{1,100}$/), envoi: instant });
 const content = z.strictObject({
   etat: z.enum(["attente", "confirme"]),
-  rappels: z.array(reminder).max(2),
+  rappels: z.array(reminder).max(3),
   /** Création de la demande : date stable du fichier d'agenda. */
   cree: z.number().int(),
   /** Début de l'empreinte de la demande : l'agenda dit si le client l'a corrigée depuis. */

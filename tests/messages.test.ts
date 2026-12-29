@@ -11,6 +11,7 @@ const files = [
   ...["types", "rules", "time"].map((f) => `lib/booking/${f}.ts`),
   ...["schedule.ts", "draft.ts", "booking-form.tsx"].map((f) => `components/booking/${f}`),
   "components/contact/contact-form.tsx",
+  "components/reviews/message.ts",
   ...api.map((f) => `app/api/${f}`),
 ];
 

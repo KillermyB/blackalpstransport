@@ -21,6 +21,7 @@ const english: Record<string, string> = {
   "/flotte": "/en/fleet",
   "/last-minute": "/en/last-minute",
   "/notre-histoire": "/en/our-story",
+  "/avis": "/en/reviews",
   "/contact": "/en/contact",
   "/reservation": "/en/booking",
   "/privacy": "/en/privacy",

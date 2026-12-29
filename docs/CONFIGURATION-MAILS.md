@@ -78,7 +78,7 @@ L’adresse `reservation@` n’a pas besoin d’exister : quand un client répon
 2. Tu dois recevoir deux e-mails : celui de l’entreprise, avec le bouton pour répondre, et la copie du client. Regarde aussi dans les indésirables.
 3. Dans l’e-mail de l’entreprise, touche le bouton, puis confirme avec un petit mot. Le client reçoit la confirmation, avec un fichier pour son agenda. Tu en reçois un résumé, avec un lien pour annuler.
 4. Ouvre ce lien et annule. Le client est prévenu.
-5. Dans Resend, sous **Emails**, le rappel programmé doit être indiqué comme annulé.
+5. Dans Resend, sous **Emails**, le rappel et la demande d’avis programmés doivent être indiqués comme annulés.
 
 ## Ce que fait chaque e-mail
 
@@ -90,10 +90,12 @@ L’adresse `reservation@` n’a pas besoin d’exister : quand un client répon
 | Trajet confirmé | le client | quand tu confirmes, avec ton mot (prix, nom du chauffeur) et un fichier pour son agenda |
 | Pas disponible | le client | quand tu déclines |
 | Rappel | le client | la veille du trajet à 18 h ; un pour l’aller et un pour le retour. Pour un départ entre minuit et 5 h, il dit « cette nuit » |
+| Demande d’avis | le client | le lendemain du dernier trajet à 10 h, avec un lien vers la page Avis |
 | Trajet confirmé, résumé | toi | quand tu confirmes ; **garde-le, son lien permet d’annuler** |
-| Trajet annulé | le client | quand tu annules ; le rappel ne part plus |
+| Trajet annulé | le client | quand tu annules ; le rappel et la demande d’avis ne partent plus |
 | Message bien reçu | le client | après le formulaire de contact |
 | Message du site | toi | après le formulaire de contact |
+| Nouvel avis | toi | quand un client laisse un avis sur le site |
 
 Un client qui réserve sur les pages en anglais reçoit ses e-mails en anglais. Les tiens restent en français, avec la ligne « Langue : Anglais » : écris-lui ton mot en anglais.
 
@@ -101,7 +103,7 @@ Pour écrire au client, réponds simplement à la demande : ta réponse part che
 
 ## À savoir
 
-- **Le rappel se programme 30 jours à l’avance au plus.** Si tu confirmes un trajet plus lointain, il n’y a pas de rappel automatique, et la page te le dit. Pour un aller-retour, chaque trajet compte à part.
+- **Le rappel et la demande d’avis se programment 30 jours à l’avance au plus.** Si tu confirmes un trajet plus lointain, il n’y a pas de rappel automatique, et la page te le dit. Pour l’avis, envoie toi-même le lien de la page. Pour un aller-retour, chaque trajet compte à part.
 - **Chaque e-mail « à confirmer » reçoit une seule réponse.** Toucher deux fois « Confirmer » n’envoie pas deux e-mails. Si tu rouvres le lien plus tard, la page montre la réponse déjà donnée.
 - **Sans l’agenda Google, le site oublie.** Seul l’appareil avec lequel tu as répondu s’en souvient. Après 24 heures, un vieux lien ouvert ailleurs pourrait envoyer une deuxième réponse : ne l’utilise plus. De même, un client qui renvoie la même demande plus de dix minutes après peut t’en faire recevoir une deuxième.
 - **Le client corrige sa demande.** Avec l’agenda Google, tu reçois « Demande corrigée », et l’ancien lien ne répond plus. Sans l’agenda, tu reçois un deuxième e-mail avec la même référence, et les deux liens marchent : réponds toujours depuis le dernier.
@@ -113,7 +115,7 @@ Pour écrire au client, réponds simplement à la demande : ta réponse part che
 
 ## Limites du compte gratuit
 
-Resend offre [100 e-mails par jour et 3000 par mois](https://resend.com/docs/knowledge-base/account-quotas-and-limits). Une demande que tu confirmes en compte cinq, six avec un retour. Cela fait une vingtaine de demandes par jour.
+Resend offre [100 e-mails par jour et 3000 par mois](https://resend.com/docs/knowledge-base/account-quotas-and-limits). Une demande que tu confirmes en compte six, sept avec un retour. Cela fait une quinzaine de demandes par jour.
 
 Une fois la limite du jour atteinte :
 - avec l’agenda Google, la demande y est inscrite et ton compte Gmail te prévient ;

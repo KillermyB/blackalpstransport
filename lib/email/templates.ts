@@ -14,10 +14,10 @@ import {
   actions, caption, details, line, mailSiteUrl, paragraph, prose, quote, reachUs, remark, renderEmail, timetable, title, unlink,
   type Block, type Detail, type Picture, type Stop,
 } from "./layout";
-import type { AskedTime, ContactMail, Email, MailLeg, TripMail } from "./types";
+import type { AskedTime, ContactMail, Email, MailLeg, ReviewMail, TripMail } from "./types";
 
 /**
- * Les neuf e-mails du site. Fonctions pures : elles rendent un objet, un HTML et un texte, et n'envoient rien.
+ * Les onze e-mails du site. Fonctions pures : elles rendent un objet, un HTML et un texte, et n'envoient rien.
  * Ceux du client sont dans la langue de sa demande, ceux de l'entreprise en français.
  * Rien ici ne promet ce que l'entreprise n'a pas dit : ni prix, ni condition d'annulation, ni délai.
  */
@@ -275,6 +275,28 @@ export function rappelVeille(t: TripMail, o: { sens: "aller" | "retour"; note: s
   });
 }
 
+/** Le lendemain du dernier trajet, à chaque client confirmé : ni tri, ni cadeau en échange, Google interdit les deux. */
+export function demandeAvis(t: TripMail): Email {
+  const lang = langOf(t);
+  const say = pick(lang);
+  return renderEmail({
+    lang,
+    subject: say(`Comment s’est passé votre trajet${NB}?`, "How was your ride?"),
+    preview: say("Quelques mots suffisent.", "A few words are enough."),
+    picture: opening(t.trajets.at(-1)!, lang).picture,
+    blocks: [
+      title(say(`Comment s’est passé votre trajet${NB}?`, "How was your ride?")),
+      paragraph(`${hello(t)}\n${say(
+        "Merci d’avoir voyagé avec nous. Donnez-nous votre avis, quel qu’il soit. Quelques mots suffisent, et ils aident ceux qui cherchent un chauffeur.",
+        "Thank you for travelling with us. Tell us what you thought, good or bad. A few words are enough, and they help people looking for a chauffeur.",
+      )}`),
+      actions([{ href: `${mailSiteUrl()}${localize(lang, `/avis?trajet=${encodeURIComponent(line(t.reference))}`)}`, label: say("Donner mon avis", "Leave a review"), main: true }], 28, lang),
+      details([reference(t)], { top: 28, lang }),
+      reachUs(`${say(`Un objet oublié, une question${NB}?`, "Left something behind, or have a question?")} ${replyIn(lang)}`, about(t), lang),
+    ],
+  });
+}
+
 export function trajetAnnule(t: TripMail, o: { note: string }): Email {
   const lang = langOf(t);
   const say = pick(lang);
@@ -415,6 +437,29 @@ export function nouveauMessage(c: ContactMail): Email {
         english(c),
       ], { top: 28 }),
       actions([{ href: mailto(line(c.email), subject), label: "Répondre par e-mail", main: true }]),
+    ],
+  });
+}
+
+export function nouvelAvis(a: ReviewMail): Email {
+  const subject = `${pick(langOf(a))("Votre avis sur", "Your review of")} ${site.name}`;
+  return renderEmail({
+    internal: true,
+    subject: `Avis du site · ${a.note} sur 5 · ${shortName(a.nom)}`,
+    preview: line(a.avis).slice(0, 140),
+    picture: strip,
+    blocks: [
+      title("Un nouvel avis", "compact"),
+      quote(prose(a.avis), line(a.nom)),
+      details([
+        { label: "Note", value: `${a.note} sur 5` },
+        { label: "Trajet", value: line(a.trajet) },
+        { label: "Référence", value: line(a.reference) },
+        { label: "E-mail", value: line(a.email) },
+        english(a),
+      ], { top: 28 }),
+      actions([{ href: mailto(line(a.email), subject), label: "Répondre par e-mail", main: true }]),
+      remark("Pour le faire paraître, transférez cet e-mail à la personne qui s’occupe du site. L’avis paraît mot pour mot, avec sa note et le prénom seul."),
     ],
   });
 }
