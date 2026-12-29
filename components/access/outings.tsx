@@ -27,7 +27,6 @@ export function Outings({ lang, booking }: { lang: Lang; booking: string }) {
           </div>
         </div>
       </div>
-      <div aria-hidden className="wrap"><div className="border-t border-neige/15" /></div>
     </section>
   );
 }

@@ -1,0 +1,19 @@
+/* La rangée d'avis. Un seul à la fois sur l'accueil ; plusieurs de front sur la page Avis, jusqu'au bord droit. */
+.reel { position: relative; min-width: 0; }
+.reel-rail {
+  --gap: 2rem;
+  display: flex; gap: var(--gap); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.reel-rail::-webkit-scrollbar { display: none; }
+.reel-rail:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
+.reel-rail > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.reel-steps { display: flex; margin: 1.25rem 0 0 -0.75rem; }
+.reel-steps button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-control); cursor: pointer; transition: opacity 200ms, background-color 200ms, color 200ms, scale 150ms var(--ease-route); }
+.reel-steps button:active { scale: 0.94; }
+.reel-steps [aria-disabled="true"] { opacity: 0.3; cursor: default; }
+@media (hover: hover) and (pointer: fine) { .reel-steps button:not([aria-disabled="true"]):hover { background: var(--color-encre); color: var(--color-neige); } }
+
+.reel[data-wide] { --edge: max(clamp(1.25rem, 4vw, 4rem), (100vw - 100%) / 2); margin-top: clamp(2.5rem, 4vw, 3.5rem); }
+.reel[data-wide] .reel-rail { --gap: clamp(2rem, 5vw, 4.5rem); margin-inline: calc(var(--edge) * -1); padding-inline: var(--edge); scroll-padding-inline: var(--edge); }
+.reel[data-wide] .reel-rail > li { flex-basis: min(100%, 25rem); }
+@media (min-width: 40rem) { .reel[data-wide] .reel-steps { position: absolute; right: -0.75rem; bottom: calc(100% + clamp(2.5rem, 4vw, 3.5rem)); margin: 0; } }

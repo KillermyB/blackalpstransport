@@ -1,5 +1,6 @@
-/* Accueil : le chiffre à gauche, un avis à droite, posés sur la même ligne de fin. */
+/* Accueil : le chiffre à gauche, les avis à droite, posés sur la même ligne de fin. */
 .avis-home { display: grid; gap: 2.5rem; }
+.avis-home > * { min-width: 0; }
 .avis-count { display: block; margin-left: -0.05em; font-stretch: 125%; font-weight: 300; font-size: clamp(5.5rem, 27vw, 9rem); line-height: 0.95; letter-spacing: -0.05em; }
 .avis-count + .display-md { margin-top: 0.75rem; }
 @media (min-width: 48rem) {
