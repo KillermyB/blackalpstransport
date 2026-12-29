@@ -22,7 +22,7 @@ const linesIn = (lang: Lang) => {
  * La une d'un magazine : une photo plein écran, un mot de marge à marge.
  * Le mot passe derrière le toit de la voiture (découpe calée sur la photo, voir hero.css).
  * Écran large : la Classe S devant le lac. Écran en hauteur : la Classe V dans la neige.
- * Quand il fait nuit à Granges, la photo passe de nuit (hero-lights.tsx).
+ * Quand il fait nuit à Granges, la photo large passe de nuit (hero-lights.tsx) ; en hauteur, toujours le jour.
  */
 export function Hero({ lang }: { lang: Lang }) {
   const t = pick(lang);

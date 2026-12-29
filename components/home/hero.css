@@ -46,8 +46,11 @@
     radial-gradient(34cqw 86cqh at 100% 100%, rgb(10 10 10 / 0.9), rgb(10 10 10 / 0.68) 55%, transparent);
 }
 
-/* Nuit à Granges : la même photo, comme au cinéma quand on tourne la nuit en plein jour. */
-.une[data-nuit] .une-photo { filter: brightness(0.6) saturate(0.55); }
+/* Nuit à Granges : la même photo, comme au cinéma quand on tourne la nuit en plein jour.
+   Écran large seulement : en hauteur, la une reste toujours de jour (voir aussi hero-lights.tsx). */
+@media not (max-aspect-ratio: 1/1) {
+  .une[data-nuit] .une-photo { filter: brightness(0.6) saturate(0.55); }
+}
 
 /*
  * Les phares : une image transparente par photo, qui ne porte que le verre allumé, posée en % de
@@ -64,8 +67,10 @@
   background: url("./lights/phares-lac.webp") 0 0 / 100% 100% no-repeat;
   opacity: 0;
 }
-.une[data-nuit] .une-light { opacity: 1; animation: une-light-on 600ms 1300ms ease-out backwards; }
-.intro .une[data-nuit] .une-light { animation-delay: 2300ms; }
+@media not (max-aspect-ratio: 1/1) {
+  .une[data-nuit] .une-light { opacity: 1; animation: une-light-on 600ms 1300ms ease-out backwards; }
+  .intro .une[data-nuit] .une-light { animation-delay: 2300ms; }
+}
 @keyframes une-light-on { from { opacity: 0; } }
 /* La silhouette de la voiture, à gros traits : la zone qui répond au pointeur. */
 .une-car { position: absolute; inset: 0; clip-path: var(--car); pointer-events: auto; }
