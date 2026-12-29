@@ -26,6 +26,7 @@ test("la note de la fiche Google s'écrit dans la langue de la page", () => {
 test("les avis enregistrés sont complets, avec un prénom seul", () => {
   for (const r of reviews) {
     assert.ok(Number.isInteger(r.note) && r.note >= 1 && r.note <= 5 && r.texte.trim());
+    assert.ok(!r.extrait || r.texte.includes(r.extrait), "l'extrait est repris mot pour mot");
     assert.match(r.prenom, /^[\p{L}-]+$/u, "prénom seul, sans nom de famille");
   }
 });

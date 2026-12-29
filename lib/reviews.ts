@@ -11,6 +11,8 @@ export type Review = {
   note: 1 | 2 | 3 | 4 | 5;
   /** Dans la langue du client, jamais traduit */
   texte: string;
+  /** Une phrase du même avis, mot pour mot : l'accueil n'affiche qu'elle sur téléphone */
+  extrait?: string;
   langue: Lang;
   prenom: string;
   trajet?: [fr: string, en: string];
@@ -19,7 +21,7 @@ export type Review = {
 };
 export const reviews: Review[] = [
   // Fiche Google, publié fin novembre ou début décembre 2026, lu le 29.12.2026.
-  { note: 5, texte: "Un grand merci pour le transport rapide et confortable Valais - Genève.\nSympathique et professionnel\u00A0!", langue: "fr", prenom: "Arthur", google: true },
+  { note: 5, texte: "Un grand merci pour le transport rapide et confortable Valais - Genève.\nSympathique et professionnel\u00A0!", extrait: "Sympathique et professionnel\u00A0!", langue: "fr", prenom: "Arthur", google: true },
 ];
 
 /** La fiche Google de l'entreprise, lue le 29.12.2026. À remettre à jour de temps en temps. */
@@ -36,10 +38,10 @@ export const googleScore = (lang: Lang) => {
 };
 
 /**
- * « +300 clients satisfaits » sur l'accueil. Un chiffre d'exemple, annoncé comme tel sous le chiffre, tant que
- * l'entreprise n'a pas donné le sien, qu'elle peut justifier : `sample` passe alors à false.
+ * « +300 clients satisfaits » sur l'accueil. Chiffre de la maquette, pas encore confirmé par l'entreprise : à remplacer
+ * par le sien, qu'elle peut justifier, avant le passage sur blackalpstransport.com (docs/BASCULE-DU-DOMAINE.md).
  */
-export const happyClients = { count: 300, sample: true };
+export const happyClients = 300;
 
 export type ShownReview = Omit<Review, "trajet" | "google"> & { detail?: string };
 

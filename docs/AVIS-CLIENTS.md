@@ -10,9 +10,9 @@ Pour un trajet réservé par téléphone ou WhatsApp, envoie toi-même le lien d
 
 ## Le faire paraître sur le site
 
-Transfère l’avis à la personne qui s’occupe du code, ou à Claude : elle l’ajoute dans `lib/reviews.ts`. Le premier de la liste est sur l’accueil, tous sont sur la page Avis. Celui d’Arthur vient de ta fiche Google.
+Transfère l’avis à la personne qui s’occupe du code, ou à Claude : elle l’ajoute dans `lib/reviews.ts`. Le premier de la liste est sur l’accueil, tous sont sur la page Avis. S’il est long, choisis une de ses phrases (`extrait`) : l’accueil n’affiche qu’elle sur téléphone. Celui d’Arthur vient de ta fiche Google.
 
-Le grand chiffre de l’accueil, « +300 clients satisfaits », est un exemple, et le site le dit. Donne le vrai, que tu peux justifier : il va dans `happyClients`, dans le même fichier.
+Le grand chiffre de l’accueil, « +300 clients satisfaits », est celui de la maquette. Donne le vrai, que tu peux justifier : il va dans `happyClients`, dans le même fichier.
 
 Rien ne paraît sans toi. C’est ce qui empêche n’importe qui d’écrire sur ton site.
 
