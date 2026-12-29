@@ -41,7 +41,7 @@ export function ContactOpening({ lang }: { lang: Lang }) {
           </a>
         </div>
 
-        <dl className="mt-7 border-t border-neige/25 sm:mt-8 sm:grid sm:grid-cols-2 sm:gap-x-12 lg:flex lg:justify-between lg:gap-x-8">
+        <dl className="mt-6 sm:mt-7 sm:grid sm:grid-cols-2 sm:gap-x-12 lg:flex lg:justify-between lg:gap-x-8">
           <Way label="WhatsApp" href={whatsappHref()} external>{t("Écrire au même numéro", "Same number")}</Way>
           <Way label="E-mail" href={mailHref}>{site.email}</Way>
           <Way label="Instagram" href={site.instagram} external>{site.instagramHandle}</Way>
@@ -58,7 +58,7 @@ export function ContactOpening({ lang }: { lang: Lang }) {
 
 function Way({ label, href, external, children }: { label: string; href: string; external?: boolean; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[5.5rem_1fr] max-[22rem]:grid-cols-[4.75rem_1fr] max-[22rem]:text-[0.9375rem] items-baseline border-b border-neige/15 py-1 sm:block sm:py-4 lg:border-0 lg:pb-0">
+    <div className="grid grid-cols-[5.5rem_1fr] max-[22rem]:grid-cols-[4.75rem_1fr] max-[22rem]:text-[0.9375rem] items-baseline py-0.5 sm:block sm:py-3 lg:pb-0">
       <dt className="small text-brume">{label}</dt>
       <dd className="flex items-start max-sm:[overflow-wrap:anywhere]">
         <a

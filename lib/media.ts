@@ -2,21 +2,24 @@ import type { Lang } from "./i18n";
 
 /**
  * Toutes les photos viennent du site actuel de Black Alps Transport.
+ * Là où une plaque se lit, l'adresse est /photos/<nom>.jpg : la même photo, avec la plaque Black Alps (lib/plates.ts).
+ * `hd` : photo reprise en plus haute définition, plaque comprise, dans public/photos-hd.
  * `focus` : point d’intérêt (object-position), en pourcentage x y.
  */
 const CDN = "https://le-de.cdn-website.com/bbe340c823bd412893b9ddb4b3391806/dms3rep/multi/opt/";
 
-type Entry = { file: string; w: number; h: number; alt: string; focus: string; dev: string };
+type Entry = { file: string; w: number; h: number; alt: string; focus: string; dev: string; hd?: true };
 
 const e = (dev: number, file: string, w: number, h: number, focus: string, alt: string): Entry => ({
   file, w, h, alt, focus, dev: `/_dev/${dev}.jpg`,
 });
+const hd = (entry: Entry, w: number, h: number): Entry => ({ ...entry, w, h, hd: true });
 
 const entries = {
   // Quatre saisons
   "v-printemps": e(33, "IMG_2229-5582c340-1920w.jpeg", 1920, 2560, "45% 62%", "Mercedes Classe V noire au bord d’une vigne, sous un arbre en fleurs, sommets enneigés derrière"),
   "sprinter-foret": e(57, "IMG_3649-1920w.jpeg", 1920, 2195, "48% 68%", "Mercedes Sprinter noir de face sur une route de montagne bordée de sapins"),
-  "v-automne": e(4, "105EA6DE-F8BE-40BF-981D-FB498B7487CA-1920w.png", 1086, 1448, "50% 53%", "Mercedes Classe V sur une petite route au milieu d’une forêt d’automne orange"),
+  "v-automne": hd(e(4, "105EA6DE-F8BE-40BF-981D-FB498B7487CA-1920w.png", 1086, 1448, "50% 53%", "Mercedes Classe V sur une petite route au milieu d’une forêt d’automne orange"), 2560, 3413),
   "v-hiver": e(39, "IMG_2058-06fd9861-1920w.jpeg", 1920, 2560, "46% 62%", "Mercedes Classe V noire sur une route enneigée entre des sapins blancs"),
 
   // Classe S
@@ -31,7 +34,7 @@ const entries = {
   "s-hotel": e(41, "Black+Alps+Transport+S%C3%A0rl-002-1920w.jpg", 640, 640, "45% 55%", "Mercedes Classe S devant l’entrée d’un hôtel décorée de guirlandes"),
 
   // Classe V
-  "v-automne-face": e(22, "A54AA3A9-C8B7-41C8-A805-4D561E63A9A9-1920w.png", 1086, 1448, "50% 62%", "Face avant d’une Mercedes Classe V, phares allumés, dans une forêt d’automne"),
+  "v-automne-face": hd(e(22, "A54AA3A9-C8B7-41C8-A805-4D561E63A9A9-1920w.png", 1086, 1448, "50% 62%", "Face avant d’une Mercedes Classe V, phares allumés, dans une forêt d’automne"), 1920, 2560),
   "v-automne-profil": e(23, "5D18447C-AB8A-4C40-B01A-E7B435E4D24E-1920w.png", 1086, 1448, "50% 55%", "Arrière d’une Mercedes Classe V noire parmi les feuilles d’automne"),
   "v-ciel-etoile": e(24, "43D3E553-ED4D-4E38-B435-0B5E0DC141F2-1920w.png", 1086, 1448, "50% 45%", "Sièges en cuir noir de la Classe V sous un plafond étoilé"),
   "v-ciel-bleu": e(26, "IMG_1920-1920w.jpeg", 1290, 1287, "55% 50%", "Porte latérale ouverte de la Classe V, plafond étoilé bleu"),
@@ -60,6 +63,31 @@ const entries = {
 } satisfies Record<string, Entry>;
 
 export type PhotoName = keyof typeof entries;
+
+/** Photos où une plaque se lit : le coin haut gauche de la nouvelle, en pixels de la photo d'origine (lib/plates/<nom>.png). */
+export const plates = {
+  "v-printemps": [617, 1798],
+  "v-hiver": [519, 1798],
+  "s-lac": [1243, 934],
+  "s-route": [561, 1113],
+  "s-porte-ouverte": [137, 723],
+  "s-aviation": [1443, 1683],
+  "v-fleurs": [348, 1841],
+  "v-aeroport-sion": [1379, 1629],
+  "v-montagnes": [1233, 1846],
+  "sprinter-prairie": [981, 951],
+  "sprinter-aeroport-sion": [1456, 1831],
+  "sprinter-soir": [213, 1827],
+  "pmr-exterieur": [1474, 1624],
+  "sprinter-foret": [900, 1603],
+  "emi": [611, 912],
+  "sprinter-montagnes": [1774, 1833],
+} satisfies Partial<Record<PhotoName, [x: number, y: number]>>;
+
+export type PlatedName = keyof typeof plates;
+
+/** La photo telle qu'elle est chez l'ancien hébergeur. */
+export const originalSrc = (name: PhotoName) => CDN + (entries[name] as Entry).file;
 
 /** Les mêmes textes alternatifs, en anglais. */
 const englishAlts: Record<PhotoName, string> = {
@@ -101,6 +129,7 @@ const englishAlts: Record<PhotoName, string> = {
 const local = process.env.NEXT_PUBLIC_LOCAL_MEDIA === "1";
 
 export function photo(name: PhotoName, lang: Lang = "fr") {
-  const { file, w, h, alt, focus, dev } = entries[name] as Entry;
-  return { src: local ? dev : CDN + file, width: w, height: h, alt: lang === "en" ? englishAlts[name] : alt, focus };
+  const { w, h, alt, focus, dev, hd } = entries[name] as Entry;
+  const src = hd ? `/photos-hd/${name}.jpg` : local ? dev : name in plates ? `/photos/${name}.jpg` : originalSrc(name);
+  return { src, width: w, height: h, alt: lang === "en" ? englishAlts[name] : alt, focus };
 }

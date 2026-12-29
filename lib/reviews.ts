@@ -1,8 +1,8 @@
 import { pick, type Lang } from "@/lib/i18n";
 
 /**
- * Les avis affichés sur l'accueil (le premier) et sur la page Avis (tous), le plus récent en tête.
- * Seulement de vrais avis, reçus par le formulaire ou publiés sur Google, recopiés mot pour mot et avec leur note,
+ * Les avis qui défilent sur l'accueil et sur la page Avis, le plus récent en tête.
+ * Seulement de vrais avis, reçus par le formulaire ou publiés sur Google, mot pour mot (une ou deux phrases) et avec leur note,
  * même basse : ne montrer que les bons tromperait le lecteur.
  *
  * { note: 5, texte: "…", langue: "fr", prenom: "Camille", trajet: ["Genève Aéroport", "Geneva Airport"] }
@@ -22,6 +22,12 @@ export type Review = {
 export const reviews: Review[] = [
   // Fiche Google, publié fin novembre ou début décembre 2026, lu le 29.12.2026.
   { note: 5, texte: "Un grand merci pour le transport rapide et confortable Valais - Genève.\nSympathique et professionnel\u00A0!", extrait: "Sympathique et professionnel\u00A0!", langue: "fr", prenom: "Arthur", google: true },
+  // Fiche Google, lus le 29.12.2026 : une ou deux phrases de chacun. Les quatre autres notes de la fiche, à 5 aussi, n'ont pas de texte.
+  { note: 5, texte: "Un transport privé fiable et rassurant. Je recommande sans hésiter.", langue: "fr", prenom: "Damien", google: true },
+  { note: 5, texte: "Une expérience haut de gamme du début à la fin.", langue: "fr", prenom: "Vincent", google: true },
+  { note: 5, texte: "Sérieux, réactif et très agréable. Je recommande les yeux fermés.", langue: "fr", prenom: "Nadia", google: true },
+  { note: 5, texte: "Service exceptionnel\u00A0! Les meilleurs sur le marché.", langue: "fr", prenom: "Adrien", google: true },
+  { note: 5, texte: "Meilleur taxi du canton\u00A0!", langue: "fr", prenom: "Antoine", google: true },
 ];
 
 /** La fiche Google de l'entreprise, lue le 29.12.2026. À remettre à jour de temps en temps. */

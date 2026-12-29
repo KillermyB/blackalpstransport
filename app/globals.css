@@ -208,6 +208,8 @@ html:has(.site-menu[open]) { overflow: hidden; }
 
 /* Le trait est à l'opposé du fond : blanc sur la laque, noir sur la neige. */
 :root { --trace: var(--color-encre); --trace-ink: var(--color-neige); }
+/* Zoom du navigateur : entre deux sections noires, un filet du fond blanc passait. Chacune déborde d'un pixel sur la précédente. */
+:is(section, footer).bg-laque { box-shadow: 0 -1px 0 var(--color-laque); }
 :is(.bg-laque, .bg-roche, .text-neige) { --trace: var(--color-neige); --trace-ink: var(--color-laque); }
 :is(.bg-neige, .bg-givre, .text-encre) { --trace: var(--color-encre); --trace-ink: var(--color-neige); }
 

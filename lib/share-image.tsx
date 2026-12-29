@@ -4,7 +4,8 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { logoPaths } from "@/components/ui/logo";
 import { RIDGE_LINE } from "@/components/ui/ridge";
-import { photo, type PhotoName } from "@/lib/media";
+import { photo, plates, type PhotoName, type PlatedName } from "@/lib/media";
+import { platedPhoto } from "@/lib/plates";
 
 export const shareSize = { width: 1200, height: 630 };
 export const shareType = "image/jpeg";
@@ -24,7 +25,9 @@ async function crop(name: PhotoName, x: number, y: number) {
   try {
     const { src } = photo(name);
     let file: Buffer;
-    if (src.startsWith("/")) {
+    if (src.startsWith("/photos/") && name in plates) {
+      file = await platedPhoto(name as PlatedName);
+    } else if (src.startsWith("/")) {
       file = await readFile(join(process.cwd(), "public", src));
     } else {
       const res = await fetch(src, { signal: AbortSignal.timeout(15_000) });

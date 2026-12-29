@@ -5,7 +5,7 @@ import { pick, type Lang } from "@/lib/i18n";
 export function SideBySide({ lang }: { lang: Lang }) {
   const t = pick(lang);
   return (
-    <section aria-labelledby="cotes-titre" className="bg-laque text-neige">
+    <section aria-labelledby="cotes-titre" className="relative bg-laque text-neige">
       <div className="wrap pb-20 pt-20 lg:grid lg:grid-cols-12 lg:gap-x-12 lg:pb-32 lg:pt-20">
         <h2 id="cotes-titre" className="display-xl lg:col-span-12 lg:text-[min(5.6vw,5.25rem)]">
           {t("J’ai travaillé des années", "I worked for years")}{" "}

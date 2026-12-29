@@ -46,7 +46,6 @@ export function CtaBand({
           {!title && <DestinationLine>{phone}</DestinationLine>}
         </div>
       </div>
-      <div aria-hidden className="wrap"><div className="border-t border-neige/15" /></div>
     </section>
   );
 }
