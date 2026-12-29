@@ -21,16 +21,16 @@ const linesIn = (lang: Lang) => {
 /**
  * La une d'un magazine : une photo plein écran, un mot de marge à marge.
  * Le mot passe derrière le toit de la voiture (découpe calée sur la photo, voir hero.css).
- * Écran large : la Classe S devant le lac. Écran en hauteur : la même, face à la montagne.
- * Quand il fait nuit à Granges, la photo passe de nuit (hero-lights.tsx).
+ * Écran large : la Classe S devant le lac. Écran en hauteur : la Classe V dans la neige.
+ * Quand il fait nuit à Granges, la photo large passe de nuit (hero-lights.tsx) ; en hauteur, toujours le jour.
  */
 export function Hero({ lang }: { lang: Lang }) {
   const t = pick(lang);
   const wide = photo("s-lac");
-  const tall = photo("s-route");
+  const tall = photo("v-hiver");
   const { props: wideImg } = getImageProps({
     src: wide.src, width: wide.width, height: wide.height, quality: 82, sizes: "100vw",
-    alt: t("Mercedes Classe S noire sur la route, les montagnes derrière elle", "Black Mercedes S-Class on the road, the mountains behind it"), loading: "eager", fetchPriority: "high",
+    alt: t("Mercedes noire de Black Alps Transport sur une route du Valais", "Black Alps Transport’s black Mercedes on a road in Valais"), loading: "eager", fetchPriority: "high",
   });
   const { props: { srcSet: tallSet } } = getImageProps({
     src: tall.src, width: tall.width, height: tall.height, quality: 82, sizes: "100vw", alt: "",
@@ -40,7 +40,8 @@ export function Hero({ lang }: { lang: Lang }) {
     <section className={`une bg-laque text-neige ${etroit.variable}`} suppressHydrationWarning>
       <HeroNight />
       <picture>
-        <source media="(max-aspect-ratio: 1/1)" srcSet={tallSet} sizes="max(100vw, 61.3vh)" />
+        {/* Affichée sur 139vw au plus : 110vw donne aux téléphones 2,5 points par pixel, moitié moins lourd que l'original. */}
+        <source media="(max-aspect-ratio: 1/1)" srcSet={tallSet} sizes="110vw" />
         {/* eslint-disable-next-line jsx-a11y/alt-text -- alt vient de getImageProps */}
         <img {...wideImg} className="une-plate une-photo" />
       </picture>
